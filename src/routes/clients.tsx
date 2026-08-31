@@ -99,7 +99,7 @@ function ClientsPage() {
                           {c.archived ? <StatusBadge tone="neutral">Archived</StatusBadge> : null}
                         </div>
                         <div className="truncate text-[11px] text-muted-foreground">
-                          {s.projects} projects · {formatDuration(s.seconds)}
+                          {s.projects.length} projects · {formatDuration(s.seconds)}
                         </div>
                       </div>
                       {perms.canSeeFinancials ? (
