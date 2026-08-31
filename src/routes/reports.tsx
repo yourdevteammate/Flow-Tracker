@@ -60,6 +60,7 @@ const defaultConfig = (): ReportConfig => ({
   filters: { memberIds: [], clientIds: [], projectIds: [], teamGroupIds: [], billable: "all" },
   formatting: { negativeProfit: true, budgetOver90: true, overtime: true },
   settings: { timeFormat: "hm", rounding: 0 },
+  schedule: { frequency: "none", email: "" },
 });
 
 function periodRange(config: ReportConfig) {
@@ -126,7 +127,7 @@ function ReportsPage() {
       case "member":
         return db.members.find((m) => m.id === e.memberId)?.name ?? "Unknown";
       case "task":
-        return db.tasks.find((t) => t.id === e.taskId)?.name ?? "No task";
+        return db.tasks.find((t) => t.id === e.taskId)?.title ?? "No task";
       case "week":
         return format(startOfWeek(new Date(`${e.date}T12:00`), WEEK_OPTS), "'Week of' MMM d");
       default:
@@ -362,7 +363,10 @@ function ReportsPage() {
                 variant="outline"
                 className="h-7 w-7 shrink-0"
                 onClick={() => {
-                  if (!name.trim()) return toast.error("Name the report first");
+                  if (!name.trim()) {
+                    toast.error("Name the report first");
+                    return;
+                  }
                   createReport(name.trim(), null, config);
                   setName("");
                   toast.success("Report saved");

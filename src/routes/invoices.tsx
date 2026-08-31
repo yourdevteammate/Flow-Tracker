@@ -519,7 +519,10 @@ function InvoiceDetail({ invoice, onClose }: { invoice: Invoice | null; onClose:
                 variant="outline"
                 onClick={() => {
                   const amount = Number(payment);
-                  if (!amount) return toast.error("Enter an amount");
+                  if (!amount) {
+                    toast.error("Enter an amount");
+                    return;
+                  }
                   addPayment(invoice.id, amount, isoDate(new Date()), "Manual payment");
                   setPayment("");
                   toast.success("Payment recorded");
