@@ -60,7 +60,7 @@ function AppsPage() {
                   </div>
                   <Switch
                     checked={enabled}
-                    disabled={!perms.canManageWorkspace}
+                    disabled={!perms.isAdmin}
                     onCheckedChange={(v) => {
                       updateSettings((s) => {
                         s.apps[app.key] = v;

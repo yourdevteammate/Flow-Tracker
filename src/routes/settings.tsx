@@ -31,7 +31,7 @@ export const Route = createFileRoute("/settings")({
 
 function SettingsPage() {
   const { db, settings, workspace, perms } = useWorkspace();
-  const disabled = !perms.canManageWorkspace;
+  const disabled = !perms.isAdmin;
 
   return (
     <div>
