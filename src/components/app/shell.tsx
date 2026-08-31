@@ -1,0 +1,283 @@
+import { type ReactNode, useState } from "react";
+import { Link, useRouterState } from "@tanstack/react-router";
+import {
+  BarChart3,
+  Blocks,
+  Building2,
+  CalendarRange,
+  ChevronsLeft,
+  ChevronsRight,
+  CircleHelp,
+  Clock,
+  FolderKanban,
+  Home,
+  Receipt,
+  Settings,
+  Users,
+  Wallet,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
+import { useHydrated, useWorkspace } from "./workspace";
+import { GlobalTimer } from "./global-timer";
+import { UserAvatar } from "./common";
+import { updateSettings } from "@/lib/data/actions";
+import { ROLE_LABEL } from "@/lib/permissions";
+import type { AppKey } from "@/lib/data/types";
+
+interface NavItem {
+  to: string;
+  label: string;
+  icon: typeof Home;
+  app?: AppKey;
+  adminOnly?: boolean;
+}
+
+const NAV: { section: string; items: NavItem[] }[] = [
+  { section: "", items: [{ to: "/", label: "Home", icon: Home }] },
+  { section: "Time", items: [{ to: "/time", label: "My Time", icon: Clock }] },
+  {
+    section: "Work",
+    items: [
+      { to: "/projects", label: "Projects", icon: FolderKanban },
+      { to: "/clients", label: "Clients", icon: Building2, app: "clients" },
+    ],
+  },
+  {
+    section: "Team",
+    items: [
+      { to: "/team", label: "Team", icon: Users },
+      { to: "/planner", label: "Planner", icon: CalendarRange, app: "planner" },
+    ],
+  },
+  { section: "Analyze", items: [{ to: "/reports", label: "Reports", icon: BarChart3 }] },
+  {
+    section: "Finance",
+    items: [
+      { to: "/expenses", label: "Expenses", icon: Wallet, app: "expenses" },
+      { to: "/invoices", label: "Invoices", icon: Receipt, app: "invoices", adminOnly: true },
+    ],
+  },
+  {
+    section: "Workspace",
+    items: [
+      { to: "/apps", label: "Apps", icon: Blocks },
+      { to: "/settings", label: "Settings", icon: Settings },
+    ],
+  },
+];
+
+function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
+  const { db, me, perms, settings, workspace } = useWorkspace();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+
+  return (
+    <aside
+      className={cn(
+        "flex shrink-0 flex-col border-r border-sidebar-border bg-sidebar transition-[width] duration-150",
+        collapsed ? "w-[56px]" : "w-[228px]",
+      )}
+    >
+      <div className="flex h-12 items-center gap-2 border-b border-sidebar-border px-3">
+        <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-primary text-[11px] font-bold text-primary-foreground">
+          CH
+        </div>
+        {!collapsed ? (
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-[13px] font-semibold">Chronoly</div>
+          </div>
+        ) : null}
+      </div>
+
+      <nav className="flex-1 overflow-y-auto px-2 py-2">
+        {NAV.map((group) => {
+          const items = group.items.filter(
+            (i) => (!i.app || settings.apps[i.app]) && (!i.adminOnly || perms.canSeeInvoices),
+          );
+          if (!items.length) return null;
+          return (
+            <div key={group.section || "root"} className="mb-2">
+              {group.section && !collapsed ? (
+                <div className="px-2 pt-2 pb-1 text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
+                  {group.section}
+                </div>
+              ) : null}
+              {items.map((item) => {
+                const active =
+                  item.to === "/" ? pathname === "/" : pathname.startsWith(item.to);
+                const Icon = item.icon;
+                const link = (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    className={cn(
+                      "mb-0.5 flex items-center gap-2.5 rounded px-2 py-1.5 text-[13px] transition-colors",
+                      active
+                        ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
+                        : "text-sidebar-foreground hover:bg-accent",
+                      collapsed && "justify-center px-0",
+                    )}
+                  >
+                    <Icon className="h-4 w-4 shrink-0" />
+                    {!collapsed ? <span className="truncate">{item.label}</span> : null}
+                  </Link>
+                );
+                return collapsed ? (
+                  <Tooltip key={item.to}>
+                    <TooltipTrigger asChild>{link}</TooltipTrigger>
+                    <TooltipContent side="right">{item.label}</TooltipContent>
+                  </Tooltip>
+                ) : (
+                  link
+                );
+              })}
+            </div>
+          );
+        })}
+      </nav>
+
+      <div className="border-t border-sidebar-border p-2">
+        <div className={cn("flex items-center gap-1", collapsed && "flex-col")}>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="ghost" size="sm" className="h-7 w-7 p-0">
+                <CircleHelp className="h-4 w-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="right">
+              Help — everything here runs on the seeded demo workspace.
+            </TooltipContent>
+          </Tooltip>
+          <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={onToggle}>
+            {collapsed ? <ChevronsRight className="h-4 w-4" /> : <ChevronsLeft className="h-4 w-4" />}
+          </Button>
+        </div>
+
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              className={cn(
+                "mt-1 flex w-full items-center gap-2 rounded px-1.5 py-1.5 text-left hover:bg-accent",
+                collapsed && "justify-center px-0",
+              )}
+            >
+              <UserAvatar name={me.name} color={me.color} size={22} />
+              {!collapsed ? (
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[12px] font-medium">{me.name}</span>
+                  <span className="block truncate text-[10px] text-muted-foreground">
+                    {workspace.name} · {ROLE_LABEL[me.role]}
+                  </span>
+                </span>
+              ) : null}
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="w-60">
+            <DropdownMenuLabel className="text-xs">{workspace.name}</DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuLabel className="text-[10px] tracking-wide text-muted-foreground uppercase">
+              Demo — act as member
+            </DropdownMenuLabel>
+            <DropdownMenuRadioGroup
+              value={settings.demo.activeMemberId}
+              onValueChange={(v) => updateSettings((s) => void (s.demo.activeMemberId = v))}
+            >
+              {db.members.map((m) => (
+                <DropdownMenuRadioItem key={m.id} value={m.id} className="text-xs">
+                  {m.name} · {ROLE_LABEL[m.role]}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem asChild className="text-xs">
+              <Link to="/settings">Workspace settings</Link>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+    </aside>
+  );
+}
+
+export function AppShell({ children }: { children: ReactNode }) {
+  const ready = useHydrated();
+  const [collapsed, setCollapsed] = useState(false);
+
+  if (!ready) {
+    return (
+      <div className="flex h-screen">
+        <div className="w-[228px] border-r border-border bg-sidebar p-3">
+          <Skeleton className="h-6 w-24" />
+          <div className="mt-4 space-y-2">
+            {Array.from({ length: 8 }).map((_, i) => (
+              <Skeleton key={i} className="h-6 w-full" />
+            ))}
+          </div>
+        </div>
+        <div className="flex-1 p-6">
+          <Skeleton className="h-8 w-64" />
+          <Skeleton className="mt-4 h-64 w-full" />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex h-screen overflow-hidden bg-background">
+      <div className="hidden md:flex">
+        <Sidebar collapsed={collapsed} onToggle={() => setCollapsed((c) => !c)} />
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="flex h-12 shrink-0 items-center gap-3 border-b border-border bg-surface px-3">
+          <GlobalTimer className="max-w-[620px] flex-1" />
+        </header>
+        <main className="min-h-0 flex-1 overflow-y-auto pb-16 md:pb-0">{children}</main>
+        <MobileNav />
+      </div>
+    </div>
+  );
+}
+
+function MobileNav() {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const items = [
+    { to: "/", label: "Home", icon: Home },
+    { to: "/time", label: "Time", icon: Clock },
+    { to: "/projects", label: "Work", icon: FolderKanban },
+    { to: "/team", label: "Team", icon: Users },
+    { to: "/settings", label: "More", icon: Settings },
+  ];
+  return (
+    <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t border-border bg-surface md:hidden">
+      {items.map((i) => {
+        const active = i.to === "/" ? pathname === "/" : pathname.startsWith(i.to);
+        const Icon = i.icon;
+        return (
+          <Link
+            key={i.to}
+            to={i.to}
+            className={cn(
+              "flex flex-1 flex-col items-center gap-0.5 py-2 text-[10px]",
+              active ? "text-primary" : "text-muted-foreground",
+            )}
+          >
+            <Icon className="h-4 w-4" />
+            {i.label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
