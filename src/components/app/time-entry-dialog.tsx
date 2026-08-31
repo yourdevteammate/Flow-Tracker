@@ -29,8 +29,8 @@ export function TimeEntryDialog({
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
-  entry?: TimeEntry | null;
-  defaults?: { date?: string; memberId?: ID; projectId?: ID | null; taskId?: ID | null };
+  entry?: TimeEntry | null | undefined;
+  defaults?: { date?: string; memberId?: ID; projectId?: ID | null; taskId?: ID | null } | undefined;
 }) {
   const { db, me, perms } = useWorkspace();
   const [mode, setMode] = useState<"duration" | "interval">("duration");

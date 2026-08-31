@@ -4,6 +4,7 @@ import type {
   Expense,
   Invoice,
   InvoiceItem,
+  InvoicePayment,
   Member,
   PlannerAssignment,
   Project,
@@ -186,7 +187,7 @@ export function buildSeed(): Database {
   ];
   const members: Member[] = memberSeed.map((m) => ({ ...m, workspaceId: wsId }));
 
-  const clientDefs = [
+  const clientDefs: Array<[string, string, string, string]> = [
     ["c_1", "Acme Industrial", "Acme Industrial Group", "ap@acme-industrial.com"],
     ["c_2", "Verdant Health", "Verdant Health Inc.", "billing@verdanthealth.com"],
     ["c_3", "Northwind Retail", "Northwind Retail Ltd.", "finance@northwind.co"],
@@ -609,7 +610,7 @@ export function buildSeed(): Database {
   ];
   const invoices: Invoice[] = [];
   const invoiceItems: InvoiceItem[] = [];
-  const invoicePayments = [];
+  const invoicePayments: InvoicePayment[] = [];
   invoiceDefs.forEach(([id, number, clientId, status, daysAgo, amount]) => {
     invoices.push({
       id,
