@@ -10,10 +10,13 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AppsRouteImport } from './routes/apps'
 import { Route as ClientsRouteImport } from './routes/clients'
 import { Route as ExpensesRouteImport } from './routes/expenses'
 import { Route as InvoicesRouteImport } from './routes/invoices'
 import { Route as PlannerRouteImport } from './routes/planner'
+import { Route as ReportsRouteImport } from './routes/reports'
+import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as TeamRouteImport } from './routes/team'
 import { Route as TimeRouteImport } from './routes/time'
 import { Route as ProjectsIndexRouteImport } from './routes/projects.index'
@@ -22,6 +25,11 @@ import { Route as ProjectsIdRouteImport } from './routes/projects.$id'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppsRoute = AppsRouteImport.update({
+  id: '/apps',
+  path: '/apps',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ClientsRoute = ClientsRouteImport.update({
@@ -42,6 +50,16 @@ const InvoicesRoute = InvoicesRouteImport.update({
 const PlannerRoute = PlannerRouteImport.update({
   id: '/planner',
   path: '/planner',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReportsRoute = ReportsRouteImport.update({
+  id: '/reports',
+  path: '/reports',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TeamRoute = TeamRouteImport.update({
@@ -67,10 +85,13 @@ const ProjectsIdRoute = ProjectsIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/apps': typeof AppsRoute
   '/clients': typeof ClientsRoute
   '/expenses': typeof ExpensesRoute
   '/invoices': typeof InvoicesRoute
   '/planner': typeof PlannerRoute
+  '/reports': typeof ReportsRoute
+  '/settings': typeof SettingsRoute
   '/team': typeof TeamRoute
   '/time': typeof TimeRoute
   '/projects/$id': typeof ProjectsIdRoute
@@ -78,10 +99,13 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/apps': typeof AppsRoute
   '/clients': typeof ClientsRoute
   '/expenses': typeof ExpensesRoute
   '/invoices': typeof InvoicesRoute
   '/planner': typeof PlannerRoute
+  '/reports': typeof ReportsRoute
+  '/settings': typeof SettingsRoute
   '/team': typeof TeamRoute
   '/time': typeof TimeRoute
   '/projects/$id': typeof ProjectsIdRoute
@@ -90,10 +114,13 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/apps': typeof AppsRoute
   '/clients': typeof ClientsRoute
   '/expenses': typeof ExpensesRoute
   '/invoices': typeof InvoicesRoute
   '/planner': typeof PlannerRoute
+  '/reports': typeof ReportsRoute
+  '/settings': typeof SettingsRoute
   '/team': typeof TeamRoute
   '/time': typeof TimeRoute
   '/projects/$id': typeof ProjectsIdRoute
@@ -103,10 +130,13 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/apps'
     | '/clients'
     | '/expenses'
     | '/invoices'
     | '/planner'
+    | '/reports'
+    | '/settings'
     | '/team'
     | '/time'
     | '/projects/$id'
@@ -114,10 +144,13 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/apps'
     | '/clients'
     | '/expenses'
     | '/invoices'
     | '/planner'
+    | '/reports'
+    | '/settings'
     | '/team'
     | '/time'
     | '/projects/$id'
@@ -125,10 +158,13 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/apps'
     | '/clients'
     | '/expenses'
     | '/invoices'
     | '/planner'
+    | '/reports'
+    | '/settings'
     | '/team'
     | '/time'
     | '/projects/$id'
@@ -137,10 +173,13 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AppsRoute: typeof AppsRoute
   ClientsRoute: typeof ClientsRoute
   ExpensesRoute: typeof ExpensesRoute
   InvoicesRoute: typeof InvoicesRoute
   PlannerRoute: typeof PlannerRoute
+  ReportsRoute: typeof ReportsRoute
+  SettingsRoute: typeof SettingsRoute
   TeamRoute: typeof TeamRoute
   TimeRoute: typeof TimeRoute
   ProjectsIdRoute: typeof ProjectsIdRoute
@@ -154,6 +193,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/apps': {
+      id: '/apps'
+      path: '/apps'
+      fullPath: '/apps'
+      preLoaderRoute: typeof AppsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/clients': {
@@ -182,6 +228,20 @@ declare module '@tanstack/react-router' {
       path: '/planner'
       fullPath: '/planner'
       preLoaderRoute: typeof PlannerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reports': {
+      id: '/reports'
+      path: '/reports'
+      fullPath: '/reports'
+      preLoaderRoute: typeof ReportsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/team': {
@@ -217,10 +277,13 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AppsRoute: AppsRoute,
   ClientsRoute: ClientsRoute,
   ExpensesRoute: ExpensesRoute,
   InvoicesRoute: InvoicesRoute,
   PlannerRoute: PlannerRoute,
+  ReportsRoute: ReportsRoute,
+  SettingsRoute: SettingsRoute,
   TeamRoute: TeamRoute,
   TimeRoute: TimeRoute,
   ProjectsIdRoute: ProjectsIdRoute,
