@@ -4,6 +4,7 @@ import type {
   Expense,
   Invoice,
   InvoiceItem,
+  InvoicePayment,
   Member,
   PlannerAssignment,
   Project,
