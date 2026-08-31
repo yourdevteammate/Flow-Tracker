@@ -108,7 +108,7 @@ function ReportsPage() {
           return false;
         if (config.filters.clientIds.length) {
           const project = db.projects.find((p) => p.id === e.projectId);
-          if (!project || !config.filters.clientIds.includes(project.clientId)) return false;
+          if (!project?.clientId || !config.filters.clientIds.includes(project.clientId)) return false;
         }
         if (config.filters.billable === "billable" && !e.billable) return false;
         if (config.filters.billable === "non_billable" && e.billable) return false;
