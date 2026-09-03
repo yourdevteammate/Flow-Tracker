@@ -1,0 +1,99 @@
+import { useState, type FormEvent } from "react";
+import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
+import { Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { AuthError, AuthShell } from "@/components/auth/auth-shell";
+import { useAuth } from "@/lib/auth/auth-context";
+
+export const Route = createFileRoute("/login")({
+  head: () => ({
+    meta: [
+      { title: "Sign in — Chronoly time tracking" },
+      { name: "description", content: "Sign in to your Chronoly workspace to track time, manage projects and review reports." },
+      { property: "og:title", content: "Sign in — Chronoly time tracking" },
+      { property: "og:description", content: "Sign in to your Chronoly workspace." },
+    ],
+  }),
+  component: LoginPage,
+});
+
+function LoginPage() {
+  const { signIn } = useAuth();
+  const navigate = useNavigate();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    if (!email.trim() || !password) {
+      setError("Enter your email and password.");
+      return;
+    }
+    setBusy(true);
+    const result = await signIn(email, password);
+    setBusy(false);
+    if (!result.ok) {
+      setError(result.error ?? "Unable to sign in. Try again.");
+      return;
+    }
+    void navigate({ to: "/", replace: true });
+  }
+
+  return (
+    <AuthShell
+      title="Sign in"
+      subtitle="Welcome back. Enter your details to continue."
+      footer={
+        <>
+          Don't have an account?{" "}
+          <Link to="/signup" className="font-medium text-primary hover:underline">
+            Create account
+          </Link>
+        </>
+      }
+    >
+      <AuthError message={error} />
+      <form onSubmit={onSubmit} className="space-y-4">
+        <div className="space-y-1.5">
+          <Label htmlFor="email" className="text-[12px]">
+            Work email
+          </Label>
+          <Input
+            id="email"
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@company.com"
+          />
+        </div>
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between">
+            <Label htmlFor="password" className="text-[12px]">
+              Password
+            </Label>
+            <Link to="/forgot-password" className="text-[11px] text-primary hover:underline">
+              Forgot password?
+            </Link>
+          </div>
+          <Input
+            id="password"
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        </div>
+        <Button type="submit" className="w-full" disabled={busy}>
+          {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+          Sign in
+        </Button>
+      </form>
+    </AuthShell>
+  );
+}
