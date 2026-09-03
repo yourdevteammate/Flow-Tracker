@@ -135,13 +135,17 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <TooltipProvider delayDuration={200}>
-        <AppShell>
-          {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-          <Outlet />
-        </AppShell>
-        <Toaster position="bottom-right" />
-      </TooltipProvider>
+      <AuthProvider>
+        <OrganizationProvider>
+          <TooltipProvider delayDuration={200}>
+            <RouteGate>
+              {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+              <Outlet />
+            </RouteGate>
+            <Toaster position="bottom-right" />
+          </TooltipProvider>
+        </OrganizationProvider>
+      </AuthProvider>
     </QueryClientProvider>
   );
 }
