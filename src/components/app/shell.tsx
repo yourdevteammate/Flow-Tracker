@@ -94,16 +94,7 @@ function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => 
         collapsed ? "w-[56px]" : "w-[228px]",
       )}
     >
-      <div className="flex h-12 items-center gap-2 border-b border-sidebar-border px-3">
-        <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-primary text-[11px] font-bold text-primary-foreground">
-          CH
-        </div>
-        {!collapsed ? (
-          <div className="min-w-0 flex-1">
-            <div className="truncate text-[13px] font-semibold">Chronoly</div>
-          </div>
-        ) : null}
-      </div>
+      <OrgSwitcher collapsed={collapsed} />
 
       <nav className="flex-1 overflow-y-auto px-2 py-2">
         {NAV.map((group) => {
