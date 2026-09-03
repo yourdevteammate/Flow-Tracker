@@ -82,7 +82,9 @@ const NAV: { section: string; items: NavItem[] }[] = [
 ];
 
 function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
-  const { db, me, perms, settings, workspace } = useWorkspace();
+  const { me, perms, settings } = useWorkspace();
+  const identity = useIdentity();
+  const signOut = useSignOut();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
   return (
