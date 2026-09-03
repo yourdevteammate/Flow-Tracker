@@ -180,31 +180,31 @@ function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => 
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[12px] font-medium">{me.name}</span>
                   <span className="block truncate text-[10px] text-muted-foreground">
-                    {workspace.name} · {ROLE_LABEL[me.role]}
+                    {identity.email || ROLE_LABEL[me.role]}
                   </span>
                 </span>
               ) : null}
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="w-60">
-            <DropdownMenuLabel className="text-xs">{workspace.name}</DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            <DropdownMenuLabel className="text-[10px] tracking-wide text-muted-foreground uppercase">
-              Demo — act as member
+            <DropdownMenuLabel className="text-xs">
+              <div className="truncate">{me.name}</div>
+              <div className="truncate text-[10px] font-normal text-muted-foreground">
+                {identity.email}
+              </div>
             </DropdownMenuLabel>
-            <DropdownMenuRadioGroup
-              value={settings.demo.activeMemberId}
-              onValueChange={(v) => updateSettings((s) => void (s.demo.activeMemberId = v))}
-            >
-              {db.members.map((m) => (
-                <DropdownMenuRadioItem key={m.id} value={m.id} className="text-xs">
-                  {m.name} · {ROLE_LABEL[m.role]}
-                </DropdownMenuRadioItem>
-              ))}
-            </DropdownMenuRadioGroup>
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild className="text-xs">
-              <Link to="/settings">Workspace settings</Link>
+              <Link to="/settings" hash="profile">
+                Profile
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild className="text-xs">
+              <Link to="/settings">Account settings</Link>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem className="text-xs" onSelect={() => void signOut()}>
+              Log out
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
