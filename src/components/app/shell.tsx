@@ -30,11 +30,13 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
-import { useHydrated, useWorkspace } from "./workspace";
+import { useHydrated, useIdentity, useWorkspace } from "./workspace";
 import { GlobalTimer } from "./global-timer";
 import { UserAvatar } from "./common";
-import { updateSettings } from "@/lib/data/actions";
 import { ROLE_LABEL } from "@/lib/permissions";
+import { useAuth } from "@/lib/auth/auth-context";
+import { useOrganization } from "@/lib/auth/organization-context";
+import { useSignOut } from "@/lib/auth/use-sign-out";
 import type { AppKey } from "@/lib/data/types";
 
 interface NavItem {
@@ -79,8 +81,76 @@ const NAV: { section: string; items: NavItem[] }[] = [
   },
 ];
 
+function OrgSwitcher({ collapsed }: { collapsed: boolean }) {
+  const {
+    organizations,
+    workspaces,
+    activeOrganization,
+    activeWorkspace,
+    switchOrganization,
+    switchWorkspace,
+  } = useOrganization();
+
+  return (
+    <div className="flex h-12 items-center gap-2 border-b border-sidebar-border px-3">
+      <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-primary text-[11px] font-bold text-primary-foreground">
+        {(activeOrganization?.name ?? "CH").slice(0, 2).toUpperCase()}
+      </div>
+      {!collapsed ? (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button className="min-w-0 flex-1 rounded px-1 py-0.5 text-left hover:bg-accent">
+              <span className="block truncate text-[13px] font-semibold">
+                {activeOrganization?.name ?? "Chronoly"}
+              </span>
+              <span className="block truncate text-[10px] text-muted-foreground">
+                {activeWorkspace?.name ?? "Workspace"}
+              </span>
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="w-60">
+            <DropdownMenuLabel className="text-[10px] tracking-wide text-muted-foreground uppercase">
+              Organizations
+            </DropdownMenuLabel>
+            <DropdownMenuRadioGroup
+              value={activeOrganization?.id ?? ""}
+              onValueChange={(v) => switchOrganization(v)}
+            >
+              {organizations.map((o) => (
+                <DropdownMenuRadioItem key={o.id} value={o.id} className="text-xs">
+                  {o.name}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+            {workspaces.length ? (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel className="text-[10px] tracking-wide text-muted-foreground uppercase">
+                  Workspaces
+                </DropdownMenuLabel>
+                <DropdownMenuRadioGroup
+                  value={activeWorkspace?.id ?? ""}
+                  onValueChange={(v) => switchWorkspace(v)}
+                >
+                  {workspaces.map((w) => (
+                    <DropdownMenuRadioItem key={w.id} value={w.id} className="text-xs">
+                      {w.name}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </>
+            ) : null}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : null}
+    </div>
+  );
+}
+
 function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
-  const { db, me, perms, settings, workspace } = useWorkspace();
+  const { me, perms, settings } = useWorkspace();
+  const identity = useIdentity();
+  const signOut = useSignOut();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
   return (
@@ -90,16 +160,7 @@ function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => 
         collapsed ? "w-[56px]" : "w-[228px]",
       )}
     >
-      <div className="flex h-12 items-center gap-2 border-b border-sidebar-border px-3">
-        <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-primary text-[11px] font-bold text-primary-foreground">
-          CH
-        </div>
-        {!collapsed ? (
-          <div className="min-w-0 flex-1">
-            <div className="truncate text-[13px] font-semibold">Chronoly</div>
-          </div>
-        ) : null}
-      </div>
+      <OrgSwitcher collapsed={collapsed} />
 
       <nav className="flex-1 overflow-y-auto px-2 py-2">
         {NAV.map((group) => {
@@ -178,31 +239,31 @@ function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => 
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[12px] font-medium">{me.name}</span>
                   <span className="block truncate text-[10px] text-muted-foreground">
-                    {workspace.name} · {ROLE_LABEL[me.role]}
+                    {identity.email || ROLE_LABEL[me.role]}
                   </span>
                 </span>
               ) : null}
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="w-60">
-            <DropdownMenuLabel className="text-xs">{workspace.name}</DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            <DropdownMenuLabel className="text-[10px] tracking-wide text-muted-foreground uppercase">
-              Demo — act as member
+            <DropdownMenuLabel className="text-xs">
+              <div className="truncate">{me.name}</div>
+              <div className="truncate text-[10px] font-normal text-muted-foreground">
+                {identity.email}
+              </div>
             </DropdownMenuLabel>
-            <DropdownMenuRadioGroup
-              value={settings.demo.activeMemberId}
-              onValueChange={(v) => updateSettings((s) => void (s.demo.activeMemberId = v))}
-            >
-              {db.members.map((m) => (
-                <DropdownMenuRadioItem key={m.id} value={m.id} className="text-xs">
-                  {m.name} · {ROLE_LABEL[m.role]}
-                </DropdownMenuRadioItem>
-              ))}
-            </DropdownMenuRadioGroup>
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild className="text-xs">
-              <Link to="/settings">Workspace settings</Link>
+              <Link to="/settings" hash="profile">
+                Profile
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild className="text-xs">
+              <Link to="/settings">Account settings</Link>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem className="text-xs" onSelect={() => void signOut()}>
+              Log out
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

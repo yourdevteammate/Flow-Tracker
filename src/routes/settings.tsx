@@ -1,5 +1,7 @@
+import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { toast } from "sonner";
+import { useAuth } from "@/lib/auth/auth-context";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -84,36 +86,17 @@ function SettingsPage() {
               </Field>
             </Panel>
 
-            <Panel title="Demo controls" bodyClassName="grid gap-3 p-3 md:grid-cols-2">
-              <Field label="View the app as">
-                <Select
-                  value={settings.demo.activeMemberId}
-                  onValueChange={(v) =>
-                    updateSettings((s) => {
-                      s.demo.activeMemberId = v;
-                    })
-                  }
-                >
-                  <SelectTrigger className="h-8">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {db.members.map((m) => (
-                      <SelectItem key={m.id} value={m.id}>
-                        {m.name} — {m.role}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-              <Field label="Demo data">
+            <ProfilePanel />
+
+            <Panel title="Workspace data" bodyClassName="grid gap-3 p-3 md:grid-cols-2">
+              <Field label="Sample data">
                 <Button
                   variant="outline"
                   size="sm"
                   className="h-8 w-fit"
                   onClick={() => {
                     resetDb();
-                    toast.success("Demo data regenerated");
+                    toast.success("Sample data regenerated");
                   }}
                 >
                   Reset workspace data
@@ -301,6 +284,90 @@ function SettingsPage() {
         </Tabs>
       </div>
     </div>
+  );
+}
+
+function ProfilePanel() {
+  const { profile, user, updateProfile, updatePassword } = useAuth();
+  const [fullName, setFullName] = useState(profile?.full_name ?? "");
+  const [displayName, setDisplayName] = useState(profile?.display_name ?? "");
+  const [password, setPassword] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    setFullName(profile?.full_name ?? "");
+    setDisplayName(profile?.display_name ?? "");
+  }, [profile?.full_name, profile?.display_name]);
+
+  async function saveProfile() {
+    if (fullName.trim().length < 2) {
+      toast.error("Enter your full name");
+      return;
+    }
+    setSaving(true);
+    const res = await updateProfile({
+      full_name: fullName.trim(),
+      display_name: displayName.trim() || null,
+    });
+    setSaving(false);
+    if (res.ok) toast.success("Profile updated");
+    else toast.error(res.error ?? "Could not update your profile");
+  }
+
+  async function savePassword() {
+    if (password.length < 8) {
+      toast.error("Password must be at least 8 characters");
+      return;
+    }
+    setSaving(true);
+    const res = await updatePassword(password);
+    setSaving(false);
+    if (res.ok) {
+      setPassword("");
+      toast.success("Password updated");
+    } else toast.error(res.error ?? "Could not update your password");
+  }
+
+  return (
+    <Panel title="Your profile" bodyClassName="grid gap-3 p-3 md:grid-cols-2">
+      <Field label="Full name">
+        <Input className="h-8" value={fullName} onChange={(e) => setFullName(e.target.value)} />
+      </Field>
+      <Field label="Display name">
+        <Input
+          className="h-8"
+          value={displayName}
+          placeholder="Optional"
+          onChange={(e) => setDisplayName(e.target.value)}
+        />
+      </Field>
+      <Field label="Email">
+        <Input className="h-8" value={user?.email ?? ""} disabled />
+      </Field>
+      <Field label="New password">
+        <Input
+          className="h-8"
+          type="password"
+          value={password}
+          placeholder="At least 8 characters"
+          onChange={(e) => setPassword(e.target.value)}
+        />
+      </Field>
+      <div className="flex gap-2 md:col-span-2">
+        <Button size="sm" className="h-8" disabled={saving} onClick={() => void saveProfile()}>
+          Save profile
+        </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          className="h-8"
+          disabled={saving || !password}
+          onClick={() => void savePassword()}
+        >
+          Update password
+        </Button>
+      </div>
+    </Panel>
   );
 }
 

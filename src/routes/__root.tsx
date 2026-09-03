@@ -11,7 +11,9 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
-import { AppShell } from "@/components/app/shell";
+import { RouteGate } from "@/components/app/route-gate";
+import { AuthProvider } from "@/lib/auth/auth-context";
+import { OrganizationProvider } from "@/lib/auth/organization-context";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
@@ -133,13 +135,17 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <TooltipProvider delayDuration={200}>
-        <AppShell>
-          {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-          <Outlet />
-        </AppShell>
-        <Toaster position="bottom-right" />
-      </TooltipProvider>
+      <AuthProvider>
+        <OrganizationProvider>
+          <TooltipProvider delayDuration={200}>
+            <RouteGate>
+              {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+              <Outlet />
+            </RouteGate>
+            <Toaster position="bottom-right" />
+          </TooltipProvider>
+        </OrganizationProvider>
+      </AuthProvider>
     </QueryClientProvider>
   );
 }
