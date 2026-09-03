@@ -1,14 +1,68 @@
 import { useEffect, useState } from "react";
 import { hydrate, useDb } from "@/lib/data/store";
 import { permissionsFor } from "@/lib/permissions";
+import type { Member, Role } from "@/lib/data/types";
+import { useAuth } from "@/lib/auth/auth-context";
+import { useOrganization, type OrgRole } from "@/lib/auth/organization-context";
 
-/** Reads the workspace database plus the currently acting member. */
+/** Maps the production organization role onto the local UI role vocabulary. */
+const ROLE_MAP: Record<OrgRole, Role> = {
+  owner: "owner",
+  admin: "admin",
+  manager: "supervisor",
+  member: "member",
+  guest: "limited",
+};
+
+export interface Identity {
+  userId: string | null;
+  /** organization_memberships.id — the production actor for timers and time entries. */
+  membershipId: string | null;
+  organizationId: string | null;
+  workspaceId: string | null;
+  role: Role;
+  name: string;
+  email: string;
+}
+
+/** The authenticated identity, resolved from the session + active membership. */
+export function useIdentity(): Identity {
+  const { user, profile } = useAuth();
+  const { activeOrganizationMembership, activeOrganization, activeWorkspace, activeRole } =
+    useOrganization();
+  return {
+    userId: user?.id ?? null,
+    membershipId: activeOrganizationMembership?.id ?? null,
+    organizationId: activeOrganization?.id ?? null,
+    workspaceId: activeWorkspace?.id ?? null,
+    role: activeRole ? ROLE_MAP[activeRole] : "member",
+    name: profile?.display_name || profile?.full_name || user?.email?.split("@")[0] || "You",
+    email: user?.email ?? "",
+  };
+}
+
+/**
+ * Reads the workspace dataset plus the acting member.
+ *
+ * Identity (name, email, role, membership id) always comes from the
+ * authenticated session and the active organization membership — never from a
+ * hardcoded demo user. The local dataset still supplies the records that the
+ * product pages render until those queries move to Supabase.
+ */
 export function useWorkspace() {
   const db = useDb();
-  const me = db.members.find((m) => m.id === db.settings.demo.activeMemberId) ?? db.members[0]!;
+  const identity = useIdentity();
+  const base = db.members[0]!;
+  const me: Member = {
+    ...base,
+    name: identity.name,
+    email: identity.email || base.email,
+    role: identity.role,
+  };
   return {
     db,
     me,
+    identity,
     perms: permissionsFor(me),
     settings: db.settings,
     workspace: db.workspace,
