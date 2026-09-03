@@ -11,7 +11,9 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
-import { AppShell } from "@/components/app/shell";
+import { RouteGate } from "@/components/app/route-gate";
+import { AuthProvider } from "@/lib/auth/auth-context";
+import { OrganizationProvider } from "@/lib/auth/organization-context";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
