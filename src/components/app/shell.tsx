@@ -87,8 +87,8 @@ function OrgSwitcher({ collapsed }: { collapsed: boolean }) {
     workspaces,
     activeOrganization,
     activeWorkspace,
-    setActiveOrganization,
-    setActiveWorkspace,
+    switchOrganization,
+    switchWorkspace,
   } = useOrganization();
 
   return (
@@ -114,7 +114,7 @@ function OrgSwitcher({ collapsed }: { collapsed: boolean }) {
             </DropdownMenuLabel>
             <DropdownMenuRadioGroup
               value={activeOrganization?.id ?? ""}
-              onValueChange={(v) => setActiveOrganization(v)}
+              onValueChange={(v) => switchOrganization(v)}
             >
               {organizations.map((o) => (
                 <DropdownMenuRadioItem key={o.id} value={o.id} className="text-xs">
@@ -130,7 +130,7 @@ function OrgSwitcher({ collapsed }: { collapsed: boolean }) {
                 </DropdownMenuLabel>
                 <DropdownMenuRadioGroup
                   value={activeWorkspace?.id ?? ""}
-                  onValueChange={(v) => setActiveWorkspace(v)}
+                  onValueChange={(v) => switchWorkspace(v)}
                 >
                   {workspaces.map((w) => (
                     <DropdownMenuRadioItem key={w.id} value={w.id} className="text-xs">
