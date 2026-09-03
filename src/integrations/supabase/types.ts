@@ -14,7 +14,1552 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      active_timers: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          note: string | null
+          organization_id: string
+          organization_membership_id: string
+          project_id: string | null
+          started_at: string
+          task_id: string | null
+          workspace_id: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          note?: string | null
+          organization_id: string
+          organization_membership_id: string
+          project_id?: string | null
+          started_at?: string
+          task_id?: string | null
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          note?: string | null
+          organization_id?: string
+          organization_membership_id?: string
+          project_id?: string | null
+          started_at?: string
+          task_id?: string | null
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "active_timers_organization_membership_id_fkey"
+            columns: ["organization_membership_id"]
+            isOneToOne: false
+            referencedRelation: "organization_memberships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "active_timers_project_id_workspace_id_fkey"
+            columns: ["project_id", "workspace_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id", "workspace_id"]
+          },
+          {
+            foreignKeyName: "active_timers_task_id_workspace_id_fkey"
+            columns: ["task_id", "workspace_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id", "workspace_id"]
+          },
+          {
+            foreignKeyName: "active_timers_workspace_id_organization_id_fkey"
+            columns: ["workspace_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id", "organization_id"]
+          },
+        ]
+      }
+      audit_logs: {
+        Row: {
+          action: string | null
+          actor_membership_id: string | null
+          created_at: string
+          entity_id: string | null
+          entity_type: string | null
+          id: string
+          metadata: Json | null
+          new_values: Json | null
+          old_values: Json | null
+          organization_id: string
+          workspace_id: string | null
+        }
+        Insert: {
+          action?: string | null
+          actor_membership_id?: string | null
+          created_at?: string
+          entity_id?: string | null
+          entity_type?: string | null
+          id?: string
+          metadata?: Json | null
+          new_values?: Json | null
+          old_values?: Json | null
+          organization_id: string
+          workspace_id?: string | null
+        }
+        Update: {
+          action?: string | null
+          actor_membership_id?: string | null
+          created_at?: string
+          entity_id?: string | null
+          entity_type?: string | null
+          id?: string
+          metadata?: Json | null
+          new_values?: Json | null
+          old_values?: Json | null
+          organization_id?: string
+          workspace_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "audit_logs_actor_membership_id_fkey"
+            columns: ["actor_membership_id"]
+            isOneToOne: false
+            referencedRelation: "organization_memberships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "audit_logs_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      clients: {
+        Row: {
+          address: string | null
+          company_name: string | null
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          email: string | null
+          id: string
+          name: string
+          notes: string | null
+          organization_id: string
+          phone: string | null
+          status: Database["public"]["Enums"]["client_status"]
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          address?: string | null
+          company_name?: string | null
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          email?: string | null
+          id?: string
+          name: string
+          notes?: string | null
+          organization_id: string
+          phone?: string | null
+          status?: Database["public"]["Enums"]["client_status"]
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          address?: string | null
+          company_name?: string | null
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          email?: string | null
+          id?: string
+          name?: string
+          notes?: string | null
+          organization_id?: string
+          phone?: string | null
+          status?: Database["public"]["Enums"]["client_status"]
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "clients_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "clients_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "clients_workspace_id_organization_id_fkey"
+            columns: ["workspace_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id", "organization_id"]
+          },
+        ]
+      }
+      external_entity_mappings: {
+        Row: {
+          created_at: string
+          entity_type: string
+          external_id: string
+          external_parent_id: string | null
+          external_url: string | null
+          id: string
+          integration_connection_id: string
+          internal_entity_id: string
+          last_synced_at: string | null
+          organization_id: string
+          sync_metadata: Json | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          entity_type: string
+          external_id: string
+          external_parent_id?: string | null
+          external_url?: string | null
+          id?: string
+          integration_connection_id: string
+          internal_entity_id: string
+          last_synced_at?: string | null
+          organization_id: string
+          sync_metadata?: Json | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          entity_type?: string
+          external_id?: string
+          external_parent_id?: string | null
+          external_url?: string | null
+          id?: string
+          integration_connection_id?: string
+          internal_entity_id?: string
+          last_synced_at?: string | null
+          organization_id?: string
+          sync_metadata?: Json | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "external_entity_mappings_integration_connection_id_fkey"
+            columns: ["integration_connection_id"]
+            isOneToOne: false
+            referencedRelation: "integration_connections"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "external_entity_mappings_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      integration_connections: {
+        Row: {
+          connected_by_membership_id: string | null
+          created_at: string
+          external_workspace_id: string | null
+          external_workspace_name: string | null
+          id: string
+          last_synced_at: string | null
+          metadata: Json | null
+          organization_id: string
+          provider: string
+          status: Database["public"]["Enums"]["integration_status"]
+          updated_at: string
+          workspace_id: string | null
+        }
+        Insert: {
+          connected_by_membership_id?: string | null
+          created_at?: string
+          external_workspace_id?: string | null
+          external_workspace_name?: string | null
+          id?: string
+          last_synced_at?: string | null
+          metadata?: Json | null
+          organization_id: string
+          provider: string
+          status?: Database["public"]["Enums"]["integration_status"]
+          updated_at?: string
+          workspace_id?: string | null
+        }
+        Update: {
+          connected_by_membership_id?: string | null
+          created_at?: string
+          external_workspace_id?: string | null
+          external_workspace_name?: string | null
+          id?: string
+          last_synced_at?: string | null
+          metadata?: Json | null
+          organization_id?: string
+          provider?: string
+          status?: Database["public"]["Enums"]["integration_status"]
+          updated_at?: string
+          workspace_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "integration_connections_connected_by_membership_id_fkey"
+            columns: ["connected_by_membership_id"]
+            isOneToOne: false
+            referencedRelation: "organization_memberships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "integration_connections_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "integration_connections_workspace_id_organization_id_fkey"
+            columns: ["workspace_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id", "organization_id"]
+          },
+        ]
+      }
+      member_work_settings: {
+        Row: {
+          billable_rate: number | null
+          cost_rate: number | null
+          created_at: string
+          id: string
+          organization_membership_id: string
+          timezone: string | null
+          updated_at: string
+          weekly_capacity_minutes: number
+        }
+        Insert: {
+          billable_rate?: number | null
+          cost_rate?: number | null
+          created_at?: string
+          id?: string
+          organization_membership_id: string
+          timezone?: string | null
+          updated_at?: string
+          weekly_capacity_minutes?: number
+        }
+        Update: {
+          billable_rate?: number | null
+          cost_rate?: number | null
+          created_at?: string
+          id?: string
+          organization_membership_id?: string
+          timezone?: string | null
+          updated_at?: string
+          weekly_capacity_minutes?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_work_settings_organization_membership_id_fkey"
+            columns: ["organization_membership_id"]
+            isOneToOne: true
+            referencedRelation: "organization_memberships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      organization_invitations: {
+        Row: {
+          accepted_at: string | null
+          created_at: string
+          email: string
+          employment_type: Database["public"]["Enums"]["employment_type"]
+          expires_at: string | null
+          id: string
+          invited_by_membership_id: string | null
+          organization_id: string
+          role: Database["public"]["Enums"]["org_role"]
+          status: Database["public"]["Enums"]["invitation_status"]
+          token_hash: string | null
+          updated_at: string
+          workspace_id: string | null
+        }
+        Insert: {
+          accepted_at?: string | null
+          created_at?: string
+          email: string
+          employment_type?: Database["public"]["Enums"]["employment_type"]
+          expires_at?: string | null
+          id?: string
+          invited_by_membership_id?: string | null
+          organization_id: string
+          role?: Database["public"]["Enums"]["org_role"]
+          status?: Database["public"]["Enums"]["invitation_status"]
+          token_hash?: string | null
+          updated_at?: string
+          workspace_id?: string | null
+        }
+        Update: {
+          accepted_at?: string | null
+          created_at?: string
+          email?: string
+          employment_type?: Database["public"]["Enums"]["employment_type"]
+          expires_at?: string | null
+          id?: string
+          invited_by_membership_id?: string | null
+          organization_id?: string
+          role?: Database["public"]["Enums"]["org_role"]
+          status?: Database["public"]["Enums"]["invitation_status"]
+          token_hash?: string | null
+          updated_at?: string
+          workspace_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organization_invitations_invited_by_membership_id_fkey"
+            columns: ["invited_by_membership_id"]
+            isOneToOne: false
+            referencedRelation: "organization_memberships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "organization_invitations_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "organization_invitations_workspace_id_organization_id_fkey"
+            columns: ["workspace_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id", "organization_id"]
+          },
+        ]
+      }
+      organization_memberships: {
+        Row: {
+          created_at: string
+          employment_type: Database["public"]["Enums"]["employment_type"]
+          id: string
+          job_title: string | null
+          joined_at: string | null
+          organization_id: string
+          role: Database["public"]["Enums"]["org_role"]
+          status: Database["public"]["Enums"]["membership_status"]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          employment_type?: Database["public"]["Enums"]["employment_type"]
+          id?: string
+          job_title?: string | null
+          joined_at?: string | null
+          organization_id: string
+          role?: Database["public"]["Enums"]["org_role"]
+          status?: Database["public"]["Enums"]["membership_status"]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          employment_type?: Database["public"]["Enums"]["employment_type"]
+          id?: string
+          job_title?: string | null
+          joined_at?: string | null
+          organization_id?: string
+          role?: Database["public"]["Enums"]["org_role"]
+          status?: Database["public"]["Enums"]["membership_status"]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organization_memberships_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "organization_memberships_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      organization_settings: {
+        Row: {
+          allow_manual_time: boolean
+          allow_member_project_creation: boolean
+          allow_member_time_editing: boolean
+          allow_tracking_without_task: boolean
+          created_at: string
+          default_weekly_capacity_minutes: number
+          id: string
+          organization_id: string
+          require_timesheet_approval: boolean
+          updated_at: string
+        }
+        Insert: {
+          allow_manual_time?: boolean
+          allow_member_project_creation?: boolean
+          allow_member_time_editing?: boolean
+          allow_tracking_without_task?: boolean
+          created_at?: string
+          default_weekly_capacity_minutes?: number
+          id?: string
+          organization_id: string
+          require_timesheet_approval?: boolean
+          updated_at?: string
+        }
+        Update: {
+          allow_manual_time?: boolean
+          allow_member_project_creation?: boolean
+          allow_member_time_editing?: boolean
+          allow_tracking_without_task?: boolean
+          created_at?: string
+          default_weekly_capacity_minutes?: number
+          id?: string
+          organization_id?: string
+          require_timesheet_approval?: boolean
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organization_settings_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: true
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      organization_subscriptions: {
+        Row: {
+          cancel_at_period_end: boolean
+          created_at: string
+          current_period_end: string | null
+          current_period_start: string | null
+          id: string
+          organization_id: string
+          plan_key: string | null
+          provider: string | null
+          provider_customer_id: string | null
+          provider_subscription_id: string | null
+          seat_quantity: number | null
+          status: string | null
+          updated_at: string
+        }
+        Insert: {
+          cancel_at_period_end?: boolean
+          created_at?: string
+          current_period_end?: string | null
+          current_period_start?: string | null
+          id?: string
+          organization_id: string
+          plan_key?: string | null
+          provider?: string | null
+          provider_customer_id?: string | null
+          provider_subscription_id?: string | null
+          seat_quantity?: number | null
+          status?: string | null
+          updated_at?: string
+        }
+        Update: {
+          cancel_at_period_end?: boolean
+          created_at?: string
+          current_period_end?: string | null
+          current_period_start?: string | null
+          id?: string
+          organization_id?: string
+          plan_key?: string | null
+          provider?: string | null
+          provider_customer_id?: string | null
+          provider_subscription_id?: string | null
+          seat_quantity?: number | null
+          status?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organization_subscriptions_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: true
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      organizations: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          default_currency: string
+          default_timezone: string
+          deleted_at: string | null
+          id: string
+          logo_url: string | null
+          name: string
+          slug: string | null
+          status: Database["public"]["Enums"]["org_status"]
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          default_currency?: string
+          default_timezone?: string
+          deleted_at?: string | null
+          id?: string
+          logo_url?: string | null
+          name: string
+          slug?: string | null
+          status?: Database["public"]["Enums"]["org_status"]
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          default_currency?: string
+          default_timezone?: string
+          deleted_at?: string | null
+          id?: string
+          logo_url?: string | null
+          name?: string
+          slug?: string | null
+          status?: Database["public"]["Enums"]["org_status"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organizations_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          created_at: string
+          display_name: string | null
+          full_name: string
+          id: string
+          locale: string | null
+          timezone: string | null
+          updated_at: string
+        }
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string
+          display_name?: string | null
+          full_name?: string
+          id: string
+          locale?: string | null
+          timezone?: string | null
+          updated_at?: string
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string
+          display_name?: string | null
+          full_name?: string
+          id?: string
+          locale?: string | null
+          timezone?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      project_members: {
+        Row: {
+          created_at: string
+          id: string
+          organization_membership_id: string
+          project_id: string
+          project_role: Database["public"]["Enums"]["project_member_role"]
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          organization_membership_id: string
+          project_id: string
+          project_role?: Database["public"]["Enums"]["project_member_role"]
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          organization_membership_id?: string
+          project_id?: string
+          project_role?: Database["public"]["Enums"]["project_member_role"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_members_organization_membership_id_fkey"
+            columns: ["organization_membership_id"]
+            isOneToOne: false
+            referencedRelation: "organization_memberships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_members_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_sections: {
+        Row: {
+          created_at: string
+          deleted_at: string | null
+          id: string
+          name: string
+          organization_id: string
+          position: number
+          project_id: string
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          created_at?: string
+          deleted_at?: string | null
+          id?: string
+          name: string
+          organization_id: string
+          position?: number
+          project_id: string
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          deleted_at?: string | null
+          id?: string
+          name?: string
+          organization_id?: string
+          position?: number
+          project_id?: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_sections_project_id_workspace_id_fkey"
+            columns: ["project_id", "workspace_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id", "workspace_id"]
+          },
+          {
+            foreignKeyName: "project_sections_workspace_id_organization_id_fkey"
+            columns: ["workspace_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id", "organization_id"]
+          },
+        ]
+      }
+      projects: {
+        Row: {
+          client_id: string | null
+          color: string | null
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          description: string | null
+          due_date: string | null
+          estimated_minutes: number | null
+          external_id: string | null
+          external_url: string | null
+          icon: string | null
+          id: string
+          integration_connection_id: string | null
+          name: string
+          organization_id: string
+          project_owner_membership_id: string | null
+          source_type: Database["public"]["Enums"]["source_type"]
+          start_date: string | null
+          status: Database["public"]["Enums"]["project_status"]
+          team_id: string | null
+          updated_at: string
+          visibility: Database["public"]["Enums"]["project_visibility"]
+          workspace_id: string
+        }
+        Insert: {
+          client_id?: string | null
+          color?: string | null
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          description?: string | null
+          due_date?: string | null
+          estimated_minutes?: number | null
+          external_id?: string | null
+          external_url?: string | null
+          icon?: string | null
+          id?: string
+          integration_connection_id?: string | null
+          name: string
+          organization_id: string
+          project_owner_membership_id?: string | null
+          source_type?: Database["public"]["Enums"]["source_type"]
+          start_date?: string | null
+          status?: Database["public"]["Enums"]["project_status"]
+          team_id?: string | null
+          updated_at?: string
+          visibility?: Database["public"]["Enums"]["project_visibility"]
+          workspace_id: string
+        }
+        Update: {
+          client_id?: string | null
+          color?: string | null
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          description?: string | null
+          due_date?: string | null
+          estimated_minutes?: number | null
+          external_id?: string | null
+          external_url?: string | null
+          icon?: string | null
+          id?: string
+          integration_connection_id?: string | null
+          name?: string
+          organization_id?: string
+          project_owner_membership_id?: string | null
+          source_type?: Database["public"]["Enums"]["source_type"]
+          start_date?: string | null
+          status?: Database["public"]["Enums"]["project_status"]
+          team_id?: string | null
+          updated_at?: string
+          visibility?: Database["public"]["Enums"]["project_visibility"]
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "projects_client_id_workspace_id_fkey"
+            columns: ["client_id", "workspace_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id", "workspace_id"]
+          },
+          {
+            foreignKeyName: "projects_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "projects_integration_connection_id_fkey"
+            columns: ["integration_connection_id"]
+            isOneToOne: false
+            referencedRelation: "integration_connections"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "projects_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "projects_project_owner_membership_id_fkey"
+            columns: ["project_owner_membership_id"]
+            isOneToOne: false
+            referencedRelation: "organization_memberships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "projects_team_id_workspace_id_fkey"
+            columns: ["team_id", "workspace_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
+            referencedColumns: ["id", "workspace_id"]
+          },
+          {
+            foreignKeyName: "projects_workspace_id_organization_id_fkey"
+            columns: ["workspace_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id", "organization_id"]
+          },
+        ]
+      }
+      tags: {
+        Row: {
+          color: string | null
+          created_at: string
+          id: string
+          name: string
+          organization_id: string
+          workspace_id: string
+        }
+        Insert: {
+          color?: string | null
+          created_at?: string
+          id?: string
+          name: string
+          organization_id: string
+          workspace_id: string
+        }
+        Update: {
+          color?: string | null
+          created_at?: string
+          id?: string
+          name?: string
+          organization_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tags_workspace_id_organization_id_fkey"
+            columns: ["workspace_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id", "organization_id"]
+          },
+        ]
+      }
+      task_assignees: {
+        Row: {
+          assigned_at: string
+          assigned_by: string | null
+          id: string
+          organization_membership_id: string
+          task_id: string
+        }
+        Insert: {
+          assigned_at?: string
+          assigned_by?: string | null
+          id?: string
+          organization_membership_id: string
+          task_id: string
+        }
+        Update: {
+          assigned_at?: string
+          assigned_by?: string | null
+          id?: string
+          organization_membership_id?: string
+          task_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_assignees_assigned_by_fkey"
+            columns: ["assigned_by"]
+            isOneToOne: false
+            referencedRelation: "organization_memberships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_assignees_organization_membership_id_fkey"
+            columns: ["organization_membership_id"]
+            isOneToOne: false
+            referencedRelation: "organization_memberships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_assignees_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      task_comments: {
+        Row: {
+          author_membership_id: string | null
+          content: string
+          created_at: string
+          deleted_at: string | null
+          id: string
+          organization_id: string
+          task_id: string
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          author_membership_id?: string | null
+          content: string
+          created_at?: string
+          deleted_at?: string | null
+          id?: string
+          organization_id: string
+          task_id: string
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          author_membership_id?: string | null
+          content?: string
+          created_at?: string
+          deleted_at?: string | null
+          id?: string
+          organization_id?: string
+          task_id?: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_comments_author_membership_id_fkey"
+            columns: ["author_membership_id"]
+            isOneToOne: false
+            referencedRelation: "organization_memberships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_comments_task_id_workspace_id_fkey"
+            columns: ["task_id", "workspace_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id", "workspace_id"]
+          },
+          {
+            foreignKeyName: "task_comments_workspace_id_organization_id_fkey"
+            columns: ["workspace_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id", "organization_id"]
+          },
+        ]
+      }
+      task_dependencies: {
+        Row: {
+          created_at: string
+          depends_on_task_id: string
+          id: string
+          organization_id: string
+          task_id: string
+        }
+        Insert: {
+          created_at?: string
+          depends_on_task_id: string
+          id?: string
+          organization_id: string
+          task_id: string
+        }
+        Update: {
+          created_at?: string
+          depends_on_task_id?: string
+          id?: string
+          organization_id?: string
+          task_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_dependencies_depends_on_task_id_fkey"
+            columns: ["depends_on_task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_dependencies_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_dependencies_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      task_tags: {
+        Row: {
+          created_at: string
+          id: string
+          tag_id: string
+          task_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          tag_id: string
+          task_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          tag_id?: string
+          task_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_tags_tag_id_fkey"
+            columns: ["tag_id"]
+            isOneToOne: false
+            referencedRelation: "tags"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_tags_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tasks: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          description: string | null
+          due_date: string | null
+          estimated_minutes: number | null
+          external_id: string | null
+          external_url: string | null
+          id: string
+          integration_connection_id: string | null
+          organization_id: string
+          parent_task_id: string | null
+          position: number
+          priority: Database["public"]["Enums"]["task_priority"]
+          project_id: string
+          section_id: string | null
+          source_type: Database["public"]["Enums"]["source_type"]
+          start_date: string | null
+          status: Database["public"]["Enums"]["task_status"]
+          title: string
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          description?: string | null
+          due_date?: string | null
+          estimated_minutes?: number | null
+          external_id?: string | null
+          external_url?: string | null
+          id?: string
+          integration_connection_id?: string | null
+          organization_id: string
+          parent_task_id?: string | null
+          position?: number
+          priority?: Database["public"]["Enums"]["task_priority"]
+          project_id: string
+          section_id?: string | null
+          source_type?: Database["public"]["Enums"]["source_type"]
+          start_date?: string | null
+          status?: Database["public"]["Enums"]["task_status"]
+          title: string
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          description?: string | null
+          due_date?: string | null
+          estimated_minutes?: number | null
+          external_id?: string | null
+          external_url?: string | null
+          id?: string
+          integration_connection_id?: string | null
+          organization_id?: string
+          parent_task_id?: string | null
+          position?: number
+          priority?: Database["public"]["Enums"]["task_priority"]
+          project_id?: string
+          section_id?: string | null
+          source_type?: Database["public"]["Enums"]["source_type"]
+          start_date?: string | null
+          status?: Database["public"]["Enums"]["task_status"]
+          title?: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tasks_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tasks_integration_connection_id_fkey"
+            columns: ["integration_connection_id"]
+            isOneToOne: false
+            referencedRelation: "integration_connections"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tasks_parent_task_id_fkey"
+            columns: ["parent_task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tasks_project_id_workspace_id_fkey"
+            columns: ["project_id", "workspace_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id", "workspace_id"]
+          },
+          {
+            foreignKeyName: "tasks_section_id_project_id_fkey"
+            columns: ["section_id", "project_id"]
+            isOneToOne: false
+            referencedRelation: "project_sections"
+            referencedColumns: ["id", "project_id"]
+          },
+          {
+            foreignKeyName: "tasks_workspace_id_organization_id_fkey"
+            columns: ["workspace_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id", "organization_id"]
+          },
+        ]
+      }
+      team_members: {
+        Row: {
+          created_at: string
+          id: string
+          organization_membership_id: string
+          team_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          organization_membership_id: string
+          team_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          organization_membership_id?: string
+          team_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "team_members_organization_membership_id_fkey"
+            columns: ["organization_membership_id"]
+            isOneToOne: false
+            referencedRelation: "organization_memberships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "team_members_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      teams: {
+        Row: {
+          color: string | null
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          description: string | null
+          id: string
+          name: string
+          organization_id: string
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          color?: string | null
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          description?: string | null
+          id?: string
+          name: string
+          organization_id: string
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          color?: string | null
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          description?: string | null
+          id?: string
+          name?: string
+          organization_id?: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "teams_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "teams_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "teams_workspace_id_organization_id_fkey"
+            columns: ["workspace_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id", "organization_id"]
+          },
+        ]
+      }
+      time_entries: {
+        Row: {
+          approval_status: Database["public"]["Enums"]["approval_status"]
+          billable: boolean
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          description: string | null
+          duration_seconds: number
+          ended_at: string | null
+          entry_date: string
+          id: string
+          lock_reason: string | null
+          locked_at: string | null
+          note: string | null
+          organization_id: string
+          organization_membership_id: string
+          project_id: string | null
+          source: Database["public"]["Enums"]["time_source"]
+          started_at: string | null
+          task_id: string | null
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          approval_status?: Database["public"]["Enums"]["approval_status"]
+          billable?: boolean
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          description?: string | null
+          duration_seconds?: number
+          ended_at?: string | null
+          entry_date: string
+          id?: string
+          lock_reason?: string | null
+          locked_at?: string | null
+          note?: string | null
+          organization_id: string
+          organization_membership_id: string
+          project_id?: string | null
+          source?: Database["public"]["Enums"]["time_source"]
+          started_at?: string | null
+          task_id?: string | null
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          approval_status?: Database["public"]["Enums"]["approval_status"]
+          billable?: boolean
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          description?: string | null
+          duration_seconds?: number
+          ended_at?: string | null
+          entry_date?: string
+          id?: string
+          lock_reason?: string | null
+          locked_at?: string | null
+          note?: string | null
+          organization_id?: string
+          organization_membership_id?: string
+          project_id?: string | null
+          source?: Database["public"]["Enums"]["time_source"]
+          started_at?: string | null
+          task_id?: string | null
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "time_entries_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "time_entries_organization_membership_id_fkey"
+            columns: ["organization_membership_id"]
+            isOneToOne: false
+            referencedRelation: "organization_memberships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "time_entries_project_id_workspace_id_fkey"
+            columns: ["project_id", "workspace_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id", "workspace_id"]
+          },
+          {
+            foreignKeyName: "time_entries_task_id_workspace_id_fkey"
+            columns: ["task_id", "workspace_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id", "workspace_id"]
+          },
+          {
+            foreignKeyName: "time_entries_workspace_id_organization_id_fkey"
+            columns: ["workspace_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id", "organization_id"]
+          },
+        ]
+      }
+      workspace_memberships: {
+        Row: {
+          created_at: string
+          id: string
+          organization_membership_id: string
+          status: Database["public"]["Enums"]["workspace_membership_status"]
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          organization_membership_id: string
+          status?: Database["public"]["Enums"]["workspace_membership_status"]
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          organization_membership_id?: string
+          status?: Database["public"]["Enums"]["workspace_membership_status"]
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workspace_memberships_organization_membership_id_fkey"
+            columns: ["organization_membership_id"]
+            isOneToOne: false
+            referencedRelation: "organization_memberships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workspace_memberships_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      workspaces: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          currency: string
+          deleted_at: string | null
+          description: string | null
+          id: string
+          name: string
+          organization_id: string
+          slug: string | null
+          status: Database["public"]["Enums"]["workspace_status"]
+          timezone: string
+          updated_at: string
+          week_start: number
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          deleted_at?: string | null
+          description?: string | null
+          id?: string
+          name: string
+          organization_id: string
+          slug?: string | null
+          status?: Database["public"]["Enums"]["workspace_status"]
+          timezone?: string
+          updated_at?: string
+          week_start?: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          deleted_at?: string | null
+          description?: string | null
+          id?: string
+          name?: string
+          organization_id?: string
+          slug?: string | null
+          status?: Database["public"]["Enums"]["workspace_status"]
+          timezone?: string
+          updated_at?: string
+          week_start?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workspaces_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workspaces_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -23,7 +1568,50 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
-      [_ in never]: never
+      approval_status: "draft" | "submitted" | "approved" | "rejected"
+      client_status: "active" | "archived"
+      employment_type: "employee" | "contractor"
+      integration_status:
+        | "not_connected"
+        | "connected"
+        | "error"
+        | "disconnected"
+      invitation_status: "pending" | "accepted" | "expired" | "revoked"
+      membership_status: "invited" | "active" | "suspended" | "removed"
+      org_role: "owner" | "admin" | "manager" | "member" | "guest"
+      org_status: "active" | "suspended" | "cancelled"
+      project_member_role: "owner" | "manager" | "member"
+      project_status:
+        | "planned"
+        | "active"
+        | "on_hold"
+        | "completed"
+        | "archived"
+      project_visibility: "workspace" | "private"
+      source_type:
+        | "internal"
+        | "asana"
+        | "clickup"
+        | "jira"
+        | "linear"
+        | "monday"
+        | "trello"
+        | "notion"
+        | "basecamp"
+        | "github"
+        | "gitlab"
+        | "todoist"
+        | "other"
+      task_priority: "low" | "normal" | "high" | "urgent"
+      task_status:
+        | "todo"
+        | "in_progress"
+        | "blocked"
+        | "completed"
+        | "cancelled"
+      time_source: "timer" | "manual" | "integration" | "admin_adjustment"
+      workspace_membership_status: "active" | "inactive"
+      workspace_status: "active" | "archived"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +1738,43 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      approval_status: ["draft", "submitted", "approved", "rejected"],
+      client_status: ["active", "archived"],
+      employment_type: ["employee", "contractor"],
+      integration_status: [
+        "not_connected",
+        "connected",
+        "error",
+        "disconnected",
+      ],
+      invitation_status: ["pending", "accepted", "expired", "revoked"],
+      membership_status: ["invited", "active", "suspended", "removed"],
+      org_role: ["owner", "admin", "manager", "member", "guest"],
+      org_status: ["active", "suspended", "cancelled"],
+      project_member_role: ["owner", "manager", "member"],
+      project_status: ["planned", "active", "on_hold", "completed", "archived"],
+      project_visibility: ["workspace", "private"],
+      source_type: [
+        "internal",
+        "asana",
+        "clickup",
+        "jira",
+        "linear",
+        "monday",
+        "trello",
+        "notion",
+        "basecamp",
+        "github",
+        "gitlab",
+        "todoist",
+        "other",
+      ],
+      task_priority: ["low", "normal", "high", "urgent"],
+      task_status: ["todo", "in_progress", "blocked", "completed", "cancelled"],
+      time_source: ["timer", "manual", "integration", "admin_adjustment"],
+      workspace_membership_status: ["active", "inactive"],
+      workspace_status: ["active", "archived"],
+    },
   },
 } as const
