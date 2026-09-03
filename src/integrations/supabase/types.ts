@@ -1565,7 +1565,16 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      create_initial_organization: {
+        Args: {
+          org_currency?: string
+          org_name: string
+          org_timezone?: string
+          week_start?: number
+          workspace_name?: string
+        }
+        Returns: Json
+      }
     }
     Enums: {
       approval_status: "draft" | "submitted" | "approved" | "rejected"
