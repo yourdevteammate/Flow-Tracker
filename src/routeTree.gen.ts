@@ -14,6 +14,7 @@ import { Route as AppsRouteImport } from './routes/apps'
 import { Route as ClientsRouteImport } from './routes/clients'
 import { Route as ExpensesRouteImport } from './routes/expenses'
 import { Route as InvoicesRouteImport } from './routes/invoices'
+import { Route as LoginRouteImport } from './routes/login'
 import { Route as PlannerRouteImport } from './routes/planner'
 import { Route as ReportsRouteImport } from './routes/reports'
 import { Route as SettingsRouteImport } from './routes/settings'
@@ -45,6 +46,11 @@ const ExpensesRoute = ExpensesRouteImport.update({
 const InvoicesRoute = InvoicesRouteImport.update({
   id: '/invoices',
   path: '/invoices',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PlannerRoute = PlannerRouteImport.update({
@@ -89,6 +95,7 @@ export interface FileRoutesByFullPath {
   '/clients': typeof ClientsRoute
   '/expenses': typeof ExpensesRoute
   '/invoices': typeof InvoicesRoute
+  '/login': typeof LoginRoute
   '/planner': typeof PlannerRoute
   '/reports': typeof ReportsRoute
   '/settings': typeof SettingsRoute
@@ -103,6 +110,7 @@ export interface FileRoutesByTo {
   '/clients': typeof ClientsRoute
   '/expenses': typeof ExpensesRoute
   '/invoices': typeof InvoicesRoute
+  '/login': typeof LoginRoute
   '/planner': typeof PlannerRoute
   '/reports': typeof ReportsRoute
   '/settings': typeof SettingsRoute
@@ -118,6 +126,7 @@ export interface FileRoutesById {
   '/clients': typeof ClientsRoute
   '/expenses': typeof ExpensesRoute
   '/invoices': typeof InvoicesRoute
+  '/login': typeof LoginRoute
   '/planner': typeof PlannerRoute
   '/reports': typeof ReportsRoute
   '/settings': typeof SettingsRoute
@@ -134,6 +143,7 @@ export interface FileRouteTypes {
     | '/clients'
     | '/expenses'
     | '/invoices'
+    | '/login'
     | '/planner'
     | '/reports'
     | '/settings'
@@ -148,6 +158,7 @@ export interface FileRouteTypes {
     | '/clients'
     | '/expenses'
     | '/invoices'
+    | '/login'
     | '/planner'
     | '/reports'
     | '/settings'
@@ -162,6 +173,7 @@ export interface FileRouteTypes {
     | '/clients'
     | '/expenses'
     | '/invoices'
+    | '/login'
     | '/planner'
     | '/reports'
     | '/settings'
@@ -177,6 +189,7 @@ export interface RootRouteChildren {
   ClientsRoute: typeof ClientsRoute
   ExpensesRoute: typeof ExpensesRoute
   InvoicesRoute: typeof InvoicesRoute
+  LoginRoute: typeof LoginRoute
   PlannerRoute: typeof PlannerRoute
   ReportsRoute: typeof ReportsRoute
   SettingsRoute: typeof SettingsRoute
@@ -221,6 +234,13 @@ declare module '@tanstack/react-router' {
       path: '/invoices'
       fullPath: '/invoices'
       preLoaderRoute: typeof InvoicesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/planner': {
@@ -281,6 +301,7 @@ const rootRouteChildren: RootRouteChildren = {
   ClientsRoute: ClientsRoute,
   ExpensesRoute: ExpensesRoute,
   InvoicesRoute: InvoicesRoute,
+  LoginRoute: LoginRoute,
   PlannerRoute: PlannerRoute,
   ReportsRoute: ReportsRoute,
   SettingsRoute: SettingsRoute,
