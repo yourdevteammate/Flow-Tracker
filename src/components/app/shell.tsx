@@ -30,11 +30,13 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
-import { useHydrated, useWorkspace } from "./workspace";
+import { useHydrated, useIdentity, useWorkspace } from "./workspace";
 import { GlobalTimer } from "./global-timer";
 import { UserAvatar } from "./common";
-import { updateSettings } from "@/lib/data/actions";
 import { ROLE_LABEL } from "@/lib/permissions";
+import { useAuth } from "@/lib/auth/auth-context";
+import { useOrganization } from "@/lib/auth/organization-context";
+import { useSignOut } from "@/lib/auth/use-sign-out";
 import type { AppKey } from "@/lib/data/types";
 
 interface NavItem {
