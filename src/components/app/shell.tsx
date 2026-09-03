@@ -81,6 +81,72 @@ const NAV: { section: string; items: NavItem[] }[] = [
   },
 ];
 
+function OrgSwitcher({ collapsed }: { collapsed: boolean }) {
+  const {
+    organizations,
+    workspaces,
+    activeOrganization,
+    activeWorkspace,
+    setActiveOrganization,
+    setActiveWorkspace,
+  } = useOrganization();
+
+  return (
+    <div className="flex h-12 items-center gap-2 border-b border-sidebar-border px-3">
+      <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-primary text-[11px] font-bold text-primary-foreground">
+        {(activeOrganization?.name ?? "CH").slice(0, 2).toUpperCase()}
+      </div>
+      {!collapsed ? (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button className="min-w-0 flex-1 rounded px-1 py-0.5 text-left hover:bg-accent">
+              <span className="block truncate text-[13px] font-semibold">
+                {activeOrganization?.name ?? "Chronoly"}
+              </span>
+              <span className="block truncate text-[10px] text-muted-foreground">
+                {activeWorkspace?.name ?? "Workspace"}
+              </span>
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="w-60">
+            <DropdownMenuLabel className="text-[10px] tracking-wide text-muted-foreground uppercase">
+              Organizations
+            </DropdownMenuLabel>
+            <DropdownMenuRadioGroup
+              value={activeOrganization?.id ?? ""}
+              onValueChange={(v) => setActiveOrganization(v)}
+            >
+              {organizations.map((o) => (
+                <DropdownMenuRadioItem key={o.id} value={o.id} className="text-xs">
+                  {o.name}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+            {workspaces.length ? (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel className="text-[10px] tracking-wide text-muted-foreground uppercase">
+                  Workspaces
+                </DropdownMenuLabel>
+                <DropdownMenuRadioGroup
+                  value={activeWorkspace?.id ?? ""}
+                  onValueChange={(v) => setActiveWorkspace(v)}
+                >
+                  {workspaces.map((w) => (
+                    <DropdownMenuRadioItem key={w.id} value={w.id} className="text-xs">
+                      {w.name}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </>
+            ) : null}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : null}
+    </div>
+  );
+}
+
 function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
   const { me, perms, settings } = useWorkspace();
   const identity = useIdentity();
