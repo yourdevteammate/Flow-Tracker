@@ -84,36 +84,17 @@ function SettingsPage() {
               </Field>
             </Panel>
 
-            <Panel title="Demo controls" bodyClassName="grid gap-3 p-3 md:grid-cols-2">
-              <Field label="View the app as">
-                <Select
-                  value={settings.demo.activeMemberId}
-                  onValueChange={(v) =>
-                    updateSettings((s) => {
-                      s.demo.activeMemberId = v;
-                    })
-                  }
-                >
-                  <SelectTrigger className="h-8">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {db.members.map((m) => (
-                      <SelectItem key={m.id} value={m.id}>
-                        {m.name} — {m.role}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-              <Field label="Demo data">
+            <ProfilePanel />
+
+            <Panel title="Workspace data" bodyClassName="grid gap-3 p-3 md:grid-cols-2">
+              <Field label="Sample data">
                 <Button
                   variant="outline"
                   size="sm"
                   className="h-8 w-fit"
                   onClick={() => {
                     resetDb();
-                    toast.success("Demo data regenerated");
+                    toast.success("Sample data regenerated");
                   }}
                 >
                   Reset workspace data
