@@ -71,6 +71,9 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
   const { isAuthenticated, isLoading: authLoading, user } = useAuth();
   const [memberships, setMemberships] = useState<MembershipWithOrg[]>([]);
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
+  const [organizationSettings, setOrganizationSettings] = useState<OrganizationSettings | null>(
+    null,
+  );
   const [activeOrgId, setActiveOrgId] = useState<string | null>(null);
   const [activeWorkspaceId, setActiveWorkspaceId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
