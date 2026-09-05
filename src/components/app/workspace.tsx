@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { hydrate, useDb } from "@/lib/data/store";
-import { permissionsFor } from "@/lib/permissions";
+import { usePermissions } from "@/lib/permissions";
 import type { Member, Role } from "@/lib/data/types";
 import { useAuth } from "@/lib/auth/auth-context";
 import { useOrganization, type OrgRole } from "@/lib/auth/organization-context";
