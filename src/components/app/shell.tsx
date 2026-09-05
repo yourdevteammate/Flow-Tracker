@@ -44,39 +44,51 @@ interface NavItem {
   label: string;
   icon: typeof Home;
   app?: AppKey;
-  adminOnly?: boolean;
+  /** Navigation visibility is capability-driven, never role-driven. */
+  capability?: Capability;
 }
 
 const NAV: { section: string; items: NavItem[] }[] = [
   { section: "", items: [{ to: "/", label: "Home", icon: Home }] },
-  { section: "Time", items: [{ to: "/time", label: "My Time", icon: Clock }] },
+  {
+    section: "Time",
+    items: [{ to: "/time", label: "My Time", icon: Clock, capability: "time.view_own" }],
+  },
   {
     section: "Work",
     items: [
       { to: "/projects", label: "Projects", icon: FolderKanban },
-      { to: "/clients", label: "Clients", icon: Building2, app: "clients" },
+      { to: "/clients", label: "Clients", icon: Building2, app: "clients", capability: "clients.manage" },
     ],
   },
   {
     section: "Team",
     items: [
-      { to: "/team", label: "Team", icon: Users },
-      { to: "/planner", label: "Planner", icon: CalendarRange, app: "planner" },
+      { to: "/team", label: "Team", icon: Users, capability: "time.view_team" },
+      { to: "/planner", label: "Planner", icon: CalendarRange, app: "planner", capability: "planner.view" },
     ],
   },
-  { section: "Analyze", items: [{ to: "/reports", label: "Reports", icon: BarChart3 }] },
+  {
+    section: "Analyze",
+    items: [{ to: "/reports", label: "Reports", icon: BarChart3, capability: "reports.view" }],
+  },
   {
     section: "Finance",
     items: [
-      { to: "/expenses", label: "Expenses", icon: Wallet, app: "expenses" },
-      { to: "/invoices", label: "Invoices", icon: Receipt, app: "invoices", adminOnly: true },
+      { to: "/expenses", label: "Expenses", icon: Wallet, app: "expenses", capability: "expenses.view" },
+      { to: "/invoices", label: "Invoices", icon: Receipt, app: "invoices", capability: "invoices.view" },
     ],
   },
   {
     section: "Workspace",
     items: [
-      { to: "/apps", label: "Apps", icon: Blocks },
-      { to: "/settings", label: "Settings", icon: Settings },
+      { to: "/apps", label: "Apps", icon: Blocks, capability: "apps.manage" },
+      {
+        to: "/settings",
+        label: "Settings",
+        icon: Settings,
+        capability: "organization.settings.view",
+      },
     ],
   },
 ];
