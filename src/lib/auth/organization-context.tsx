@@ -14,6 +14,7 @@ import { useAuth } from "./auth-context";
 export type Organization = Tables<"organizations">;
 export type OrganizationMembership = Tables<"organization_memberships">;
 export type Workspace = Tables<"workspaces">;
+export type OrganizationSettings = Tables<"organization_settings">;
 export type OrgRole = OrganizationMembership["role"];
 
 export interface MembershipWithOrg extends OrganizationMembership {
