@@ -29,7 +29,8 @@ import { useWorkspace } from "@/components/app/workspace";
 import { reviewTimeOff, reviewTimesheet, saveMember } from "@/lib/data/actions";
 import { sumSeconds, timeOffBalance, utilization } from "@/lib/calc";
 import { formatDuration, formatMoney, isoDate, weekStartOf } from "@/lib/format";
-import { ROLE_LABEL } from "@/lib/permissions";
+import { LOCAL_ROLE_LABEL, usePermissions } from "@/lib/permissions";
+import { OrganizationMembersPanel } from "@/components/app/org-members";
 import type { Member, Role } from "@/lib/data/types";
 
 export const Route = createFileRoute("/team")({
@@ -390,125 +391,6 @@ function TimeOffTab() {
         )}
       </Panel>
     </div>
-  );
-}
-
-function MemberDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
-  const { db } = useWorkspace();
-  const [form, setForm] = useState({
-    name: "",
-    email: "",
-    role: "member" as Role,
-    weeklyCapacity: "40",
-    billableRate: "120",
-    costRate: "60",
-    teamGroupId: "none",
-  });
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[460px]">
-        <DialogHeader>
-          <DialogTitle>Invite member</DialogTitle>
-        </DialogHeader>
-        <div className="grid gap-3 md:grid-cols-2">
-          <div className="space-y-1.5">
-            <Label className="text-xs">Name</Label>
-            <Input className="h-8" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-          </div>
-          <div className="space-y-1.5">
-            <Label className="text-xs">Email</Label>
-            <Input className="h-8" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
-          </div>
-          <div className="space-y-1.5">
-            <Label className="text-xs">Role</Label>
-            <Select value={form.role} onValueChange={(v) => setForm({ ...form, role: v as Role })}>
-              <SelectTrigger className="h-8">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {(Object.keys(ROLE_LABEL) as Role[]).map((r) => (
-                  <SelectItem key={r} value={r}>
-                    {ROLE_LABEL[r]}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-1.5">
-            <Label className="text-xs">Team group</Label>
-            <Select value={form.teamGroupId} onValueChange={(v) => setForm({ ...form, teamGroupId: v })}>
-              <SelectTrigger className="h-8">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="none">No group</SelectItem>
-                {db.teamGroups.map((g) => (
-                  <SelectItem key={g.id} value={g.id}>
-                    {g.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-1.5">
-            <Label className="text-xs">Weekly capacity (h)</Label>
-            <Input
-              className="h-8"
-              value={form.weeklyCapacity}
-              onChange={(e) => setForm({ ...form, weeklyCapacity: e.target.value })}
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <div className="space-y-1.5">
-              <Label className="text-xs">Bill rate</Label>
-              <Input
-                className="h-8"
-                value={form.billableRate}
-                onChange={(e) => setForm({ ...form, billableRate: e.target.value })}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs">Cost rate</Label>
-              <Input
-                className="h-8"
-                value={form.costRate}
-                onChange={(e) => setForm({ ...form, costRate: e.target.value })}
-              />
-            </div>
-          </div>
-        </div>
-        <DialogFooter>
-          <Button variant="outline" size="sm" onClick={() => onOpenChange(false)}>
-            Cancel
-          </Button>
-          <Button
-            size="sm"
-            onClick={() => {
-              if (!form.name.trim() || !form.email.trim()) {
-                toast.error("Name and email are required");
-                return;
-              }
-              const member: Partial<Member> & { name: string; email: string } = {
-                name: form.name.trim(),
-                email: form.email.trim(),
-                role: form.role,
-                weeklyCapacity: Number(form.weeklyCapacity) || 40,
-                billableRate: Number(form.billableRate) || 0,
-                costRate: Number(form.costRate) || 0,
-                teamGroupId: form.teamGroupId === "none" ? null : form.teamGroupId,
-                status: "invited",
-              };
-              saveMember(member);
-              toast.success("Invitation sent");
-              onOpenChange(false);
-            }}
-          >
-            Send invite
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   );
 }
 
