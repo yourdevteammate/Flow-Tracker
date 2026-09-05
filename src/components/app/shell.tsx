@@ -178,7 +178,7 @@ function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => 
       <nav className="flex-1 overflow-y-auto px-2 py-2">
         {NAV.map((group) => {
           const items = group.items.filter(
-            (i) => (!i.app || settings.apps[i.app]) && (!i.adminOnly || perms.canSeeInvoices),
+            (i) => (!i.app || settings.apps[i.app]) && (!i.capability || perms.has(i.capability)),
           );
           if (!items.length) return null;
           return (
