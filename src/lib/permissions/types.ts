@@ -1,0 +1,54 @@
+/** Organization-level role, always resolved from `organization_memberships.role`. */
+export type OrganizationRole = "owner" | "admin" | "manager" | "member" | "guest";
+
+/** Project-scoped role from `project_members.project_role`. */
+export type ProjectRole = "owner" | "manager" | "member";
+
+/** Project visibility from `projects.visibility`. */
+export type ProjectVisibility = "workspace" | "private";
+
+/**
+ * Capabilities are the unit of authorization in the UI.
+ * Roles map to capabilities; components ask for capabilities, never roles.
+ */
+export const CAPABILITIES = [
+  "organization.manage",
+  "organization.settings.manage",
+  "organization.settings.view",
+  "organization.billing.manage",
+  "workspace.manage",
+  "members.view",
+  "members.manage",
+  "members.roles.manage",
+  "teams.manage",
+  "projects.create",
+  "projects.manage",
+  "projects.view_private",
+  "tasks.create",
+  "tasks.manage",
+  "time.view_own",
+  "time.view_team",
+  "time.edit_own",
+  "time.edit_others",
+  "timesheets.approve",
+  "financials.view",
+  "financials.manage",
+  "clients.manage",
+  "planner.view",
+  "planner.manage",
+  "reports.view",
+  "expenses.view",
+  "invoices.view",
+  "integrations.manage",
+  "apps.manage",
+  "audit.view",
+] as const;
+
+export type Capability = (typeof CAPABILITIES)[number];
+
+export interface ProjectAccessContext {
+  role: OrganizationRole;
+  visibility: ProjectVisibility;
+  projectRole?: ProjectRole | null;
+  isProjectMember?: boolean;
+}
