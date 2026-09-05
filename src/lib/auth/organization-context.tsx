@@ -116,6 +116,16 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
     return rows;
   }, []);
 
+  /** Organization settings drive member-level capabilities (RLS-scoped read). */
+  const loadSettings = useCallback(async (organizationId: string) => {
+    const { data } = await supabase
+      .from("organization_settings")
+      .select("*")
+      .eq("organization_id", organizationId)
+      .maybeSingle();
+    setOrganizationSettings(data ?? null);
+  }, []);
+
   const resolve = useCallback(async () => {
     setIsLoading(true);
     const rows = await loadMemberships();
