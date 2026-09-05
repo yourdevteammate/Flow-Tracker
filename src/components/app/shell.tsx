@@ -33,7 +33,7 @@ import { cn } from "@/lib/utils";
 import { useHydrated, useIdentity, useWorkspace } from "./workspace";
 import { GlobalTimer } from "./global-timer";
 import { UserAvatar } from "./common";
-import { ROLE_LABEL } from "@/lib/permissions";
+import { ROLE_LABEL, usePermissions, type Capability } from "@/lib/permissions";
 import { useAuth } from "@/lib/auth/auth-context";
 import { useOrganization } from "@/lib/auth/organization-context";
 import { useSignOut } from "@/lib/auth/use-sign-out";
