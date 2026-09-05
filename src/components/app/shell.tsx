@@ -160,7 +160,8 @@ function OrgSwitcher({ collapsed }: { collapsed: boolean }) {
 }
 
 function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
-  const { me, perms, settings } = useWorkspace();
+  const { me, settings } = useWorkspace();
+  const perms = usePermissions();
   const identity = useIdentity();
   const signOut = useSignOut();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
