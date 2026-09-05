@@ -33,7 +33,20 @@ export const Route = createFileRoute("/settings")({
 
 function SettingsPage() {
   const { db, settings, workspace, perms } = useWorkspace();
-  const disabled = !perms.isAdmin;
+  const canViewOrgSettings = perms.has("organization.settings.view");
+  const disabled = !perms.has("organization.settings.manage");
+
+  // Members and guests only ever see their own profile here.
+  if (!canViewOrgSettings) {
+    return (
+      <div>
+        <PageHeader title="Settings" subtitle="Your personal account details." />
+        <div className="space-y-3 p-4">
+          <ProfilePanel />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div>
