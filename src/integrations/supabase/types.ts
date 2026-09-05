@@ -1565,6 +1565,13 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      change_organization_member_role: {
+        Args: {
+          membership_id: string
+          new_role: Database["public"]["Enums"]["org_role"]
+        }
+        Returns: Json
+      }
       create_initial_organization: {
         Args: {
           org_currency?: string

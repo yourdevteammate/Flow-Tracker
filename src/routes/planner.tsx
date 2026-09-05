@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { RequirePermission } from "@/components/app/permission";
 import { createFileRoute } from "@tanstack/react-router";
 import { addDays, format } from "date-fns";
 import { Plus, Trash2 } from "lucide-react";
@@ -13,14 +14,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
-  PageHeader,
-  Panel,
-  UserAvatar,
-  WeekNavigator,
-  useWeek,
-} from "@/components/app/common";
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { PageHeader, Panel, UserAvatar, WeekNavigator, useWeek } from "@/components/app/common";
 import { useWorkspace } from "@/components/app/workspace";
 import { createAssignment, deleteAssignment } from "@/lib/data/actions";
 import { plannedHours, weeklyCapacity } from "@/lib/calc";
@@ -32,7 +33,8 @@ export const Route = createFileRoute("/planner")({
       { title: "Planner — schedule work against capacity" },
       {
         name: "description",
-        content: "Plan assignments per member and day, compare planned hours to capacity and spot overbooking.",
+        content:
+          "Plan assignments per member and day, compare planned hours to capacity and spot overbooking.",
       },
       { property: "og:title", content: "Planner — schedule work against capacity" },
       {
@@ -41,7 +43,7 @@ export const Route = createFileRoute("/planner")({
       },
     ],
   }),
-  component: PlannerPage,
+  component: GuardedPlannerPage,
 });
 
 function PlannerPage() {
@@ -76,7 +78,14 @@ function PlannerPage() {
         <Panel
           title={`Week of ${format(week.start, "MMM d")}`}
           bodyClassName="p-0 overflow-x-auto"
-          actions={<WeekNavigator start={week.start} onPrev={week.prev} onNext={week.next} onToday={week.today} />}
+          actions={
+            <WeekNavigator
+              start={week.start}
+              onPrev={week.prev}
+              onNext={week.next}
+              onToday={week.today}
+            />
+          }
         >
           <table className="w-full min-w-[900px] text-[13px]">
             <thead>
@@ -243,11 +252,21 @@ function AssignmentDialog({
           <div className="grid grid-cols-3 gap-3">
             <div className="space-y-1.5">
               <Label className="text-xs">Start</Label>
-              <Input type="date" className="h-8" value={start} onChange={(e) => setStart(e.target.value)} />
+              <Input
+                type="date"
+                className="h-8"
+                value={start}
+                onChange={(e) => setStart(e.target.value)}
+              />
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs">End</Label>
-              <Input type="date" className="h-8" value={end} onChange={(e) => setEnd(e.target.value)} />
+              <Input
+                type="date"
+                className="h-8"
+                value={end}
+                onChange={(e) => setEnd(e.target.value)}
+              />
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs">Hours / day</Label>
@@ -279,5 +298,13 @@ function AssignmentDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function GuardedPlannerPage() {
+  return (
+    <RequirePermission capability="planner.view">
+      <PlannerPage />
+    </RequirePermission>
   );
 }

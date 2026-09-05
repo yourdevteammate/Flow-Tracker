@@ -14,6 +14,7 @@ import { useAuth } from "./auth-context";
 export type Organization = Tables<"organizations">;
 export type OrganizationMembership = Tables<"organization_memberships">;
 export type Workspace = Tables<"workspaces">;
+export type OrganizationSettings = Tables<"organization_settings">;
 export type OrgRole = OrganizationMembership["role"];
 
 export interface MembershipWithOrg extends OrganizationMembership {
@@ -55,6 +56,7 @@ interface OrganizationContextValue {
   activeRole: OrgRole | null;
   workspaces: Workspace[];
   activeWorkspace: Workspace | null;
+  organizationSettings: OrganizationSettings | null;
   hasOrganization: boolean;
   isLoading: boolean;
   error: string | null;
@@ -69,6 +71,9 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
   const { isAuthenticated, isLoading: authLoading, user } = useAuth();
   const [memberships, setMemberships] = useState<MembershipWithOrg[]>([]);
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
+  const [organizationSettings, setOrganizationSettings] = useState<OrganizationSettings | null>(
+    null,
+  );
   const [activeOrgId, setActiveOrgId] = useState<string | null>(null);
   const [activeWorkspaceId, setActiveWorkspaceId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -111,6 +116,16 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
     return rows;
   }, []);
 
+  /** Organization settings drive member-level capabilities (RLS-scoped read). */
+  const loadSettings = useCallback(async (organizationId: string) => {
+    const { data } = await supabase
+      .from("organization_settings")
+      .select("*")
+      .eq("organization_id", organizationId)
+      .maybeSingle();
+    setOrganizationSettings(data ?? null);
+  }, []);
+
   const resolve = useCallback(async () => {
     setIsLoading(true);
     const rows = await loadMemberships();
@@ -119,6 +134,7 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
       setActiveOrgId(null);
       setActiveWorkspaceId(null);
       setWorkspaces([]);
+      setOrganizationSettings(null);
       setIsLoading(false);
       return;
     }
@@ -132,19 +148,21 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
     setActiveOrgId(orgId);
     writePref(ORG_KEY, orgId);
 
-    const ws = await loadWorkspaces(orgId);
+    const [ws] = await Promise.all([loadWorkspaces(orgId), loadSettings(orgId)]);
     const storedWs = readPref(WS_KEY);
-    const wsId = (storedWs && ws.some((w) => w.id === storedWs) ? storedWs : null) ?? ws[0]?.id ?? null;
+    const wsId =
+      (storedWs && ws.some((w) => w.id === storedWs) ? storedWs : null) ?? ws[0]?.id ?? null;
     setActiveWorkspaceId(wsId);
     writePref(WS_KEY, wsId);
     setIsLoading(false);
-  }, [loadMemberships, loadWorkspaces]);
+  }, [loadMemberships, loadWorkspaces, loadSettings]);
 
   useEffect(() => {
     if (authLoading) return;
     if (!isAuthenticated) {
       setMemberships([]);
       setWorkspaces([]);
+      setOrganizationSettings(null);
       setActiveOrgId(null);
       setActiveWorkspaceId(null);
       setError(null);
@@ -161,15 +179,20 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
       writePref(ORG_KEY, organizationId);
       setActiveWorkspaceId(null);
       writePref(WS_KEY, null);
+      // Tenant-specific state must never survive an organization switch.
+      setOrganizationSettings(null);
+      setWorkspaces([]);
       setIsLoading(true);
-      void loadWorkspaces(organizationId).then((ws) => {
-        const first = ws[0]?.id ?? null;
-        setActiveWorkspaceId(first);
-        writePref(WS_KEY, first);
-        setIsLoading(false);
-      });
+      void Promise.all([loadWorkspaces(organizationId), loadSettings(organizationId)]).then(
+        ([ws]) => {
+          const first = ws[0]?.id ?? null;
+          setActiveWorkspaceId(first);
+          writePref(WS_KEY, first);
+          setIsLoading(false);
+        },
+      );
     },
-    [memberships, loadWorkspaces],
+    [memberships, loadWorkspaces, loadSettings],
   );
 
   const switchWorkspace = useCallback(
@@ -195,6 +218,7 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
       activeRole: activeMembership?.role ?? null,
       workspaces,
       activeWorkspace: workspaces.find((w) => w.id === activeWorkspaceId) ?? null,
+      organizationSettings,
       hasOrganization: memberships.length > 0,
       isLoading,
       error,
@@ -206,6 +230,7 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
     memberships,
     activeMembership,
     workspaces,
+    organizationSettings,
     activeWorkspaceId,
     isLoading,
     error,

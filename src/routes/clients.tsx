@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { RequirePermission } from "@/components/app/permission";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Plus, Star } from "lucide-react";
 import { toast } from "sonner";
@@ -33,7 +34,8 @@ export const Route = createFileRoute("/clients")({
       { title: "Clients — projects, hours and billing" },
       {
         name: "description",
-        content: "Client directory with tracked hours, billable amounts, invoicing details and budgets.",
+        content:
+          "Client directory with tracked hours, billable amounts, invoicing details and budgets.",
       },
       { property: "og:title", content: "Clients — projects, hours and billing" },
       {
@@ -42,7 +44,7 @@ export const Route = createFileRoute("/clients")({
       },
     ],
   }),
-  component: ClientsPage,
+  component: GuardedClientsPage,
 });
 
 function ClientsPage() {
@@ -79,7 +81,10 @@ function ClientsPage() {
       <div className="grid gap-4 p-4 lg:grid-cols-[minmax(280px,360px)_1fr]">
         <Panel title="All clients" bodyClassName="p-0">
           {db.clients.length === 0 ? (
-            <EmptyState title="No clients yet" description="Add a client to group projects and invoices." />
+            <EmptyState
+              title="No clients yet"
+              description="Add a client to group projects and invoices."
+            />
           ) : (
             <ul className="divide-y divide-border">
               {db.clients.map((c) => {
@@ -95,7 +100,9 @@ function ClientsPage() {
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5 truncate text-[13px] font-medium">
                           {c.name}
-                          {c.favorite ? <Star className="h-3 w-3 fill-warning text-warning" /> : null}
+                          {c.favorite ? (
+                            <Star className="h-3 w-3 fill-warning text-warning" />
+                          ) : null}
                           {c.archived ? <StatusBadge tone="neutral">Archived</StatusBadge> : null}
                         </div>
                         <div className="truncate text-[11px] text-muted-foreground">
@@ -103,7 +110,9 @@ function ClientsPage() {
                         </div>
                       </div>
                       {perms.canSeeFinancials ? (
-                        <span className="num text-xs">{formatMoney(s.revenue, currency, true)}</span>
+                        <span className="num text-xs">
+                          {formatMoney(s.revenue, currency, true)}
+                        </span>
                       ) : null}
                     </button>
                   </li>
@@ -199,7 +208,10 @@ function ClientsPage() {
           </div>
         ) : (
           <Panel>
-            <EmptyState title="Select a client" description="Pick a client to see their projects and billing." />
+            <EmptyState
+              title="Select a client"
+              description="Pick a client to see their projects and billing."
+            />
           </Panel>
         )}
       </div>
@@ -268,17 +280,37 @@ function ClientDialog({
         </DialogHeader>
         <div className="grid gap-3 md:grid-cols-2">
           <Field label="Name" value={form.name} onChange={(v) => setForm({ ...form, name: v })} />
-          <Field label="Company" value={form.company} onChange={(v) => setForm({ ...form, company: v })} />
-          <Field label="Email" value={form.email} onChange={(v) => setForm({ ...form, email: v })} />
-          <Field label="Tax number" value={form.taxNumber} onChange={(v) => setForm({ ...form, taxNumber: v })} />
-          <Field label="Address" value={form.address} onChange={(v) => setForm({ ...form, address: v })} />
+          <Field
+            label="Company"
+            value={form.company}
+            onChange={(v) => setForm({ ...form, company: v })}
+          />
+          <Field
+            label="Email"
+            value={form.email}
+            onChange={(v) => setForm({ ...form, email: v })}
+          />
+          <Field
+            label="Tax number"
+            value={form.taxNumber}
+            onChange={(v) => setForm({ ...form, taxNumber: v })}
+          />
+          <Field
+            label="Address"
+            value={form.address}
+            onChange={(v) => setForm({ ...form, address: v })}
+          />
           <div className="grid grid-cols-2 gap-2">
             <Field
               label="Discount %"
               value={form.defaultDiscount}
               onChange={(v) => setForm({ ...form, defaultDiscount: v })}
             />
-            <Field label="Tax %" value={form.defaultTax} onChange={(v) => setForm({ ...form, defaultTax: v })} />
+            <Field
+              label="Tax %"
+              value={form.defaultTax}
+              onChange={(v) => setForm({ ...form, defaultTax: v })}
+            />
           </div>
           <div className="space-y-1.5 md:col-span-2">
             <Label className="text-xs">Notes</Label>
@@ -338,5 +370,13 @@ function Field({
       <Label className="text-xs">{label}</Label>
       <Input className="h-8" value={value} onChange={(e) => onChange(e.target.value)} />
     </div>
+  );
+}
+
+function GuardedClientsPage() {
+  return (
+    <RequirePermission capability="clients.manage">
+      <ClientsPage />
+    </RequirePermission>
   );
 }

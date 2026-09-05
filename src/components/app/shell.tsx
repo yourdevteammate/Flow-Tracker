@@ -33,7 +33,7 @@ import { cn } from "@/lib/utils";
 import { useHydrated, useIdentity, useWorkspace } from "./workspace";
 import { GlobalTimer } from "./global-timer";
 import { UserAvatar } from "./common";
-import { ROLE_LABEL } from "@/lib/permissions";
+import { ROLE_LABEL, usePermissions, type Capability } from "@/lib/permissions";
 import { useAuth } from "@/lib/auth/auth-context";
 import { useOrganization } from "@/lib/auth/organization-context";
 import { useSignOut } from "@/lib/auth/use-sign-out";
@@ -44,39 +44,75 @@ interface NavItem {
   label: string;
   icon: typeof Home;
   app?: AppKey;
-  adminOnly?: boolean;
+  /** Navigation visibility is capability-driven, never role-driven. */
+  capability?: Capability;
 }
 
 const NAV: { section: string; items: NavItem[] }[] = [
   { section: "", items: [{ to: "/", label: "Home", icon: Home }] },
-  { section: "Time", items: [{ to: "/time", label: "My Time", icon: Clock }] },
+  {
+    section: "Time",
+    items: [{ to: "/time", label: "My Time", icon: Clock, capability: "time.view_own" }],
+  },
   {
     section: "Work",
     items: [
       { to: "/projects", label: "Projects", icon: FolderKanban },
-      { to: "/clients", label: "Clients", icon: Building2, app: "clients" },
+      {
+        to: "/clients",
+        label: "Clients",
+        icon: Building2,
+        app: "clients",
+        capability: "clients.manage",
+      },
     ],
   },
   {
     section: "Team",
     items: [
-      { to: "/team", label: "Team", icon: Users },
-      { to: "/planner", label: "Planner", icon: CalendarRange, app: "planner" },
+      { to: "/team", label: "Team", icon: Users, capability: "time.view_team" },
+      {
+        to: "/planner",
+        label: "Planner",
+        icon: CalendarRange,
+        app: "planner",
+        capability: "planner.view",
+      },
     ],
   },
-  { section: "Analyze", items: [{ to: "/reports", label: "Reports", icon: BarChart3 }] },
+  {
+    section: "Analyze",
+    items: [{ to: "/reports", label: "Reports", icon: BarChart3, capability: "reports.view" }],
+  },
   {
     section: "Finance",
     items: [
-      { to: "/expenses", label: "Expenses", icon: Wallet, app: "expenses" },
-      { to: "/invoices", label: "Invoices", icon: Receipt, app: "invoices", adminOnly: true },
+      {
+        to: "/expenses",
+        label: "Expenses",
+        icon: Wallet,
+        app: "expenses",
+        capability: "expenses.view",
+      },
+      {
+        to: "/invoices",
+        label: "Invoices",
+        icon: Receipt,
+        app: "invoices",
+        capability: "invoices.view",
+      },
     ],
   },
   {
     section: "Workspace",
     items: [
-      { to: "/apps", label: "Apps", icon: Blocks },
-      { to: "/settings", label: "Settings", icon: Settings },
+      { to: "/apps", label: "Apps", icon: Blocks, capability: "apps.manage" },
+      {
+        to: "/settings",
+        label: "Settings",
+        icon: Settings,
+        capability: "organization.settings.view",
+      },
     ],
   },
 ];
@@ -148,7 +184,8 @@ function OrgSwitcher({ collapsed }: { collapsed: boolean }) {
 }
 
 function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
-  const { me, perms, settings } = useWorkspace();
+  const { me, settings } = useWorkspace();
+  const perms = usePermissions();
   const identity = useIdentity();
   const signOut = useSignOut();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -165,7 +202,7 @@ function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => 
       <nav className="flex-1 overflow-y-auto px-2 py-2">
         {NAV.map((group) => {
           const items = group.items.filter(
-            (i) => (!i.app || settings.apps[i.app]) && (!i.adminOnly || perms.canSeeInvoices),
+            (i) => (!i.app || settings.apps[i.app]) && (!i.capability || perms.has(i.capability)),
           );
           if (!items.length) return null;
           return (
@@ -176,8 +213,7 @@ function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => 
                 </div>
               ) : null}
               {items.map((item) => {
-                const active =
-                  item.to === "/" ? pathname === "/" : pathname.startsWith(item.to);
+                const active = item.to === "/" ? pathname === "/" : pathname.startsWith(item.to);
                 const Icon = item.icon;
                 const link = (
                   <Link
@@ -218,11 +254,15 @@ function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => 
               </Button>
             </TooltipTrigger>
             <TooltipContent side="right">
-              Help — everything here runs on the seeded demo workspace.
+              Help — what you can see and do here follows your role in this organization.
             </TooltipContent>
           </Tooltip>
           <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={onToggle}>
-            {collapsed ? <ChevronsRight className="h-4 w-4" /> : <ChevronsLeft className="h-4 w-4" />}
+            {collapsed ? (
+              <ChevronsRight className="h-4 w-4" />
+            ) : (
+              <ChevronsLeft className="h-4 w-4" />
+            )}
           </Button>
         </div>
 
@@ -239,7 +279,7 @@ function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => 
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[12px] font-medium">{me.name}</span>
                   <span className="block truncate text-[10px] text-muted-foreground">
-                    {identity.email || ROLE_LABEL[me.role]}
+                    {identity.email || (perms.role ? ROLE_LABEL[perms.role] : "")}
                   </span>
                 </span>
               ) : null}
@@ -313,13 +353,15 @@ export function AppShell({ children }: { children: ReactNode }) {
 
 function MobileNav() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const items = [
+  const perms = usePermissions();
+  const all: { to: string; label: string; icon: typeof Home; capability?: Capability }[] = [
     { to: "/", label: "Home", icon: Home },
-    { to: "/time", label: "Time", icon: Clock },
+    { to: "/time", label: "Time", icon: Clock, capability: "time.view_own" },
     { to: "/projects", label: "Work", icon: FolderKanban },
-    { to: "/team", label: "Team", icon: Users },
-    { to: "/settings", label: "More", icon: Settings },
+    { to: "/team", label: "Team", icon: Users, capability: "time.view_team" },
+    { to: "/settings", label: "More", icon: Settings, capability: "organization.settings.view" },
   ];
+  const items = all.filter((i) => !i.capability || perms.has(i.capability));
   return (
     <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t border-border bg-surface md:hidden">
       {items.map((i) => {

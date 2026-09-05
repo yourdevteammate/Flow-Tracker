@@ -6,7 +6,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageHeader, Panel } from "@/components/app/common";
 import { useWorkspace } from "@/components/app/workspace";
@@ -19,7 +25,8 @@ export const Route = createFileRoute("/settings")({
       { title: "Workspace settings — tracking, approvals and billing" },
       {
         name: "description",
-        content: "Configure tracking limits, timesheet approvals, invoice defaults and workspace identity.",
+        content:
+          "Configure tracking limits, timesheet approvals, invoice defaults and workspace identity.",
       },
       { property: "og:title", content: "Workspace settings — tracking, approvals and billing" },
       {
@@ -33,11 +40,27 @@ export const Route = createFileRoute("/settings")({
 
 function SettingsPage() {
   const { db, settings, workspace, perms } = useWorkspace();
-  const disabled = !perms.isAdmin;
+  const canViewOrgSettings = perms.has("organization.settings.view");
+  const disabled = !perms.has("organization.settings.manage");
+
+  // Members and guests only ever see their own profile here.
+  if (!canViewOrgSettings) {
+    return (
+      <div>
+        <PageHeader title="Settings" subtitle="Your personal account details." />
+        <div className="space-y-3 p-4">
+          <ProfilePanel />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div>
-      <PageHeader title="Settings" subtitle="Rules that shape how everyone tracks and bills time." />
+      <PageHeader
+        title="Settings"
+        subtitle="Rules that shape how everyone tracks and bills time."
+      />
 
       <div className="p-4">
         <Tabs defaultValue="general">

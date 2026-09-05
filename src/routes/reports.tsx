@@ -1,13 +1,29 @@
 import { useMemo, useState } from "react";
+import { RequirePermission } from "@/components/app/permission";
 import { createFileRoute } from "@tanstack/react-router";
-import { endOfMonth, endOfWeek, format, startOfMonth, startOfWeek, subDays, subMonths, subWeeks } from "date-fns";
+import {
+  endOfMonth,
+  endOfWeek,
+  format,
+  startOfMonth,
+  startOfWeek,
+  subDays,
+  subMonths,
+  subWeeks,
+} from "date-fns";
 import { Save, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { EmptyState, KeyValue, PageHeader, Panel } from "@/components/app/common";
 import { useWorkspace } from "@/components/app/workspace";
 import { createReport, deleteReport } from "@/lib/data/actions";
@@ -21,7 +37,8 @@ export const Route = createFileRoute("/reports")({
       { title: "Reports — analyze time, cost and profit" },
       {
         name: "description",
-        content: "Build grouped reports across members, projects and clients with billable, cost and profit columns.",
+        content:
+          "Build grouped reports across members, projects and clients with billable, cost and profit columns.",
       },
       { property: "og:title", content: "Reports — analyze time, cost and profit" },
       {
@@ -30,7 +47,7 @@ export const Route = createFileRoute("/reports")({
       },
     ],
   }),
-  component: ReportsPage,
+  component: GuardedReportsPage,
 });
 
 const GROUPS = [
@@ -73,7 +90,10 @@ function periodRange(config: ReportConfig) {
       return { start: isoDate(d), end: isoDate(d) };
     }
     case "this_week":
-      return { start: isoDate(startOfWeek(today, WEEK_OPTS)), end: isoDate(endOfWeek(today, WEEK_OPTS)) };
+      return {
+        start: isoDate(startOfWeek(today, WEEK_OPTS)),
+        end: isoDate(endOfWeek(today, WEEK_OPTS)),
+      };
     case "last_week": {
       const d = subWeeks(today, 1);
       return { start: isoDate(startOfWeek(d, WEEK_OPTS)), end: isoDate(endOfWeek(d, WEEK_OPTS)) };
@@ -103,12 +123,17 @@ function ReportsPage() {
     () =>
       db.timeEntries.filter((e) => {
         if (e.date < range.start || e.date > range.end) return false;
-        if (config.filters.memberIds.length && !config.filters.memberIds.includes(e.memberId)) return false;
-        if (config.filters.projectIds.length && (!e.projectId || !config.filters.projectIds.includes(e.projectId)))
+        if (config.filters.memberIds.length && !config.filters.memberIds.includes(e.memberId))
+          return false;
+        if (
+          config.filters.projectIds.length &&
+          (!e.projectId || !config.filters.projectIds.includes(e.projectId))
+        )
           return false;
         if (config.filters.clientIds.length) {
           const project = db.projects.find((p) => p.id === e.projectId);
-          if (!project?.clientId || !config.filters.clientIds.includes(project.clientId)) return false;
+          if (!project?.clientId || !config.filters.clientIds.includes(project.clientId))
+            return false;
         }
         if (config.filters.billable === "billable" && !e.billable) return false;
         if (config.filters.billable === "non_billable" && e.billable) return false;
@@ -138,12 +163,27 @@ function ReportsPage() {
   const rows = useMemo(() => {
     const map = new Map<
       string,
-      { key: string; seconds: number; billable: number; nonbillable: number; revenue: number; cost: number }
+      {
+        key: string;
+        seconds: number;
+        billable: number;
+        nonbillable: number;
+        revenue: number;
+        cost: number;
+      }
     >();
     entries.forEach((e) => {
-      const key = (config.groupBy.length ? config.groupBy : ["project"]).map((g) => keyOf(e, g)).join(" · ");
-      const row =
-        map.get(key) ?? { key, seconds: 0, billable: 0, nonbillable: 0, revenue: 0, cost: 0 };
+      const key = (config.groupBy.length ? config.groupBy : ["project"])
+        .map((g) => keyOf(e, g))
+        .join(" · ");
+      const row = map.get(key) ?? {
+        key,
+        seconds: 0,
+        billable: 0,
+        nonbillable: 0,
+        revenue: 0,
+        cost: 0,
+      };
       row.seconds += e.seconds;
       if (e.billable) row.billable += e.seconds;
       else row.nonbillable += e.seconds;
@@ -167,7 +207,9 @@ function ReportsPage() {
 
   const showMoney = perms.canSeeFinancials;
   const activeColumns = COLUMNS.filter(
-    (c) => config.columns.includes(c.key) && (showMoney || !["revenue", "cost", "profit"].includes(c.key)),
+    (c) =>
+      config.columns.includes(c.key) &&
+      (showMoney || !["revenue", "cost", "profit"].includes(c.key)),
   );
 
   const exportCsv = () => {
@@ -219,7 +261,15 @@ function ReportsPage() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {["today", "yesterday", "this_week", "last_week", "this_month", "last_month", "custom"].map((p) => (
+                {[
+                  "today",
+                  "yesterday",
+                  "this_week",
+                  "last_week",
+                  "this_month",
+                  "last_month",
+                  "custom",
+                ].map((p) => (
                   <SelectItem key={p} value={p}>
                     {p.replace("_", " ")}
                   </SelectItem>
@@ -275,7 +325,9 @@ function ReportsPage() {
                   onCheckedChange={(v) =>
                     setConfig({
                       ...config,
-                      columns: v ? [...config.columns, c.key] : config.columns.filter((x) => x !== c.key),
+                      columns: v
+                        ? [...config.columns, c.key]
+                        : config.columns.filter((x) => x !== c.key),
                     })
                   }
                 />
@@ -292,7 +344,10 @@ function ReportsPage() {
                 onValueChange={(v) =>
                   setConfig({
                     ...config,
-                    filters: { ...config.filters, billable: v as ReportConfig["filters"]["billable"] },
+                    filters: {
+                      ...config.filters,
+                      billable: v as ReportConfig["filters"]["billable"],
+                    },
                   })
                 }
               >
@@ -311,7 +366,10 @@ function ReportsPage() {
               <Select
                 value={config.filters.memberIds[0] ?? "all"}
                 onValueChange={(v) =>
-                  setConfig({ ...config, filters: { ...config.filters, memberIds: v === "all" ? [] : [v] } })
+                  setConfig({
+                    ...config,
+                    filters: { ...config.filters, memberIds: v === "all" ? [] : [v] },
+                  })
                 }
               >
                 <SelectTrigger className="h-8">
@@ -332,7 +390,10 @@ function ReportsPage() {
               <Select
                 value={config.filters.clientIds[0] ?? "all"}
                 onValueChange={(v) =>
-                  setConfig({ ...config, filters: { ...config.filters, clientIds: v === "all" ? [] : [v] } })
+                  setConfig({
+                    ...config,
+                    filters: { ...config.filters, clientIds: v === "all" ? [] : [v] },
+                  })
                 }
               >
                 <SelectTrigger className="h-8">
@@ -403,25 +464,43 @@ function ReportsPage() {
 
         <div className="space-y-3">
           <Panel bodyClassName="flex flex-wrap gap-6 p-3">
-            <KeyValue label="Tracked" value={formatDuration(totals.seconds, config.settings.timeFormat)} />
-            <KeyValue label="Billable" value={formatDuration(totals.billable, config.settings.timeFormat)} />
-            {showMoney ? <KeyValue label="Revenue" value={formatMoney(totals.revenue, currency)} /> : null}
-            {showMoney ? <KeyValue label="Cost" value={formatMoney(totals.cost, currency)} /> : null}
+            <KeyValue
+              label="Tracked"
+              value={formatDuration(totals.seconds, config.settings.timeFormat)}
+            />
+            <KeyValue
+              label="Billable"
+              value={formatDuration(totals.billable, config.settings.timeFormat)}
+            />
             {showMoney ? (
-              <KeyValue label="Profit" value={formatMoney(totals.revenue - totals.cost, currency)} />
+              <KeyValue label="Revenue" value={formatMoney(totals.revenue, currency)} />
+            ) : null}
+            {showMoney ? (
+              <KeyValue label="Cost" value={formatMoney(totals.cost, currency)} />
+            ) : null}
+            {showMoney ? (
+              <KeyValue
+                label="Profit"
+                value={formatMoney(totals.revenue - totals.cost, currency)}
+              />
             ) : null}
           </Panel>
 
           <Panel title={`Results (${rows.length})`} bodyClassName="p-0">
             {rows.length === 0 ? (
-              <EmptyState title="No data in this period" description="Widen the period or clear filters." />
+              <EmptyState
+                title="No data in this period"
+                description="Widen the period or clear filters."
+              />
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[640px] text-[13px]">
                   <thead>
                     <tr className="border-b border-border text-[11px] tracking-wide text-muted-foreground uppercase">
                       <th className="data-cell text-left font-medium">
-                        {config.groupBy.map((g) => GROUPS.find((x) => x.key === g)?.label).join(" · ") || "Group"}
+                        {config.groupBy
+                          .map((g) => GROUPS.find((x) => x.key === g)?.label)
+                          .join(" · ") || "Group"}
                       </th>
                       {activeColumns.map((c) => (
                         <th key={c.key} className="data-cell text-right font-medium">
@@ -434,14 +513,19 @@ function ReportsPage() {
                     {rows.map((r) => {
                       const profit = r.revenue - r.cost;
                       return (
-                        <tr key={r.key} className="border-b border-border last:border-0 hover:bg-accent/40">
+                        <tr
+                          key={r.key}
+                          className="border-b border-border last:border-0 hover:bg-accent/40"
+                        >
                           <td className="data-cell">{r.key}</td>
                           {activeColumns.map((c) => (
                             <td
                               key={c.key}
                               className={
                                 "data-cell num text-right" +
-                                (c.key === "profit" && profit < 0 && config.formatting.negativeProfit
+                                (c.key === "profit" &&
+                                profit < 0 &&
+                                config.formatting.negativeProfit
                                   ? " font-semibold text-destructive"
                                   : "")
                               }
@@ -470,5 +554,13 @@ function ReportsPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+function GuardedReportsPage() {
+  return (
+    <RequirePermission capability="reports.view">
+      <ReportsPage />
+    </RequirePermission>
   );
 }

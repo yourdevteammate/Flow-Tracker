@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { RequirePermission } from "@/components/app/permission";
 import { createFileRoute } from "@tanstack/react-router";
 import { addDays, format } from "date-fns";
 import { Check, Plus, X } from "lucide-react";
@@ -13,7 +14,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   EmptyState,
@@ -28,7 +35,8 @@ import { useWorkspace } from "@/components/app/workspace";
 import { reviewTimeOff, reviewTimesheet, saveMember } from "@/lib/data/actions";
 import { sumSeconds, timeOffBalance, utilization } from "@/lib/calc";
 import { formatDuration, formatMoney, isoDate, weekStartOf } from "@/lib/format";
-import { ROLE_LABEL } from "@/lib/permissions";
+import { LOCAL_ROLE_LABEL, usePermissions } from "@/lib/permissions";
+import { OrganizationMembersPanel } from "@/components/app/org-members";
 import type { Member, Role } from "@/lib/data/types";
 
 export const Route = createFileRoute("/team")({
@@ -47,42 +55,35 @@ export const Route = createFileRoute("/team")({
       },
     ],
   }),
-  component: TeamPage,
+  component: GuardedTeamPage,
 });
 
 function TeamPage() {
-  const { perms, settings } = useWorkspace();
-  const [open, setOpen] = useState(false);
+  const { settings } = useWorkspace();
+  const perms = usePermissions();
 
   return (
     <div>
-      <PageHeader
-        title="Team"
-        subtitle="Capacity, utilization, approvals and leave."
-        actions={
-          perms.canManageMembers ? (
-            <Button size="sm" className="h-7 gap-1 text-xs" onClick={() => setOpen(true)}>
-              <Plus className="h-3.5 w-3.5" /> Invite member
-            </Button>
-          ) : null
-        }
-      />
+      <PageHeader title="Team" subtitle="Capacity, utilization, approvals and leave." />
       <div className="p-4">
         <Tabs defaultValue="members">
           <TabsList className="mb-3 h-8">
             <TabsTrigger value="members" className="text-xs">
               Members
             </TabsTrigger>
-            <TabsTrigger value="approvals" className="text-xs">
-              Approvals
-            </TabsTrigger>
+            {perms.has("timesheets.approve") ? (
+              <TabsTrigger value="approvals" className="text-xs">
+                Approvals
+              </TabsTrigger>
+            ) : null}
             {settings.apps.timeoff ? (
               <TabsTrigger value="timeoff" className="text-xs">
                 Time off
               </TabsTrigger>
             ) : null}
           </TabsList>
-          <TabsContent value="members">
+          <TabsContent value="members" className="space-y-3">
+            <OrganizationMembersPanel />
             <MembersTab />
           </TabsContent>
           <TabsContent value="approvals">
@@ -93,7 +94,6 @@ function TeamPage() {
           </TabsContent>
         </Tabs>
       </div>
-      <MemberDialog open={open} onOpenChange={setOpen} />
     </div>
   );
 }
@@ -106,7 +106,14 @@ function MembersTab() {
     <Panel
       title="Members"
       bodyClassName="p-0 overflow-x-auto"
-      actions={<WeekNavigator start={week.start} onPrev={week.prev} onNext={week.next} onToday={week.today} />}
+      actions={
+        <WeekNavigator
+          start={week.start}
+          onPrev={week.prev}
+          onNext={week.next}
+          onToday={week.today}
+        />
+      }
     >
       <table className="w-full min-w-[880px] text-[13px]">
         <thead>
@@ -138,39 +145,32 @@ function MembersTab() {
                       <div className="truncate font-medium">{m.name}</div>
                       <div className="truncate text-[11px] text-muted-foreground">{m.email}</div>
                     </div>
-                    {m.status !== "active" ? <StatusBadge tone="neutral">{m.status}</StatusBadge> : null}
+                    {m.status !== "active" ? (
+                      <StatusBadge tone="neutral">{m.status}</StatusBadge>
+                    ) : null}
                   </div>
                 </td>
-                <td className="data-cell">
-                  {perms.canManageMembers ? (
-                    <Select value={m.role} onValueChange={(v) => saveMember({ ...m, role: v as Role }, m.id)}>
-                      <SelectTrigger className="h-6 w-[130px] text-[11px]">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {(Object.keys(ROLE_LABEL) as Role[]).map((r) => (
-                          <SelectItem key={r} value={r}>
-                            {ROLE_LABEL[r]}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  ) : (
-                    ROLE_LABEL[m.role]
-                  )}
-                </td>
+                <td className="data-cell">{LOCAL_ROLE_LABEL[m.role]}</td>
                 <td className="data-cell text-muted-foreground">{group?.name ?? "—"}</td>
                 <td className="data-cell num text-right">{m.weeklyCapacity}h</td>
                 <td className="data-cell num text-right">{formatDuration(u.tracked * 3600)}</td>
                 <td className="data-cell num text-right">
-                  <span className={u.pct > 105 ? "text-destructive" : u.pct < 60 ? "text-muted-foreground" : ""}>
+                  <span
+                    className={
+                      u.pct > 105 ? "text-destructive" : u.pct < 60 ? "text-muted-foreground" : ""
+                    }
+                  >
                     {u.pct.toFixed(0)}%
                   </span>
                 </td>
                 {perms.canSeeFinancials ? (
                   <>
-                    <td className="data-cell num text-right">{formatMoney(m.billableRate, currency)}</td>
-                    <td className="data-cell num text-right">{formatMoney(m.costRate, currency)}</td>
+                    <td className="data-cell num text-right">
+                      {formatMoney(m.billableRate, currency)}
+                    </td>
+                    <td className="data-cell num text-right">
+                      {formatMoney(m.costRate, currency)}
+                    </td>
                   </>
                 ) : null}
               </tr>
@@ -192,7 +192,10 @@ function ApprovalsTab() {
   if (!perms.canApprove) {
     return (
       <Panel>
-        <EmptyState title="No access" description="Only supervisors and admins can review timesheets." />
+        <EmptyState
+          title="No access"
+          description="Only supervisors and admins can review timesheets."
+        />
       </Panel>
     );
   }
@@ -201,7 +204,14 @@ function ApprovalsTab() {
     <Panel
       title={`Timesheets · week of ${format(week.start, "MMM d")}`}
       bodyClassName="p-0"
-      actions={<WeekNavigator start={week.start} onPrev={week.prev} onNext={week.next} onToday={week.today} />}
+      actions={
+        <WeekNavigator
+          start={week.start}
+          onPrev={week.prev}
+          onNext={week.next}
+          onToday={week.today}
+        />
+      }
     >
       <table className="w-full text-[13px]">
         <tbody>
@@ -219,7 +229,9 @@ function ApprovalsTab() {
                     <span>{m.name}</span>
                   </div>
                 </td>
-                <td className="data-cell num w-[90px] text-right">{formatDuration(sumSeconds(entries))}</td>
+                <td className="data-cell num w-[90px] text-right">
+                  {formatDuration(sumSeconds(entries))}
+                </td>
                 <td className="data-cell w-[120px]">
                   <StatusBadge
                     tone={
@@ -259,7 +271,8 @@ function ApprovalsTab() {
                     </div>
                   ) : status === "approved" ? (
                     <span className="text-[11px] text-muted-foreground">
-                      Locked{sheet?.reviewedAt ? ` · ${format(new Date(sheet.reviewedAt), "MMM d")}` : ""}
+                      Locked
+                      {sheet?.reviewedAt ? ` · ${format(new Date(sheet.reviewedAt), "MMM d")}` : ""}
                     </span>
                   ) : null}
                 </td>
@@ -276,7 +289,11 @@ function ApprovalsTab() {
           </DialogHeader>
           <div className="space-y-1.5">
             <Label className="text-xs">Reason shown to the member</Label>
-            <Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Missing Friday hours" />
+            <Input
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              placeholder="Missing Friday hours"
+            />
           </div>
           <DialogFooter>
             <Button variant="outline" size="sm" onClick={() => setReject(null)}>
@@ -417,121 +434,13 @@ function TimeOffTab() {
   );
 }
 
-function MemberDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
-  const { db } = useWorkspace();
-  const [form, setForm] = useState({
-    name: "",
-    email: "",
-    role: "member" as Role,
-    weeklyCapacity: "40",
-    billableRate: "120",
-    costRate: "60",
-    teamGroupId: "none",
-  });
-
+function GuardedTeamPage() {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[460px]">
-        <DialogHeader>
-          <DialogTitle>Invite member</DialogTitle>
-        </DialogHeader>
-        <div className="grid gap-3 md:grid-cols-2">
-          <div className="space-y-1.5">
-            <Label className="text-xs">Name</Label>
-            <Input className="h-8" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-          </div>
-          <div className="space-y-1.5">
-            <Label className="text-xs">Email</Label>
-            <Input className="h-8" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
-          </div>
-          <div className="space-y-1.5">
-            <Label className="text-xs">Role</Label>
-            <Select value={form.role} onValueChange={(v) => setForm({ ...form, role: v as Role })}>
-              <SelectTrigger className="h-8">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {(Object.keys(ROLE_LABEL) as Role[]).map((r) => (
-                  <SelectItem key={r} value={r}>
-                    {ROLE_LABEL[r]}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-1.5">
-            <Label className="text-xs">Team group</Label>
-            <Select value={form.teamGroupId} onValueChange={(v) => setForm({ ...form, teamGroupId: v })}>
-              <SelectTrigger className="h-8">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="none">No group</SelectItem>
-                {db.teamGroups.map((g) => (
-                  <SelectItem key={g.id} value={g.id}>
-                    {g.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-1.5">
-            <Label className="text-xs">Weekly capacity (h)</Label>
-            <Input
-              className="h-8"
-              value={form.weeklyCapacity}
-              onChange={(e) => setForm({ ...form, weeklyCapacity: e.target.value })}
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <div className="space-y-1.5">
-              <Label className="text-xs">Bill rate</Label>
-              <Input
-                className="h-8"
-                value={form.billableRate}
-                onChange={(e) => setForm({ ...form, billableRate: e.target.value })}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs">Cost rate</Label>
-              <Input
-                className="h-8"
-                value={form.costRate}
-                onChange={(e) => setForm({ ...form, costRate: e.target.value })}
-              />
-            </div>
-          </div>
-        </div>
-        <DialogFooter>
-          <Button variant="outline" size="sm" onClick={() => onOpenChange(false)}>
-            Cancel
-          </Button>
-          <Button
-            size="sm"
-            onClick={() => {
-              if (!form.name.trim() || !form.email.trim()) {
-                toast.error("Name and email are required");
-                return;
-              }
-              const member: Partial<Member> & { name: string; email: string } = {
-                name: form.name.trim(),
-                email: form.email.trim(),
-                role: form.role,
-                weeklyCapacity: Number(form.weeklyCapacity) || 40,
-                billableRate: Number(form.billableRate) || 0,
-                costRate: Number(form.costRate) || 0,
-                teamGroupId: form.teamGroupId === "none" ? null : form.teamGroupId,
-                status: "invited",
-              };
-              saveMember(member);
-              toast.success("Invitation sent");
-              onOpenChange(false);
-            }}
-          >
-            Send invite
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <RequirePermission
+      capability="time.view_team"
+      message="Team management is available to owners, admins and managers."
+    >
+      <TeamPage />
+    </RequirePermission>
   );
 }

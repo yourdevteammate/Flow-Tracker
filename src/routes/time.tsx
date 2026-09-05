@@ -18,6 +18,7 @@ import {
   useWeek,
 } from "@/components/app/common";
 import { TimeEntryDialog } from "@/components/app/time-entry-dialog";
+import { usePermissions } from "@/lib/permissions";
 import { useTick, useWorkspace } from "@/components/app/workspace";
 import {
   addTimeEntry,
@@ -61,6 +62,7 @@ export const Route = createFileRoute("/time")({
 
 function MyTimePage() {
   const { settings } = useWorkspace();
+  const perms = usePermissions();
   const [tab, setTab] = useState("list");
   const [dialog, setDialog] = useState<{ open: boolean; entry?: TimeEntry | null; date?: string }>({
     open: false,
@@ -72,9 +74,11 @@ function MyTimePage() {
         title="My Time"
         subtitle="Everything you have tracked, in the view that suits the task."
         actions={
-          <Button size="sm" className="h-7 gap-1 text-xs" onClick={() => setDialog({ open: true })}>
-            <Plus className="h-3.5 w-3.5" /> Add time
-          </Button>
+          perms.canAddManualTime ? (
+            <Button size="sm" className="h-7 gap-1 text-xs" onClick={() => setDialog({ open: true })}>
+              <Plus className="h-3.5 w-3.5" /> Add time
+            </Button>
+          ) : null
         }
       />
       <div className="p-4">

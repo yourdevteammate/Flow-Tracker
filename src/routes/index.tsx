@@ -77,16 +77,18 @@ function HomePage() {
 
       <div className="space-y-4 p-4">
         <LiveTimers />
-        <div className="grid gap-4 xl:grid-cols-[1.6fr_1fr]">
-          <TeamSnapshot
-            week={week}
-            onCell={(memberId, date) => {
-              setTimeDefaults({ memberId, date });
-              setAddTimeOpen(true);
-            }}
-          />
-          <UpcomingTimeOff />
-        </div>
+        {perms.canSeeOthersTime ? (
+          <div className="grid gap-4 xl:grid-cols-[1.6fr_1fr]">
+            <TeamSnapshot
+              week={week}
+              onCell={(memberId, date) => {
+                setTimeDefaults({ memberId, date });
+                setAddTimeOpen(true);
+              }}
+            />
+            <UpcomingTimeOff />
+          </div>
+        ) : null}
         {perms.canSeeFinancials ? (
           <div className="grid gap-4 xl:grid-cols-2">
             <ProjectMetrics />
@@ -112,7 +114,9 @@ function LiveTimers() {
   const [stopTarget, setStopTarget] = useState<ID | null>(null);
   const [reason, setReason] = useState("");
 
-  const rows = db.members.map((m) => {
+  // Members and guests only ever see their own tracking activity.
+  const visible = perms.canSeeOthersTime ? db.members : db.members.filter((m) => m.id === me.id);
+  const rows = visible.map((m) => {
     const timer = db.activeTimers.find((t) => t.memberId === m.id);
     const todaySeconds = sumSeconds(db.timeEntries.filter((e) => e.memberId === m.id && e.date === today));
     const onLeave = db.timeOffRequests.some(

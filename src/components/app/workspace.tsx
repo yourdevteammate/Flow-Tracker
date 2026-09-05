@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { hydrate, useDb } from "@/lib/data/store";
-import { permissionsFor } from "@/lib/permissions";
+import { usePermissions } from "@/lib/permissions";
 import type { Member, Role } from "@/lib/data/types";
 import { useAuth } from "@/lib/auth/auth-context";
 import { useOrganization, type OrgRole } from "@/lib/auth/organization-context";
@@ -52,6 +52,7 @@ export function useIdentity(): Identity {
 export function useWorkspace() {
   const db = useDb();
   const identity = useIdentity();
+  const perms = usePermissions();
   const base = db.members[0]!;
   const me: Member = {
     ...base,
@@ -63,7 +64,7 @@ export function useWorkspace() {
     db,
     me,
     identity,
-    perms: permissionsFor(me),
+    perms,
     settings: db.settings,
     workspace: db.workspace,
     currency: db.workspace.currency,
