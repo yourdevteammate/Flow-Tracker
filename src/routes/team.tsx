@@ -52,38 +52,31 @@ export const Route = createFileRoute("/team")({
 });
 
 function TeamPage() {
-  const { perms, settings } = useWorkspace();
-  const [open, setOpen] = useState(false);
+  const { settings } = useWorkspace();
+  const perms = usePermissions();
 
   return (
     <div>
-      <PageHeader
-        title="Team"
-        subtitle="Capacity, utilization, approvals and leave."
-        actions={
-          perms.canManageMembers ? (
-            <Button size="sm" className="h-7 gap-1 text-xs" onClick={() => setOpen(true)}>
-              <Plus className="h-3.5 w-3.5" /> Invite member
-            </Button>
-          ) : null
-        }
-      />
+      <PageHeader title="Team" subtitle="Capacity, utilization, approvals and leave." />
       <div className="p-4">
         <Tabs defaultValue="members">
           <TabsList className="mb-3 h-8">
             <TabsTrigger value="members" className="text-xs">
               Members
             </TabsTrigger>
-            <TabsTrigger value="approvals" className="text-xs">
-              Approvals
-            </TabsTrigger>
+            {perms.has("timesheets.approve") ? (
+              <TabsTrigger value="approvals" className="text-xs">
+                Approvals
+              </TabsTrigger>
+            ) : null}
             {settings.apps.timeoff ? (
               <TabsTrigger value="timeoff" className="text-xs">
                 Time off
               </TabsTrigger>
             ) : null}
           </TabsList>
-          <TabsContent value="members">
+          <TabsContent value="members" className="space-y-3">
+            <OrganizationMembersPanel />
             <MembersTab />
           </TabsContent>
           <TabsContent value="approvals">
@@ -94,7 +87,6 @@ function TeamPage() {
           </TabsContent>
         </Tabs>
       </div>
-      <MemberDialog open={open} onOpenChange={setOpen} />
     </div>
   );
 }
