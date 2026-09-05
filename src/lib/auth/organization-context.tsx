@@ -148,19 +148,20 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
     setActiveOrgId(orgId);
     writePref(ORG_KEY, orgId);
 
-    const ws = await loadWorkspaces(orgId);
+    const [ws] = await Promise.all([loadWorkspaces(orgId), loadSettings(orgId)]);
     const storedWs = readPref(WS_KEY);
     const wsId = (storedWs && ws.some((w) => w.id === storedWs) ? storedWs : null) ?? ws[0]?.id ?? null;
     setActiveWorkspaceId(wsId);
     writePref(WS_KEY, wsId);
     setIsLoading(false);
-  }, [loadMemberships, loadWorkspaces]);
+  }, [loadMemberships, loadWorkspaces, loadSettings]);
 
   useEffect(() => {
     if (authLoading) return;
     if (!isAuthenticated) {
       setMemberships([]);
       setWorkspaces([]);
+      setOrganizationSettings(null);
       setActiveOrgId(null);
       setActiveWorkspaceId(null);
       setError(null);
@@ -177,15 +178,20 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
       writePref(ORG_KEY, organizationId);
       setActiveWorkspaceId(null);
       writePref(WS_KEY, null);
+      // Tenant-specific state must never survive an organization switch.
+      setOrganizationSettings(null);
+      setWorkspaces([]);
       setIsLoading(true);
-      void loadWorkspaces(organizationId).then((ws) => {
-        const first = ws[0]?.id ?? null;
-        setActiveWorkspaceId(first);
-        writePref(WS_KEY, first);
-        setIsLoading(false);
-      });
+      void Promise.all([loadWorkspaces(organizationId), loadSettings(organizationId)]).then(
+        ([ws]) => {
+          const first = ws[0]?.id ?? null;
+          setActiveWorkspaceId(first);
+          writePref(WS_KEY, first);
+          setIsLoading(false);
+        },
+      );
     },
-    [memberships, loadWorkspaces],
+    [memberships, loadWorkspaces, loadSettings],
   );
 
   const switchWorkspace = useCallback(
