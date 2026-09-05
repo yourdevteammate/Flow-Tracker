@@ -58,6 +58,6 @@ export function RequirePermission({
   const perms = usePermissions();
   const list = anyOf ?? (capability ? [capability] : []);
   const allowed = list.some((c) => perms.has(c));
-  if (!allowed) return <AccessDenied message={message} />;
+  if (!allowed) return message ? <AccessDenied message={message} /> : <AccessDenied />;
   return <>{children}</>;
 }
