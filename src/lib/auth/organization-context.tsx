@@ -134,6 +134,7 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
       setActiveOrgId(null);
       setActiveWorkspaceId(null);
       setWorkspaces([]);
+      setOrganizationSettings(null);
       setIsLoading(false);
       return;
     }
