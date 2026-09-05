@@ -112,7 +112,7 @@ export function OrganizationMembersPanel() {
             {rows.map((r) => {
               const isSelf = r.user_id === user?.id;
               const options = perms.assignableRoles({ targetRole: r.role, isSelf });
-              const canEdit = perms.has("members.manage_roles") && options.length > 0;
+              const canEdit = perms.has("members.roles.manage") && options.length > 0;
               return (
                 <tr key={r.id} className="border-b border-border last:border-0">
                   <td className="data-cell">
