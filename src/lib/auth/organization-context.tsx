@@ -56,6 +56,7 @@ interface OrganizationContextValue {
   activeRole: OrgRole | null;
   workspaces: Workspace[];
   activeWorkspace: Workspace | null;
+  organizationSettings: OrganizationSettings | null;
   hasOrganization: boolean;
   isLoading: boolean;
   error: string | null;
