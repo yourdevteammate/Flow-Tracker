@@ -52,6 +52,7 @@ export function useIdentity(): Identity {
 export function useWorkspace() {
   const db = useDb();
   const identity = useIdentity();
+  const perms = usePermissions();
   const base = db.members[0]!;
   const me: Member = {
     ...base,
@@ -63,7 +64,7 @@ export function useWorkspace() {
     db,
     me,
     identity,
-    perms: permissionsFor(me),
+    perms,
     settings: db.settings,
     workspace: db.workspace,
     currency: db.workspace.currency,
