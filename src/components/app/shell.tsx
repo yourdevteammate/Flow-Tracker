@@ -326,13 +326,15 @@ export function AppShell({ children }: { children: ReactNode }) {
 
 function MobileNav() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const items = [
+  const perms = usePermissions();
+  const all: { to: string; label: string; icon: typeof Home; capability?: Capability }[] = [
     { to: "/", label: "Home", icon: Home },
-    { to: "/time", label: "Time", icon: Clock },
+    { to: "/time", label: "Time", icon: Clock, capability: "time.view_own" },
     { to: "/projects", label: "Work", icon: FolderKanban },
-    { to: "/team", label: "Team", icon: Users },
-    { to: "/settings", label: "More", icon: Settings },
+    { to: "/team", label: "Team", icon: Users, capability: "time.view_team" },
+    { to: "/settings", label: "More", icon: Settings, capability: "organization.settings.view" },
   ];
+  const items = all.filter((i) => !i.capability || perms.has(i.capability));
   return (
     <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t border-border bg-surface md:hidden">
       {items.map((i) => {
