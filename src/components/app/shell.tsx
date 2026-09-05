@@ -58,14 +58,26 @@ const NAV: { section: string; items: NavItem[] }[] = [
     section: "Work",
     items: [
       { to: "/projects", label: "Projects", icon: FolderKanban },
-      { to: "/clients", label: "Clients", icon: Building2, app: "clients", capability: "clients.manage" },
+      {
+        to: "/clients",
+        label: "Clients",
+        icon: Building2,
+        app: "clients",
+        capability: "clients.manage",
+      },
     ],
   },
   {
     section: "Team",
     items: [
       { to: "/team", label: "Team", icon: Users, capability: "time.view_team" },
-      { to: "/planner", label: "Planner", icon: CalendarRange, app: "planner", capability: "planner.view" },
+      {
+        to: "/planner",
+        label: "Planner",
+        icon: CalendarRange,
+        app: "planner",
+        capability: "planner.view",
+      },
     ],
   },
   {
@@ -75,8 +87,20 @@ const NAV: { section: string; items: NavItem[] }[] = [
   {
     section: "Finance",
     items: [
-      { to: "/expenses", label: "Expenses", icon: Wallet, app: "expenses", capability: "expenses.view" },
-      { to: "/invoices", label: "Invoices", icon: Receipt, app: "invoices", capability: "invoices.view" },
+      {
+        to: "/expenses",
+        label: "Expenses",
+        icon: Wallet,
+        app: "expenses",
+        capability: "expenses.view",
+      },
+      {
+        to: "/invoices",
+        label: "Invoices",
+        icon: Receipt,
+        app: "invoices",
+        capability: "invoices.view",
+      },
     ],
   },
   {
@@ -189,8 +213,7 @@ function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => 
                 </div>
               ) : null}
               {items.map((item) => {
-                const active =
-                  item.to === "/" ? pathname === "/" : pathname.startsWith(item.to);
+                const active = item.to === "/" ? pathname === "/" : pathname.startsWith(item.to);
                 const Icon = item.icon;
                 const link = (
                   <Link
@@ -235,7 +258,11 @@ function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => 
             </TooltipContent>
           </Tooltip>
           <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={onToggle}>
-            {collapsed ? <ChevronsRight className="h-4 w-4" /> : <ChevronsLeft className="h-4 w-4" />}
+            {collapsed ? (
+              <ChevronsRight className="h-4 w-4" />
+            ) : (
+              <ChevronsLeft className="h-4 w-4" />
+            )}
           </Button>
         </div>
 

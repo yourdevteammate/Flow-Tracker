@@ -150,7 +150,8 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
 
     const [ws] = await Promise.all([loadWorkspaces(orgId), loadSettings(orgId)]);
     const storedWs = readPref(WS_KEY);
-    const wsId = (storedWs && ws.some((w) => w.id === storedWs) ? storedWs : null) ?? ws[0]?.id ?? null;
+    const wsId =
+      (storedWs && ws.some((w) => w.id === storedWs) ? storedWs : null) ?? ws[0]?.id ?? null;
     setActiveWorkspaceId(wsId);
     writePref(WS_KEY, wsId);
     setIsLoading(false);

@@ -14,10 +14,7 @@ export const LOCAL_ROLE_LABEL: Record<Role, string> = {
   limited: "Limited member",
 };
 
-export function lockReason(
-  entry: TimeEntry,
-  perms: { canOverrideLocks: boolean },
-): string | null {
+export function lockReason(entry: TimeEntry, perms: { canOverrideLocks: boolean }): string | null {
   if (perms.canOverrideLocks) return null;
   if (entry.invoiced) return "Invoiced — locked from editing";
   if (entry.locked) return "Approved timesheet — locked from editing";

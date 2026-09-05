@@ -14,7 +14,8 @@ export const Route = createFileRoute("/apps")({
       { title: "Apps — turn features on and off" },
       {
         name: "description",
-        content: "Enable or disable clients, invoices, expenses, timecards, time off and the planner for the workspace.",
+        content:
+          "Enable or disable clients, invoices, expenses, timecards, time off and the planner for the workspace.",
       },
       { property: "og:title", content: "Apps — turn features on and off" },
       {
@@ -27,12 +28,42 @@ export const Route = createFileRoute("/apps")({
 });
 
 const APPS: { key: AppKey; name: string; description: string; icon: typeof Blocks }[] = [
-  { key: "clients", name: "Clients", description: "Group projects by client and track client-level profitability.", icon: Building2 },
-  { key: "invoices", name: "Invoices", description: "Bill tracked time and expenses, then track payments.", icon: Receipt },
-  { key: "expenses", name: "Expenses", description: "Log costs against projects and mark them billable.", icon: Wallet },
-  { key: "timecards", name: "Timecards", description: "Clock in and out with break tracking for shift work.", icon: Clock },
-  { key: "timeoff", name: "Time off", description: "Request and approve leave with balances per policy.", icon: CalendarRange },
-  { key: "planner", name: "Planner", description: "Schedule assignments and compare planned hours to capacity.", icon: Blocks },
+  {
+    key: "clients",
+    name: "Clients",
+    description: "Group projects by client and track client-level profitability.",
+    icon: Building2,
+  },
+  {
+    key: "invoices",
+    name: "Invoices",
+    description: "Bill tracked time and expenses, then track payments.",
+    icon: Receipt,
+  },
+  {
+    key: "expenses",
+    name: "Expenses",
+    description: "Log costs against projects and mark them billable.",
+    icon: Wallet,
+  },
+  {
+    key: "timecards",
+    name: "Timecards",
+    description: "Clock in and out with break tracking for shift work.",
+    icon: Clock,
+  },
+  {
+    key: "timeoff",
+    name: "Time off",
+    description: "Request and approve leave with balances per policy.",
+    icon: CalendarRange,
+  },
+  {
+    key: "planner",
+    name: "Planner",
+    description: "Schedule assignments and compare planned hours to capacity.",
+    icon: Blocks,
+  },
 ];
 
 function AppsPage() {
@@ -40,7 +71,10 @@ function AppsPage() {
 
   return (
     <div>
-      <PageHeader title="Apps" subtitle="Only show the parts of the product your team actually uses." />
+      <PageHeader
+        title="Apps"
+        subtitle="Only show the parts of the product your team actually uses."
+      />
       <div className="p-4">
         <Panel bodyClassName="p-0">
           <ul>
@@ -78,7 +112,6 @@ function AppsPage() {
     </div>
   );
 }
-
 
 function GuardedAppsPage() {
   return (

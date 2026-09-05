@@ -107,8 +107,7 @@ export const canDeleteTask = (ctx: ProjectAccessContext) => canManageProject(ctx
 /* ---------------- time ---------------- */
 export const canViewOwnTime = (c: RoleContext) => can(c, "time.view_own");
 export const canViewTeamTime = (c: RoleContext) => can(c, "time.view_team");
-export const canViewAllTime = (c: RoleContext) =>
-  c.role === "owner" || c.role === "admin";
+export const canViewAllTime = (c: RoleContext) => c.role === "owner" || c.role === "admin";
 export function canEditOwnTime(c: RoleContext): boolean {
   if (!can(c, "time.edit_own")) return false;
   if (c.role === "member" || c.role === "guest") return settingsOf(c).allowMemberTimeEditing;

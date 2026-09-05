@@ -15,7 +15,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   ConfirmDialog,
   EmptyState,
@@ -36,7 +42,8 @@ export const Route = createFileRoute("/expenses")({
       { title: "Expenses — billable costs by project" },
       {
         name: "description",
-        content: "Log expenses with categories, mark them billable, and roll them into project profitability.",
+        content:
+          "Log expenses with categories, mark them billable, and roll them into project profitability.",
       },
       { property: "og:title", content: "Expenses — billable costs by project" },
       {
@@ -65,7 +72,9 @@ function ExpensesPage() {
 
   const total = rows.reduce((a, e) => a + e.amount, 0);
   const billable = rows.filter((e) => e.billable).reduce((a, e) => a + e.amount, 0);
-  const uninvoiced = rows.filter((e) => e.billable && !e.invoiced).reduce((a, e) => a + e.amount, 0);
+  const uninvoiced = rows
+    .filter((e) => e.billable && !e.invoiced)
+    .reduce((a, e) => a + e.amount, 0);
 
   return (
     <div>
@@ -115,7 +124,10 @@ function ExpensesPage() {
           }
         >
           {rows.length === 0 ? (
-            <EmptyState title="No expenses yet" description="Add travel, software or subcontractor costs." />
+            <EmptyState
+              title="No expenses yet"
+              description="Add travel, software or subcontractor costs."
+            />
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[820px] text-[13px]">
@@ -282,7 +294,10 @@ function ExpenseDialog({
           </div>
           <div className="space-y-1.5">
             <Label className="text-xs">Category</Label>
-            <Select value={form.categoryId} onValueChange={(v) => setForm({ ...form, categoryId: v })}>
+            <Select
+              value={form.categoryId}
+              onValueChange={(v) => setForm({ ...form, categoryId: v })}
+            >
               <SelectTrigger className="h-8">
                 <SelectValue />
               </SelectTrigger>
@@ -297,7 +312,10 @@ function ExpenseDialog({
           </div>
           <div className="space-y-1.5">
             <Label className="text-xs">Project</Label>
-            <Select value={form.projectId} onValueChange={(v) => setForm({ ...form, projectId: v })}>
+            <Select
+              value={form.projectId}
+              onValueChange={(v) => setForm({ ...form, projectId: v })}
+            >
               <SelectTrigger className="h-8">
                 <SelectValue />
               </SelectTrigger>
@@ -323,11 +341,17 @@ function ExpenseDialog({
           </div>
           <label className="flex items-center justify-between text-xs">
             Billable to client
-            <Switch checked={form.billable} onCheckedChange={(v) => setForm({ ...form, billable: v })} />
+            <Switch
+              checked={form.billable}
+              onCheckedChange={(v) => setForm({ ...form, billable: v })}
+            />
           </label>
           <label className="flex items-center justify-between text-xs">
             Count as project cost
-            <Switch checked={form.countAsCost} onCheckedChange={(v) => setForm({ ...form, countAsCost: v })} />
+            <Switch
+              checked={form.countAsCost}
+              onCheckedChange={(v) => setForm({ ...form, countAsCost: v })}
+            />
           </label>
         </div>
         <DialogFooter>
@@ -366,7 +390,6 @@ function ExpenseDialog({
     </Dialog>
   );
 }
-
 
 function GuardedExpensesPage() {
   return (

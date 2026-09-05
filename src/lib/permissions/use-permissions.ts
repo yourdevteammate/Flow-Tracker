@@ -54,7 +54,10 @@ export interface PermissionsValue {
   canManageProject: (ctx: Omit<ProjectAccessContext, "role">) => boolean;
   canCollaborateOnProject: (ctx: Omit<ProjectAccessContext, "role">) => boolean;
   canManageProjectMembers: (ctx: Omit<ProjectAccessContext, "role">) => boolean;
-  assignableRoles: (target: { targetRole: OrganizationRole; isSelf: boolean }) => OrganizationRole[];
+  assignableRoles: (target: {
+    targetRole: OrganizationRole;
+    isSelf: boolean;
+  }) => OrganizationRole[];
 
   /* legacy aliases used by prototype screens */
   isAdmin: boolean;
@@ -137,7 +140,10 @@ export function usePermissions(): PermissionsValue {
 
       isAdmin,
       canSeeFinancials: checks.canViewFinancialData(ctx),
-      canManageProjects: checks.canManageProject({ role: role ?? "guest", visibility: "workspace" }),
+      canManageProjects: checks.canManageProject({
+        role: role ?? "guest",
+        visibility: "workspace",
+      }),
       canApprove: checks.canApproveTimesheets(ctx),
       canSeeTeam: checks.canViewTeamTime(ctx),
       canSeeInvoices: checks.canViewInvoices(ctx),

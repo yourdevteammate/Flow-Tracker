@@ -16,7 +16,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   ConfirmDialog,
   EmptyState,
@@ -46,7 +52,8 @@ export const Route = createFileRoute("/invoices")({
       { title: "Invoices — bill tracked time and expenses" },
       {
         name: "description",
-        content: "Generate invoices from uninvoiced time and expenses, track payments, and see what is overdue.",
+        content:
+          "Generate invoices from uninvoiced time and expenses, track payments, and see what is overdue.",
       },
       { property: "og:title", content: "Invoices — bill tracked time and expenses" },
       {
@@ -76,7 +83,11 @@ function InvoicesPage() {
 
   const rows = useMemo(() => {
     return db.invoices
-      .map((i) => ({ invoice: i, status: invoiceDisplayStatus(db, i), totals: invoiceTotals(db, i) }))
+      .map((i) => ({
+        invoice: i,
+        status: invoiceDisplayStatus(db, i),
+        totals: invoiceTotals(db, i),
+      }))
       .filter((r) => (statusFilter === "all" ? true : r.status === statusFilter))
       .sort((a, b) => b.invoice.issueDate.localeCompare(a.invoice.issueDate));
   }, [db, statusFilter]);
@@ -126,7 +137,10 @@ function InvoicesPage() {
           }
         >
           {rows.length === 0 ? (
-            <EmptyState title="No invoices" description="Create one from uninvoiced time and expenses." />
+            <EmptyState
+              title="No invoices"
+              description="Create one from uninvoiced time and expenses."
+            />
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[860px] text-[13px]">
@@ -164,11 +178,16 @@ function InvoicesPage() {
                           {status.replace("_", " ")}
                         </StatusBadge>
                       </td>
-                      <td className="data-cell num text-right">{formatMoney(totals.total, currency)}</td>
+                      <td className="data-cell num text-right">
+                        {formatMoney(totals.total, currency)}
+                      </td>
                       <td className="data-cell num text-right font-medium">
                         {formatMoney(totals.due, currency)}
                       </td>
-                      <td className="data-cell w-[70px] text-right" onClick={(e) => e.stopPropagation()}>
+                      <td
+                        className="data-cell w-[70px] text-right"
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         <div className="flex justify-end gap-0.5 opacity-0 group-hover:opacity-100">
                           <Button
                             size="icon"
@@ -200,7 +219,12 @@ function InvoicesPage() {
         </Panel>
       </div>
 
-      <CreateInvoiceDialog open={createOpen} onOpenChange={setCreateOpen} actorId={me.id} onCreated={setSelected} />
+      <CreateInvoiceDialog
+        open={createOpen}
+        onOpenChange={setCreateOpen}
+        actorId={me.id}
+        onCreated={setSelected}
+      />
       <InvoiceDetail invoice={current} onClose={() => setSelected(null)} />
       <ConfirmDialog
         open={!!confirm}
@@ -235,7 +259,9 @@ function CreateInvoiceDialog({
   const [end, setEnd] = useState(isoDate(new Date()));
   const [includeTime, setIncludeTime] = useState(true);
   const [includeExpenses, setIncludeExpenses] = useState(true);
-  const [groupBy, setGroupBy] = useState<"project" | "member" | "task" | "date" | "category">("project");
+  const [groupBy, setGroupBy] = useState<"project" | "member" | "task" | "date" | "category">(
+    "project",
+  );
 
   const clientProjects = db.projects.filter((p) => p.clientId === clientId);
 
@@ -285,11 +311,21 @@ function CreateInvoiceDialog({
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs">Period start</Label>
-              <Input type="date" className="h-8" value={start} onChange={(e) => setStart(e.target.value)} />
+              <Input
+                type="date"
+                className="h-8"
+                value={start}
+                onChange={(e) => setStart(e.target.value)}
+              />
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs">Period end</Label>
-              <Input type="date" className="h-8" value={end} onChange={(e) => setEnd(e.target.value)} />
+              <Input
+                type="date"
+                className="h-8"
+                value={end}
+                onChange={(e) => setEnd(e.target.value)}
+              />
             </div>
           </div>
 
@@ -304,7 +340,9 @@ function CreateInvoiceDialog({
                     <Checkbox
                       checked={projectIds.includes(p.id)}
                       onCheckedChange={(v) =>
-                        setProjectIds((prev) => (v ? [...prev, p.id] : prev.filter((x) => x !== p.id)))
+                        setProjectIds((prev) =>
+                          v ? [...prev, p.id] : prev.filter((x) => x !== p.id),
+                        )
                       }
                     />
                     {p.name}
@@ -316,11 +354,15 @@ function CreateInvoiceDialog({
 
           <div className="flex gap-4">
             <label className="flex items-center gap-2 text-xs">
-              <Checkbox checked={includeTime} onCheckedChange={(v) => setIncludeTime(!!v)} /> Include time
+              <Checkbox checked={includeTime} onCheckedChange={(v) => setIncludeTime(!!v)} />{" "}
+              Include time
             </label>
             <label className="flex items-center gap-2 text-xs">
-              <Checkbox checked={includeExpenses} onCheckedChange={(v) => setIncludeExpenses(!!v)} /> Include
-              expenses
+              <Checkbox
+                checked={includeExpenses}
+                onCheckedChange={(v) => setIncludeExpenses(!!v)}
+              />{" "}
+              Include expenses
             </label>
           </div>
         </div>
@@ -375,13 +417,18 @@ function InvoiceDetail({ invoice, onClose }: { invoice: Invoice | null; onClose:
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             {invoice.number}
-            <StatusBadge tone={statusTone[status] ?? "neutral"}>{status.replace("_", " ")}</StatusBadge>
+            <StatusBadge tone={statusTone[status] ?? "neutral"}>
+              {status.replace("_", " ")}
+            </StatusBadge>
           </DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4">
           <div className="flex flex-wrap gap-6 rounded-md border border-border p-3">
-            <KeyValue label="Client" value={db.clients.find((c) => c.id === invoice.clientId)?.name ?? "—"} />
+            <KeyValue
+              label="Client"
+              value={db.clients.find((c) => c.id === invoice.clientId)?.name ?? "—"}
+            />
             <KeyValue label="Issued" value={invoice.issueDate} />
             <KeyValue label="Due" value={invoice.dueDate} />
             <KeyValue label="Balance" value={formatMoney(totals.due, currency)} />
@@ -389,12 +436,20 @@ function InvoiceDetail({ invoice, onClose }: { invoice: Invoice | null; onClose:
 
           <div>
             <div className="mb-1.5 flex items-center justify-between">
-              <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Line items</h3>
+              <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                Line items
+              </h3>
               <Button
                 size="sm"
                 variant="outline"
                 className="h-6 gap-1 text-[11px]"
-                onClick={() => saveInvoiceItem(invoice.id, { description: "New line item", quantity: 1, rate: 0 })}
+                onClick={() =>
+                  saveInvoiceItem(invoice.id, {
+                    description: "New line item",
+                    quantity: 1,
+                    rate: 0,
+                  })
+                }
               >
                 <Plus className="h-3 w-3" /> Add line
               </Button>
@@ -416,7 +471,9 @@ function InvoiceDetail({ invoice, onClose }: { invoice: Invoice | null; onClose:
                       <Input
                         className="h-7 border-transparent px-1 text-[13px] hover:border-border"
                         defaultValue={item.description}
-                        onBlur={(e) => saveInvoiceItem(invoice.id, { id: item.id, description: e.target.value })}
+                        onBlur={(e) =>
+                          saveInvoiceItem(invoice.id, { id: item.id, description: e.target.value })
+                        }
                       />
                     </td>
                     <td className="data-cell">
@@ -424,7 +481,10 @@ function InvoiceDetail({ invoice, onClose }: { invoice: Invoice | null; onClose:
                         className="num h-7 border-transparent px-1 text-right text-[13px] hover:border-border"
                         defaultValue={item.quantity}
                         onBlur={(e) =>
-                          saveInvoiceItem(invoice.id, { id: item.id, quantity: Number(e.target.value) || 0 })
+                          saveInvoiceItem(invoice.id, {
+                            id: item.id,
+                            quantity: Number(e.target.value) || 0,
+                          })
                         }
                       />
                     </td>
@@ -432,7 +492,12 @@ function InvoiceDetail({ invoice, onClose }: { invoice: Invoice | null; onClose:
                       <Input
                         className="num h-7 border-transparent px-1 text-right text-[13px] hover:border-border"
                         defaultValue={item.rate}
-                        onBlur={(e) => saveInvoiceItem(invoice.id, { id: item.id, rate: Number(e.target.value) || 0 })}
+                        onBlur={(e) =>
+                          saveInvoiceItem(invoice.id, {
+                            id: item.id,
+                            rate: Number(e.target.value) || 0,
+                          })
+                        }
                       />
                     </td>
                     <td className="data-cell num text-right font-medium">
@@ -462,7 +527,9 @@ function InvoiceDetail({ invoice, onClose }: { invoice: Invoice | null; onClose:
                   <Input
                     className="h-8"
                     defaultValue={invoice.taxRate}
-                    onBlur={(e) => updateInvoice(invoice.id, { taxRate: Number(e.target.value) || 0 })}
+                    onBlur={(e) =>
+                      updateInvoice(invoice.id, { taxRate: Number(e.target.value) || 0 })
+                    }
                   />
                 </div>
                 <div className="space-y-1.5">
@@ -470,7 +537,9 @@ function InvoiceDetail({ invoice, onClose }: { invoice: Invoice | null; onClose:
                   <Input
                     className="h-8"
                     defaultValue={invoice.discountRate}
-                    onBlur={(e) => updateInvoice(invoice.id, { discountRate: Number(e.target.value) || 0 })}
+                    onBlur={(e) =>
+                      updateInvoice(invoice.id, { discountRate: Number(e.target.value) || 0 })
+                    }
                   />
                 </div>
               </div>
@@ -496,7 +565,9 @@ function InvoiceDetail({ invoice, onClose }: { invoice: Invoice | null; onClose:
           </div>
 
           <div>
-            <h3 className="mb-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">Payments</h3>
+            <h3 className="mb-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+              Payments
+            </h3>
             <div className="space-y-1">
               {payments.map((p) => (
                 <div key={p.id} className="flex justify-between text-[13px]">
@@ -506,7 +577,9 @@ function InvoiceDetail({ invoice, onClose }: { invoice: Invoice | null; onClose:
                   <span className="num font-medium">{formatMoney(p.amount, currency)}</span>
                 </div>
               ))}
-              {payments.length === 0 ? <p className="text-xs text-muted-foreground">No payments recorded.</p> : null}
+              {payments.length === 0 ? (
+                <p className="text-xs text-muted-foreground">No payments recorded.</p>
+              ) : null}
             </div>
             <div className="mt-2 flex gap-2">
               <Input
@@ -577,7 +650,6 @@ function Row({ label, value, strong }: { label: string; value: string; strong?: 
     </div>
   );
 }
-
 
 function GuardedInvoicesPage() {
   return (

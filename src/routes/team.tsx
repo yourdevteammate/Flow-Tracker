@@ -14,7 +14,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   EmptyState,
@@ -100,7 +106,14 @@ function MembersTab() {
     <Panel
       title="Members"
       bodyClassName="p-0 overflow-x-auto"
-      actions={<WeekNavigator start={week.start} onPrev={week.prev} onNext={week.next} onToday={week.today} />}
+      actions={
+        <WeekNavigator
+          start={week.start}
+          onPrev={week.prev}
+          onNext={week.next}
+          onToday={week.today}
+        />
+      }
     >
       <table className="w-full min-w-[880px] text-[13px]">
         <thead>
@@ -132,7 +145,9 @@ function MembersTab() {
                       <div className="truncate font-medium">{m.name}</div>
                       <div className="truncate text-[11px] text-muted-foreground">{m.email}</div>
                     </div>
-                    {m.status !== "active" ? <StatusBadge tone="neutral">{m.status}</StatusBadge> : null}
+                    {m.status !== "active" ? (
+                      <StatusBadge tone="neutral">{m.status}</StatusBadge>
+                    ) : null}
                   </div>
                 </td>
                 <td className="data-cell">{LOCAL_ROLE_LABEL[m.role]}</td>
@@ -140,14 +155,22 @@ function MembersTab() {
                 <td className="data-cell num text-right">{m.weeklyCapacity}h</td>
                 <td className="data-cell num text-right">{formatDuration(u.tracked * 3600)}</td>
                 <td className="data-cell num text-right">
-                  <span className={u.pct > 105 ? "text-destructive" : u.pct < 60 ? "text-muted-foreground" : ""}>
+                  <span
+                    className={
+                      u.pct > 105 ? "text-destructive" : u.pct < 60 ? "text-muted-foreground" : ""
+                    }
+                  >
                     {u.pct.toFixed(0)}%
                   </span>
                 </td>
                 {perms.canSeeFinancials ? (
                   <>
-                    <td className="data-cell num text-right">{formatMoney(m.billableRate, currency)}</td>
-                    <td className="data-cell num text-right">{formatMoney(m.costRate, currency)}</td>
+                    <td className="data-cell num text-right">
+                      {formatMoney(m.billableRate, currency)}
+                    </td>
+                    <td className="data-cell num text-right">
+                      {formatMoney(m.costRate, currency)}
+                    </td>
                   </>
                 ) : null}
               </tr>
@@ -169,7 +192,10 @@ function ApprovalsTab() {
   if (!perms.canApprove) {
     return (
       <Panel>
-        <EmptyState title="No access" description="Only supervisors and admins can review timesheets." />
+        <EmptyState
+          title="No access"
+          description="Only supervisors and admins can review timesheets."
+        />
       </Panel>
     );
   }
@@ -178,7 +204,14 @@ function ApprovalsTab() {
     <Panel
       title={`Timesheets · week of ${format(week.start, "MMM d")}`}
       bodyClassName="p-0"
-      actions={<WeekNavigator start={week.start} onPrev={week.prev} onNext={week.next} onToday={week.today} />}
+      actions={
+        <WeekNavigator
+          start={week.start}
+          onPrev={week.prev}
+          onNext={week.next}
+          onToday={week.today}
+        />
+      }
     >
       <table className="w-full text-[13px]">
         <tbody>
@@ -196,7 +229,9 @@ function ApprovalsTab() {
                     <span>{m.name}</span>
                   </div>
                 </td>
-                <td className="data-cell num w-[90px] text-right">{formatDuration(sumSeconds(entries))}</td>
+                <td className="data-cell num w-[90px] text-right">
+                  {formatDuration(sumSeconds(entries))}
+                </td>
                 <td className="data-cell w-[120px]">
                   <StatusBadge
                     tone={
@@ -236,7 +271,8 @@ function ApprovalsTab() {
                     </div>
                   ) : status === "approved" ? (
                     <span className="text-[11px] text-muted-foreground">
-                      Locked{sheet?.reviewedAt ? ` · ${format(new Date(sheet.reviewedAt), "MMM d")}` : ""}
+                      Locked
+                      {sheet?.reviewedAt ? ` · ${format(new Date(sheet.reviewedAt), "MMM d")}` : ""}
                     </span>
                   ) : null}
                 </td>
@@ -253,7 +289,11 @@ function ApprovalsTab() {
           </DialogHeader>
           <div className="space-y-1.5">
             <Label className="text-xs">Reason shown to the member</Label>
-            <Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Missing Friday hours" />
+            <Input
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              placeholder="Missing Friday hours"
+            />
           </div>
           <DialogFooter>
             <Button variant="outline" size="sm" onClick={() => setReject(null)}>
@@ -394,10 +434,12 @@ function TimeOffTab() {
   );
 }
 
-
 function GuardedTeamPage() {
   return (
-    <RequirePermission capability="time.view_team" message="Team management is available to owners, admins and managers.">
+    <RequirePermission
+      capability="time.view_team"
+      message="Team management is available to owners, admins and managers."
+    >
       <TeamPage />
     </RequirePermission>
   );
