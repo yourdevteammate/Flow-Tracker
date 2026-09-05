@@ -229,6 +229,7 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
     memberships,
     activeMembership,
     workspaces,
+    organizationSettings,
     activeWorkspaceId,
     isLoading,
     error,
