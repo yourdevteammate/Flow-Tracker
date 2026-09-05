@@ -217,6 +217,7 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
       activeRole: activeMembership?.role ?? null,
       workspaces,
       activeWorkspace: workspaces.find((w) => w.id === activeWorkspaceId) ?? null,
+      organizationSettings,
       hasOrganization: memberships.length > 0,
       isLoading,
       error,
