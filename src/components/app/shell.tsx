@@ -252,7 +252,7 @@ function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => 
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[12px] font-medium">{me.name}</span>
                   <span className="block truncate text-[10px] text-muted-foreground">
-                    {identity.email || ROLE_LABEL[me.role]}
+                    {identity.email || (perms.role ? ROLE_LABEL[perms.role] : "")}
                   </span>
                 </span>
               ) : null}
