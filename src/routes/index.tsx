@@ -114,7 +114,9 @@ function LiveTimers() {
   const [stopTarget, setStopTarget] = useState<ID | null>(null);
   const [reason, setReason] = useState("");
 
-  const rows = db.members.map((m) => {
+  // Members and guests only ever see their own tracking activity.
+  const visible = perms.canSeeOthersTime ? db.members : db.members.filter((m) => m.id === me.id);
+  const rows = visible.map((m) => {
     const timer = db.activeTimers.find((t) => t.memberId === m.id);
     const todaySeconds = sumSeconds(db.timeEntries.filter((e) => e.memberId === m.id && e.date === today));
     const onLeave = db.timeOffRequests.some(
