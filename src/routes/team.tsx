@@ -134,24 +134,7 @@ function MembersTab() {
                     {m.status !== "active" ? <StatusBadge tone="neutral">{m.status}</StatusBadge> : null}
                   </div>
                 </td>
-                <td className="data-cell">
-                  {perms.canManageMembers ? (
-                    <Select value={m.role} onValueChange={(v) => saveMember({ ...m, role: v as Role }, m.id)}>
-                      <SelectTrigger className="h-6 w-[130px] text-[11px]">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {(Object.keys(ROLE_LABEL) as Role[]).map((r) => (
-                          <SelectItem key={r} value={r}>
-                            {ROLE_LABEL[r]}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  ) : (
-                    ROLE_LABEL[m.role]
-                  )}
-                </td>
+                <td className="data-cell">{LOCAL_ROLE_LABEL[m.role]}</td>
                 <td className="data-cell text-muted-foreground">{group?.name ?? "—"}</td>
                 <td className="data-cell num text-right">{m.weeklyCapacity}h</td>
                 <td className="data-cell num text-right">{formatDuration(u.tracked * 3600)}</td>
