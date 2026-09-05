@@ -231,7 +231,7 @@ function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => 
               </Button>
             </TooltipTrigger>
             <TooltipContent side="right">
-              Help — everything here runs on the seeded demo workspace.
+              Help — what you can see and do here follows your role in this organization.
             </TooltipContent>
           </Tooltip>
           <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={onToggle}>
