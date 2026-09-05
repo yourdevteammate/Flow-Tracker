@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { RequirePermission } from "@/components/app/permission";
 import { createFileRoute } from "@tanstack/react-router";
 import { addDays, format } from "date-fns";
 import { Check, Plus, X } from "lucide-react";
@@ -47,7 +48,7 @@ export const Route = createFileRoute("/team")({
       },
     ],
   }),
-  component: TeamPage,
+  component: GuardedTeamPage,
 });
 
 function TeamPage() {
@@ -533,5 +534,14 @@ function MemberDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v:
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+
+function GuardedTeamPage() {
+  return (
+    <RequirePermission capability="time.view_team" message="Team management is available to owners, admins and managers.">
+      <TeamPage />
+    </RequirePermission>
   );
 }

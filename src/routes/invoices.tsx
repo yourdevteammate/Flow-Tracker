@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { RequirePermission } from "@/components/app/permission";
 import { createFileRoute } from "@tanstack/react-router";
 import { addDays, format } from "date-fns";
 import { Copy, Plus, Trash2 } from "lucide-react";
@@ -54,7 +55,7 @@ export const Route = createFileRoute("/invoices")({
       },
     ],
   }),
-  component: InvoicesPage,
+  component: GuardedInvoicesPage,
 });
 
 const statusTone: Record<string, "neutral" | "primary" | "success" | "warning" | "danger"> = {
@@ -574,5 +575,14 @@ function Row({ label, value, strong }: { label: string; value: string; strong?: 
       <span className="text-muted-foreground">{label}</span>
       <span className={strong ? "num font-semibold" : "num"}>{value}</span>
     </div>
+  );
+}
+
+
+function GuardedInvoicesPage() {
+  return (
+    <RequirePermission capability="invoices.view">
+      <InvoicesPage />
+    </RequirePermission>
   );
 }

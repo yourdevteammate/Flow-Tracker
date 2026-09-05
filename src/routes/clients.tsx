@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { RequirePermission } from "@/components/app/permission";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Plus, Star } from "lucide-react";
 import { toast } from "sonner";
@@ -42,7 +43,7 @@ export const Route = createFileRoute("/clients")({
       },
     ],
   }),
-  component: ClientsPage,
+  component: GuardedClientsPage,
 });
 
 function ClientsPage() {
@@ -338,5 +339,14 @@ function Field({
       <Label className="text-xs">{label}</Label>
       <Input className="h-8" value={value} onChange={(e) => onChange(e.target.value)} />
     </div>
+  );
+}
+
+
+function GuardedClientsPage() {
+  return (
+    <RequirePermission capability="clients.manage">
+      <ClientsPage />
+    </RequirePermission>
   );
 }

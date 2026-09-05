@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { RequirePermission } from "@/components/app/permission";
 import { createFileRoute } from "@tanstack/react-router";
 import { addDays, format } from "date-fns";
 import { Plus, Trash2 } from "lucide-react";
@@ -41,7 +42,7 @@ export const Route = createFileRoute("/planner")({
       },
     ],
   }),
-  component: PlannerPage,
+  component: GuardedPlannerPage,
 });
 
 function PlannerPage() {
@@ -279,5 +280,14 @@ function AssignmentDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+
+function GuardedPlannerPage() {
+  return (
+    <RequirePermission capability="planner.view">
+      <PlannerPage />
+    </RequirePermission>
   );
 }

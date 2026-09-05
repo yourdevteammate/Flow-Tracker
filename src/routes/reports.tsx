@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { RequirePermission } from "@/components/app/permission";
 import { createFileRoute } from "@tanstack/react-router";
 import { endOfMonth, endOfWeek, format, startOfMonth, startOfWeek, subDays, subMonths, subWeeks } from "date-fns";
 import { Save, Trash2 } from "lucide-react";
@@ -30,7 +31,7 @@ export const Route = createFileRoute("/reports")({
       },
     ],
   }),
-  component: ReportsPage,
+  component: GuardedReportsPage,
 });
 
 const GROUPS = [
@@ -470,5 +471,14 @@ function ReportsPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+
+function GuardedReportsPage() {
+  return (
+    <RequirePermission capability="reports.view">
+      <ReportsPage />
+    </RequirePermission>
   );
 }

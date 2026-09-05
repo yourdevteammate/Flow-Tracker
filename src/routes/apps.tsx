@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { RequirePermission } from "@/components/app/permission";
 import { Blocks, Building2, CalendarRange, Clock, Receipt, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
@@ -22,7 +23,7 @@ export const Route = createFileRoute("/apps")({
       },
     ],
   }),
-  component: AppsPage,
+  component: GuardedAppsPage,
 });
 
 const APPS: { key: AppKey; name: string; description: string; icon: typeof Blocks }[] = [
@@ -75,5 +76,14 @@ function AppsPage() {
         </Panel>
       </div>
     </div>
+  );
+}
+
+
+function GuardedAppsPage() {
+  return (
+    <RequirePermission capability="apps.manage">
+      <AppsPage />
+    </RequirePermission>
   );
 }

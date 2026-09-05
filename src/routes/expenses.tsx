@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { RequirePermission } from "@/components/app/permission";
 import { createFileRoute } from "@tanstack/react-router";
 import { format } from "date-fns";
 import { Pencil, Plus, Trash2 } from "lucide-react";
@@ -44,7 +45,7 @@ export const Route = createFileRoute("/expenses")({
       },
     ],
   }),
-  component: ExpensesPage,
+  component: GuardedExpensesPage,
 });
 
 function ExpensesPage() {
@@ -363,5 +364,14 @@ function ExpenseDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+
+function GuardedExpensesPage() {
+  return (
+    <RequirePermission capability="expenses.view">
+      <ExpensesPage />
+    </RequirePermission>
   );
 }
