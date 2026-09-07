@@ -25,7 +25,8 @@ import {
   useWeek,
 } from "@/components/app/common";
 import { useTick, useWorkspace } from "@/components/app/workspace";
-import { TimeEntryDialog } from "@/components/app/time-entry-dialog";
+import { TimeEntryFormDialog } from "@/components/app/time-entry-form";
+import { useIdentity } from "@/components/app/workspace";
 import { createTimeOff, stopTimer } from "@/lib/data/actions";
 import {
   billableSeconds,
@@ -62,6 +63,7 @@ function HomePage() {
   const { db, me, perms } = useWorkspace();
   const week = useWeek();
   const [addTimeOpen, setAddTimeOpen] = useState(false);
+  const identity = useIdentity();
   const [timeDefaults, setTimeDefaults] = useState<{ date: string; memberId: ID } | null>(null);
 
   return (
@@ -98,10 +100,11 @@ function HomePage() {
         <ExpensesSection />
       </div>
 
-      <TimeEntryDialog
+      <TimeEntryFormDialog
         open={addTimeOpen}
         onOpenChange={setAddTimeOpen}
-        defaults={timeDefaults ?? undefined}
+        workspaceId={identity.workspaceId}
+        defaults={{ date: timeDefaults?.date }}
       />
     </div>
   );

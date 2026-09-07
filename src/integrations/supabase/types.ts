@@ -1932,6 +1932,21 @@ export type Database = {
         }
         Returns: Json
       }
+      create_time_entry: {
+        Args: {
+          p_billable?: boolean
+          p_description?: string
+          p_duration_seconds: number
+          p_ended_at?: string
+          p_entry_date: string
+          p_note?: string
+          p_project_id?: string
+          p_started_at?: string
+          p_task_id?: string
+          p_workspace_id: string
+        }
+        Returns: Json
+      }
       create_workspace_tag: {
         Args: { p_color?: string; p_name: string; p_workspace_id: string }
         Returns: Json
@@ -1946,6 +1961,8 @@ export type Database = {
         Returns: Json
       }
       delete_task_comment: { Args: { p_comment_id: string }; Returns: Json }
+      delete_time_entry: { Args: { p_entry_id: string }; Returns: Json }
+      discard_timer: { Args: { p_timer_id: string }; Returns: Json }
       get_invitation_preview: { Args: { p_token: string }; Returns: Json }
       move_task: {
         Args: { p_position?: number; p_section_id?: string; p_task_id: string }
@@ -2038,8 +2055,30 @@ export type Database = {
         }
         Returns: Json
       }
+      start_timer: {
+        Args: {
+          p_description?: string
+          p_project_id?: string
+          p_task_id?: string
+          p_workspace_id: string
+        }
+        Returns: Json
+      }
+      stop_timer: {
+        Args: { p_billable?: boolean; p_timer_id: string }
+        Returns: Json
+      }
       toggle_project_favorite: {
         Args: { p_favorite: boolean; p_project_id: string }
+        Returns: Json
+      }
+      update_active_timer: {
+        Args: {
+          p_description?: string
+          p_project_id?: string
+          p_task_id?: string
+          p_timer_id: string
+        }
         Returns: Json
       }
       update_member_details: {
@@ -2106,6 +2145,21 @@ export type Database = {
           p_icon?: string
           p_name?: string
           p_team_id: string
+        }
+        Returns: Json
+      }
+      update_time_entry: {
+        Args: {
+          p_billable?: boolean
+          p_description?: string
+          p_duration_seconds?: number
+          p_ended_at?: string
+          p_entry_date?: string
+          p_entry_id: string
+          p_note?: string
+          p_project_id?: string
+          p_started_at?: string
+          p_task_id?: string
         }
         Returns: Json
       }
