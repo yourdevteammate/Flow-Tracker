@@ -79,7 +79,7 @@ function ResetPasswordPage() {
       <AuthShell title="Password updated" subtitle="You can now continue into your workspace.">
         <div className="flex flex-col items-center gap-4 text-center">
           <CheckCircle2 className="h-8 w-8 text-success" />
-          <Button className="w-full" onClick={() => void navigate({ to: "/", replace: true })}>
+          <Button className="w-full" onClick={() => void navigate({ to: "/dashboard", replace: true })}>
             Continue
           </Button>
         </div>

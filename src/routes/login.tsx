@@ -55,7 +55,7 @@ function LoginPage() {
       void navigate({ to: "/invite/$token", params: { token: invite }, replace: true });
       return;
     }
-    void navigate({ to: "/", replace: true });
+    void navigate({ to: "/dashboard", replace: true });
   }
 
   return (

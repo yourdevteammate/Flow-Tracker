@@ -51,7 +51,7 @@ interface NavItem {
 }
 
 const NAV: { section: string; items: NavItem[] }[] = [
-  { section: "", items: [{ to: "/", label: "Home", icon: Home }] },
+  { section: "", items: [{ to: "/dashboard", label: "Home", icon: Home }] },
   {
     section: "Time",
     items: [
@@ -220,7 +220,7 @@ function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => 
                 </div>
               ) : null}
               {items.map((item) => {
-                const active = item.to === "/" ? pathname === "/" : pathname.startsWith(item.to);
+                const active = pathname === item.to || pathname.startsWith(`${item.to}/`);
                 const Icon = item.icon;
                 const link = (
                   <Link
