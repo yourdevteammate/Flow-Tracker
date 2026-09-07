@@ -380,6 +380,78 @@ export type Database = {
           },
         ]
       }
+      organization_invitation_teams: {
+        Row: {
+          created_at: string
+          id: string
+          invitation_id: string
+          team_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          invitation_id: string
+          team_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          invitation_id?: string
+          team_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organization_invitation_teams_invitation_id_fkey"
+            columns: ["invitation_id"]
+            isOneToOne: false
+            referencedRelation: "organization_invitations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "organization_invitation_teams_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      organization_invitation_workspaces: {
+        Row: {
+          created_at: string
+          id: string
+          invitation_id: string
+          workspace_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          invitation_id: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          invitation_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organization_invitation_workspaces_invitation_id_fkey"
+            columns: ["invitation_id"]
+            isOneToOne: false
+            referencedRelation: "organization_invitations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "organization_invitation_workspaces_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       organization_invitations: {
         Row: {
           accepted_at: string | null
@@ -389,6 +461,7 @@ export type Database = {
           expires_at: string | null
           id: string
           invited_by_membership_id: string | null
+          job_title: string | null
           organization_id: string
           role: Database["public"]["Enums"]["org_role"]
           status: Database["public"]["Enums"]["invitation_status"]
@@ -404,6 +477,7 @@ export type Database = {
           expires_at?: string | null
           id?: string
           invited_by_membership_id?: string | null
+          job_title?: string | null
           organization_id: string
           role?: Database["public"]["Enums"]["org_role"]
           status?: Database["public"]["Enums"]["invitation_status"]
@@ -419,6 +493,7 @@ export type Database = {
           expires_at?: string | null
           id?: string
           invited_by_membership_id?: string | null
+          job_title?: string | null
           organization_id?: string
           role?: Database["public"]["Enums"]["org_role"]
           status?: Database["public"]["Enums"]["invitation_status"]
@@ -662,6 +737,7 @@ export type Database = {
           avatar_url: string | null
           created_at: string
           display_name: string | null
+          email: string | null
           full_name: string
           id: string
           locale: string | null
@@ -672,6 +748,7 @@ export type Database = {
           avatar_url?: string | null
           created_at?: string
           display_name?: string | null
+          email?: string | null
           full_name?: string
           id: string
           locale?: string | null
@@ -682,6 +759,7 @@ export type Database = {
           avatar_url?: string | null
           created_at?: string
           display_name?: string | null
+          email?: string | null
           full_name?: string
           id?: string
           locale?: string | null
@@ -1565,6 +1643,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accept_organization_invitation: {
+        Args: { p_token: string }
+        Returns: Json
+      }
+      active_member_count: {
+        Args: { p_organization_id: string }
+        Returns: number
+      }
       change_organization_member_role: {
         Args: {
           membership_id: string
@@ -1579,6 +1665,50 @@ export type Database = {
           org_timezone?: string
           week_start?: number
           workspace_name?: string
+        }
+        Returns: Json
+      }
+      create_organization_invitation: {
+        Args: {
+          p_email: string
+          p_employment_type?: Database["public"]["Enums"]["employment_type"]
+          p_job_title?: string
+          p_organization_id: string
+          p_role: Database["public"]["Enums"]["org_role"]
+          p_team_ids?: string[]
+          p_workspace_ids?: string[]
+        }
+        Returns: Json
+      }
+      get_invitation_preview: { Args: { p_token: string }; Returns: Json }
+      resend_organization_invitation: {
+        Args: { p_invitation_id: string }
+        Returns: Json
+      }
+      revoke_organization_invitation: {
+        Args: { p_invitation_id: string }
+        Returns: Json
+      }
+      set_member_status: {
+        Args: {
+          p_membership_id: string
+          p_status: Database["public"]["Enums"]["membership_status"]
+        }
+        Returns: Json
+      }
+      set_member_teams: {
+        Args: { p_membership_id: string; p_team_ids: string[] }
+        Returns: Json
+      }
+      set_member_workspace_access: {
+        Args: { p_membership_id: string; p_workspace_ids: string[] }
+        Returns: Json
+      }
+      update_member_details: {
+        Args: {
+          p_employment_type?: Database["public"]["Enums"]["employment_type"]
+          p_job_title?: string
+          p_membership_id: string
         }
         Returns: Json
       }

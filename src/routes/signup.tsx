@@ -7,7 +7,16 @@ import { Label } from "@/components/ui/label";
 import { AuthError, AuthShell } from "@/components/auth/auth-shell";
 import { useAuth } from "@/lib/auth/auth-context";
 
+interface AuthSearch {
+  invite?: string;
+  email?: string;
+}
+
 export const Route = createFileRoute("/signup")({
+  validateSearch: (search: Record<string, unknown>): AuthSearch => ({
+    ...(typeof search["invite"] === "string" ? { invite: search["invite"] } : {}),
+    ...(typeof search["email"] === "string" ? { email: search["email"] } : {}),
+  }),
   head: () => ({
     meta: [
       { title: "Create your Chronoly account" },
@@ -22,8 +31,9 @@ export const Route = createFileRoute("/signup")({
 function SignupPage() {
   const { signUp } = useAuth();
   const navigate = useNavigate();
+  const { invite, email: invitedEmail } = Route.useSearch();
   const [fullName, setFullName] = useState("");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(invitedEmail ?? "");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -51,8 +61,13 @@ function SignupPage() {
       setSentTo(mail);
       return;
     }
+    if (invite) {
+      void navigate({ to: "/invite/$token", params: { token: invite }, replace: true });
+      return;
+    }
     void navigate({ to: "/onboarding", replace: true });
   }
+
 
   if (sentTo) {
     return (
@@ -74,11 +89,22 @@ function SignupPage() {
   return (
     <AuthShell
       title="Create your account"
-      subtitle="Start tracking time and managing your team's work."
+      subtitle={
+        invite
+          ? "Create your account to accept your invitation."
+          : "Start tracking time and managing your team's work."
+      }
       footer={
         <>
           Already have an account?{" "}
-          <Link to="/login" className="font-medium text-primary hover:underline">
+          <Link
+            to="/login"
+            search={{
+              ...(invite ? { invite } : {}),
+              ...(invitedEmail ? { email: invitedEmail } : {}),
+            }}
+            className="font-medium text-primary hover:underline"
+          >
             Sign in
           </Link>
         </>
@@ -96,7 +122,7 @@ function SignupPage() {
           <Label htmlFor="email" className="text-[12px]">
             Work email
           </Label>
-          <Input id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com" />
+          <Input id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com" readOnly={Boolean(invite && invitedEmail)} />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="password" className="text-[12px]">
