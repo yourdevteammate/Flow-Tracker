@@ -1947,6 +1947,17 @@ export type Database = {
         }
         Returns: Json
       }
+      create_workspace: {
+        Args: {
+          p_currency?: string
+          p_description?: string
+          p_name: string
+          p_organization_id: string
+          p_timezone?: string
+          p_week_start?: number
+        }
+        Returns: Json
+      }
       create_workspace_tag: {
         Args: { p_color?: string; p_name: string; p_workspace_id: string }
         Returns: Json
