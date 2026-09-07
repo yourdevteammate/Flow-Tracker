@@ -26,7 +26,8 @@ export interface MemberFilters {
   role?: OrganizationRole | "all";
   employmentType?: EmploymentType | "all";
   status?: MembershipStatus | "all";
-  teamId?: string | "all";
+  /** A team id, "all", or "unassigned" for members not in any team. */
+  teamId?: string | "all" | "unassigned";
   workspaceId?: string | "all";
   page?: number;
   pageSize?: number;
@@ -46,7 +47,16 @@ export async function fetchMembers(filters: MemberFilters): Promise<MemberPage> 
   // query stays a single indexed read.
   let restrictTo: string[] | null = null;
 
-  if (filters.teamId && filters.teamId !== "all") {
+  let excludeIds: string[] = [];
+
+  if (filters.teamId === "unassigned") {
+    // Members with no team link at all inside this organization.
+    const { data } = await supabase
+      .from("team_members")
+      .select("organization_membership_id, teams!inner(organization_id)")
+      .eq("teams.organization_id", filters.organizationId);
+    excludeIds = [...new Set((data ?? []).map((r) => r.organization_membership_id))];
+  } else if (filters.teamId && filters.teamId !== "all") {
     const { data } = await supabase
       .from("team_members")
       .select("organization_membership_id")
@@ -75,6 +85,7 @@ export async function fetchMembers(filters: MemberFilters): Promise<MemberPage> 
     .eq("organization_id", filters.organizationId);
 
   if (restrictTo) query = query.in("id", restrictTo);
+  if (excludeIds.length) query = query.not("id", "in", `(${excludeIds.join(",")})`);
   if (filters.role && filters.role !== "all") query = query.eq("role", filters.role);
   if (filters.employmentType && filters.employmentType !== "all")
     query = query.eq("employment_type", filters.employmentType);
