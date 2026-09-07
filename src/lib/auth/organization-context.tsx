@@ -61,6 +61,13 @@ interface OrganizationContextValue {
   isLoading: boolean;
   error: string | null;
   refresh: () => Promise<void>;
+  createWorkspace: (input: {
+    name: string;
+    description?: string;
+    timezone?: string;
+    currency?: string;
+    weekStart?: number;
+  }) => Promise<Workspace>;
   switchOrganization: (organizationId: string) => void;
   switchWorkspace: (workspaceId: string) => void;
 }
@@ -204,6 +211,43 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
     [workspaces],
   );
 
+  const createWorkspace = useCallback(
+    async (input: {
+      name: string;
+      description?: string;
+      timezone?: string;
+      currency?: string;
+      weekStart?: number;
+    }) => {
+      if (!activeOrgId) throw new Error("Select an organization first.");
+
+      const { data, error: rpcError } = await supabase.rpc("create_workspace", {
+        p_organization_id: activeOrgId,
+        p_name: input.name.trim(),
+        p_description: input.description?.trim() || undefined,
+        p_timezone: input.timezone,
+        p_currency: input.currency,
+        p_week_start: input.weekStart,
+      });
+      if (rpcError) throw new Error(rpcError.message);
+
+      const workspaceId =
+        data && typeof data === "object" && !Array.isArray(data) && "workspace_id" in data
+          ? String(data.workspace_id)
+          : null;
+      if (!workspaceId) throw new Error("The workspace was created, but could not be selected.");
+
+      const rows = await loadWorkspaces(activeOrgId);
+      const created = rows.find((workspace) => workspace.id === workspaceId);
+      if (!created) throw new Error("The workspace was created, but could not be loaded.");
+
+      setActiveWorkspaceId(workspaceId);
+      writePref(WS_KEY, workspaceId);
+      return created;
+    },
+    [activeOrgId, loadWorkspaces],
+  );
+
   const activeMembership = memberships.find((m) => m.organization_id === activeOrgId) ?? null;
 
   const value = useMemo<OrganizationContextValue>(() => {
@@ -223,6 +267,7 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
       isLoading,
       error,
       refresh: resolve,
+      createWorkspace,
       switchOrganization,
       switchWorkspace,
     };
@@ -235,6 +280,7 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
     isLoading,
     error,
     resolve,
+    createWorkspace,
     switchOrganization,
     switchWorkspace,
   ]);
