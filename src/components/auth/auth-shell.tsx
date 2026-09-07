@@ -3,13 +3,11 @@ import { AlertCircle, ArrowLeft, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 function HistoryNav() {
-  const [canGoBack, setCanGoBack] = useState(false);
   const [canGoForward, setCanGoForward] = useState(false);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     const update = () => {
-      setCanGoBack(window.history.length > 1);
       // The browser never exposes forward availability; enable it once the
       // person has gone back at least once in this session.
       setCanGoForward(window.history.state?.["chronolyWentBack"] === true);
@@ -19,33 +17,30 @@ function HistoryNav() {
     return () => window.removeEventListener("popstate", update);
   }, []);
 
-  if (!canGoBack && !canGoForward) return null;
-
   return (
     <div className="mb-3 flex items-center gap-1">
-      {canGoBack ? (
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          aria-label="Go back"
-          className="h-7 gap-1 px-2 text-[12px] text-muted-foreground"
-          onClick={() => {
-            try {
-              window.history.replaceState(
-                { ...(window.history.state ?? {}), chronolyWentBack: true },
-                "",
-              );
-            } catch {
-              /* ignore */
-            }
-            window.history.back();
-          }}
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          Back
-        </Button>
-      ) : null}
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        aria-label="Go back"
+        className="h-7 gap-1 px-2 text-[12px] text-muted-foreground"
+        onClick={() => {
+          try {
+            window.history.replaceState(
+              { ...(window.history.state ?? {}), chronolyWentBack: true },
+              "",
+            );
+          } catch {
+            /* ignore */
+          }
+          window.history.back();
+        }}
+      >
+        <ArrowLeft className="h-3.5 w-3.5" />
+        Back
+      </Button>
+
       <Button
         type="button"
         variant="ghost"
