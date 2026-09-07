@@ -85,11 +85,26 @@ export function RouteGate({ children }: { children: ReactNode }) {
     navigate,
   ]);
 
-  if (isRecoveryRoute) return <>{children}</>;
+  const progress = <NavigationProgress active={isNavigating} />;
+
+  if (isRecoveryRoute)
+    return (
+      <>
+        {progress}
+        {children}
+      </>
+    );
   if (!ready) return <FullScreenLoader label={auth.isLoading ? "Signing you in…" : "Loading your workspace…"} />;
 
   if (!auth.isAuthenticated) {
-    return isPublic ? <>{children}</> : <FullScreenLoader label="Redirecting to sign in…" />;
+    return isPublic ? (
+      <>
+        {progress}
+        {children}
+      </>
+    ) : (
+      <FullScreenLoader label="Redirecting to sign in…" />
+    );
   }
 
   if (org.error) {
@@ -97,14 +112,33 @@ export function RouteGate({ children }: { children: ReactNode }) {
   }
 
   if (!org.hasOrganization) {
-    return isOnboarding ? <>{children}</> : <FullScreenLoader label="Setting things up…" />;
+    return isOnboarding ? (
+      <>
+        {progress}
+        {children}
+      </>
+    ) : (
+      <FullScreenLoader label="Setting things up…" />
+    );
   }
 
   if ((isPublic && pathname !== "/") || isOnboarding) {
     return <FullScreenLoader label="Opening your workspace…" />;
   }
 
-  if (pathname === "/") return <>{children}</>;
+  if (pathname === "/")
+    return (
+      <>
+        {progress}
+        {children}
+      </>
+    );
 
-  return <AppShell>{children}</AppShell>;
+  return (
+    <>
+      {progress}
+      <AppShell>{children}</AppShell>
+    </>
+  );
 }
+
