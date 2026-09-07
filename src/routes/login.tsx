@@ -7,7 +7,16 @@ import { Label } from "@/components/ui/label";
 import { AuthError, AuthShell } from "@/components/auth/auth-shell";
 import { useAuth } from "@/lib/auth/auth-context";
 
+interface AuthSearch {
+  invite?: string;
+  email?: string;
+}
+
 export const Route = createFileRoute("/login")({
+  validateSearch: (search: Record<string, unknown>): AuthSearch => ({
+    ...(typeof search["invite"] === "string" ? { invite: search["invite"] } : {}),
+    ...(typeof search["email"] === "string" ? { email: search["email"] } : {}),
+  }),
   head: () => ({
     meta: [
       { title: "Sign in — Chronoly time tracking" },
@@ -22,7 +31,8 @@ export const Route = createFileRoute("/login")({
 function LoginPage() {
   const { signIn } = useAuth();
   const navigate = useNavigate();
-  const [email, setEmail] = useState("");
+  const { invite, email: invitedEmail } = Route.useSearch();
+  const [email, setEmail] = useState(invitedEmail ?? "");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -39,6 +49,10 @@ function LoginPage() {
     setBusy(false);
     if (!result.ok) {
       setError(result.error ?? "Unable to sign in. Try again.");
+      return;
+    }
+    if (invite) {
+      void navigate({ to: "/invite/$token", params: { token: invite }, replace: true });
       return;
     }
     void navigate({ to: "/", replace: true });
