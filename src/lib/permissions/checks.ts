@@ -96,8 +96,19 @@ export function canManageProject(ctx: ProjectAccessContext): boolean {
   return ctx.projectRole === "owner" || ctx.projectRole === "manager";
 }
 
+/** Owner-level project control: org owner/admin/manager, or the project owner. */
+export function canAdministerProject(ctx: ProjectAccessContext): boolean {
+  if (hasCapability(ctx.role, "projects.manage")) return true;
+  return ctx.projectRole === "owner";
+}
+
 export const canManageProjectMembers = (ctx: ProjectAccessContext) => canManageProject(ctx);
 export const canManageProjectSections = (ctx: ProjectAccessContext) => canManageProject(ctx);
+export const canArchiveProject = (ctx: ProjectAccessContext) => canAdministerProject(ctx);
+export const canChangeProjectOwner = (ctx: ProjectAccessContext) => canAdministerProject(ctx);
+export const canChangeProjectVisibility = (ctx: ProjectAccessContext) => canAdministerProject(ctx);
+export const canViewProjectActivity = (ctx: ProjectAccessContext) => canManageProject(ctx);
+
 
 export function canCollaborateOnProject(ctx: ProjectAccessContext): boolean {
   if (!canViewProject(ctx)) return false;

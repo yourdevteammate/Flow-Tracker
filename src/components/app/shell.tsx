@@ -57,7 +57,7 @@ const NAV: { section: string; items: NavItem[] }[] = [
   {
     section: "Work",
     items: [
-      { to: "/projects", label: "Projects", icon: FolderKanban },
+      { to: "/projects", label: "Projects", icon: FolderKanban, capability: "projects.view" },
       {
         to: "/clients",
         label: "Clients",
