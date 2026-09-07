@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Loader2, Plus, Star, Trash2 } from "lucide-react";
@@ -65,7 +65,6 @@ import {
   type TaskRow,
   type TaskStatus,
 } from "@/lib/projects/api";
-import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/projects/$id")({
   head: () => ({
@@ -1217,5 +1216,3 @@ function SettingsTab({
     </div>
   );
 }
-
-export const _unused = { useMemo, cn };
