@@ -79,7 +79,7 @@ const longDayLabel = (iso: string) =>
   });
 
 const approvalTone = (s: TimeEntryRow["approvalStatus"]) =>
-  s === "approved" ? "success" : s === "submitted" ? "info" : s === "rejected" ? "danger" : "neutral";
+  s === "approved" ? "success" : s === "submitted" ? "warning" : s === "rejected" ? "danger" : "neutral";
 
 function MyTimePage() {
   const { membershipId, workspaceId } = useIdentity();
