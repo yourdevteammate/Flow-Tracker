@@ -46,9 +46,12 @@ function ErrorScreen({ message, onRetry }: { message: string; onRetry: () => voi
  */
 export function RouteGate({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const isNavigating = useRouterState({ select: (s) => s.status === "pending" || s.isLoading });
   const navigate = useNavigate();
   const auth = useAuth();
   const org = useOrganization();
+
+
 
   const isPublic = PUBLIC_ROUTES.includes(pathname);
   const isOnboarding = pathname === "/onboarding";
