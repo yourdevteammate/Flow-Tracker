@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppsRouteImport } from './routes/apps'
 import { Route as ClientsRouteImport } from './routes/clients'
 import { Route as DashboardRouteImport } from './routes/dashboard'
@@ -31,6 +32,11 @@ import { Route as ProjectsIdRouteImport } from './routes/projects.$id'
 import { Route as TeamsIndexRouteImport } from './routes/teams.index'
 import { Route as TeamsIdRouteImport } from './routes/teams.$id'
 
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppsRoute = AppsRouteImport.update({
   id: '/apps',
   path: '/apps',
@@ -138,6 +144,7 @@ const TeamsIdRoute = TeamsIdRouteImport.update({
 } as any)
 
 export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
   '/apps': typeof AppsRoute
   '/clients': typeof ClientsRoute
   '/dashboard': typeof DashboardRoute
@@ -161,6 +168,7 @@ export interface FileRoutesByFullPath {
   '/teams/': typeof TeamsIndexRoute
 }
 export interface FileRoutesByTo {
+  '/': typeof IndexRoute
   '/apps': typeof AppsRoute
   '/clients': typeof ClientsRoute
   '/dashboard': typeof DashboardRoute
@@ -185,6 +193,7 @@ export interface FileRoutesByTo {
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
   '/apps': typeof AppsRoute
   '/clients': typeof ClientsRoute
   '/dashboard': typeof DashboardRoute
@@ -210,6 +219,7 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
+    | '/'
     | '/apps'
     | '/clients'
     | '/dashboard'
@@ -233,6 +243,7 @@ export interface FileRouteTypes {
     | '/teams/'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/'
     | '/apps'
     | '/clients'
     | '/dashboard'
@@ -256,6 +267,7 @@ export interface FileRouteTypes {
     | '/teams'
   id:
     | '__root__'
+    | '/'
     | '/apps'
     | '/clients'
     | '/dashboard'
@@ -280,6 +292,7 @@ export interface FileRouteTypes {
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
   AppsRoute: typeof AppsRoute
   ClientsRoute: typeof ClientsRoute
   DashboardRoute: typeof DashboardRoute
@@ -305,6 +318,13 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/apps': {
       id: '/apps'
       path: '/apps'
@@ -456,6 +476,7 @@ declare module '@tanstack/react-router' {
 }
 
 const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
   AppsRoute: AppsRoute,
   ClientsRoute: ClientsRoute,
   DashboardRoute: DashboardRoute,
