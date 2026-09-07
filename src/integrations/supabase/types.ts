@@ -1136,6 +1136,77 @@ export type Database = {
           },
         ]
       }
+      task_attachments: {
+        Row: {
+          created_at: string
+          deleted_at: string | null
+          file_name: string
+          file_size: number | null
+          id: string
+          mime_type: string | null
+          organization_id: string
+          storage_path: string
+          task_id: string
+          uploaded_by_membership_id: string | null
+          workspace_id: string
+        }
+        Insert: {
+          created_at?: string
+          deleted_at?: string | null
+          file_name: string
+          file_size?: number | null
+          id?: string
+          mime_type?: string | null
+          organization_id: string
+          storage_path: string
+          task_id: string
+          uploaded_by_membership_id?: string | null
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          deleted_at?: string | null
+          file_name?: string
+          file_size?: number | null
+          id?: string
+          mime_type?: string | null
+          organization_id?: string
+          storage_path?: string
+          task_id?: string
+          uploaded_by_membership_id?: string | null
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_attachments_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_attachments_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_attachments_uploaded_by_membership_id_fkey"
+            columns: ["uploaded_by_membership_id"]
+            isOneToOne: false
+            referencedRelation: "organization_memberships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_attachments_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       task_comments: {
         Row: {
           author_membership_id: string | null
@@ -1740,6 +1811,18 @@ export type Database = {
         }
         Returns: Json
       }
+      add_task_comment: {
+        Args: { p_content: string; p_task_id: string }
+        Returns: Json
+      }
+      add_task_dependency: {
+        Args: { p_depends_on_task_id: string; p_task_id: string }
+        Returns: Json
+      }
+      add_task_tag: {
+        Args: { p_tag_id: string; p_task_id: string }
+        Returns: Json
+      }
       add_team_members: {
         Args: {
           p_membership_ids: string[]
@@ -1820,6 +1903,23 @@ export type Database = {
         Args: { p_name: string; p_project_id: string }
         Returns: Json
       }
+      create_task: {
+        Args: {
+          p_assignee_ids?: string[]
+          p_description?: string
+          p_due_date?: string
+          p_estimated_minutes?: number
+          p_parent_task_id?: string
+          p_priority?: Database["public"]["Enums"]["task_priority"]
+          p_project_id: string
+          p_section_id?: string
+          p_start_date?: string
+          p_status?: Database["public"]["Enums"]["task_status"]
+          p_tag_ids?: string[]
+          p_title: string
+        }
+        Returns: Json
+      }
       create_team: {
         Args: {
           p_color?: string
@@ -1832,9 +1932,45 @@ export type Database = {
         }
         Returns: Json
       }
+      create_workspace_tag: {
+        Args: { p_color?: string; p_name: string; p_workspace_id: string }
+        Returns: Json
+      }
+      delete_project_section: {
+        Args: { p_move_to_section_id?: string; p_section_id: string }
+        Returns: Json
+      }
+      delete_task: { Args: { p_task_id: string }; Returns: Json }
+      delete_task_attachment: {
+        Args: { p_attachment_id: string }
+        Returns: Json
+      }
+      delete_task_comment: { Args: { p_comment_id: string }; Returns: Json }
       get_invitation_preview: { Args: { p_token: string }; Returns: Json }
+      move_task: {
+        Args: { p_position?: number; p_section_id?: string; p_task_id: string }
+        Returns: Json
+      }
+      register_task_attachment: {
+        Args: {
+          p_file_name: string
+          p_file_size?: number
+          p_mime_type?: string
+          p_storage_path: string
+          p_task_id: string
+        }
+        Returns: Json
+      }
       remove_project_member: {
         Args: { p_membership_id: string; p_project_id: string }
+        Returns: Json
+      }
+      remove_task_dependency: {
+        Args: { p_depends_on_task_id: string; p_task_id: string }
+        Returns: Json
+      }
+      remove_task_tag: {
+        Args: { p_tag_id: string; p_task_id: string }
         Returns: Json
       }
       remove_team_member: {
@@ -1843,6 +1979,14 @@ export type Database = {
       }
       reorder_project_sections: {
         Args: { p_project_id: string; p_section_ids: string[] }
+        Returns: Json
+      }
+      reorder_tasks: {
+        Args: {
+          p_project_id: string
+          p_section_id: string
+          p_task_ids: string[]
+        }
         Returns: Json
       }
       resend_organization_invitation: {
@@ -1874,6 +2018,17 @@ export type Database = {
       }
       set_project_team: {
         Args: { p_project_id: string; p_team_id?: string }
+        Returns: Json
+      }
+      set_task_assignees: {
+        Args: { p_membership_ids: string[]; p_task_id: string }
+        Returns: Json
+      }
+      set_task_status: {
+        Args: {
+          p_status: Database["public"]["Enums"]["task_status"]
+          p_task_id: string
+        }
         Returns: Json
       }
       set_team_status: {
@@ -1924,6 +2079,24 @@ export type Database = {
       }
       update_project_section: {
         Args: { p_name: string; p_section_id: string }
+        Returns: Json
+      }
+      update_task: {
+        Args: {
+          p_description?: string
+          p_due_date?: string
+          p_estimated_minutes?: number
+          p_priority?: Database["public"]["Enums"]["task_priority"]
+          p_section_id?: string
+          p_start_date?: string
+          p_status?: Database["public"]["Enums"]["task_status"]
+          p_task_id: string
+          p_title: string
+        }
+        Returns: Json
+      }
+      update_task_comment: {
+        Args: { p_comment_id: string; p_content: string }
         Returns: Json
       }
       update_team: {
