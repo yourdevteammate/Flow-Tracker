@@ -66,6 +66,13 @@ export interface PermissionsValue {
   canManageProject: (ctx: Omit<ProjectAccessContext, "role">) => boolean;
   canCollaborateOnProject: (ctx: Omit<ProjectAccessContext, "role">) => boolean;
   canManageProjectMembers: (ctx: Omit<ProjectAccessContext, "role">) => boolean;
+  canAdministerProject: (ctx: Omit<ProjectAccessContext, "role">) => boolean;
+  canArchiveProject: (ctx: Omit<ProjectAccessContext, "role">) => boolean;
+  canChangeProjectOwner: (ctx: Omit<ProjectAccessContext, "role">) => boolean;
+  canChangeProjectVisibility: (ctx: Omit<ProjectAccessContext, "role">) => boolean;
+  canManageProjectSections: (ctx: Omit<ProjectAccessContext, "role">) => boolean;
+  canViewProjectActivity: (ctx: Omit<ProjectAccessContext, "role">) => boolean;
+
   assignableRoles: (target: {
     targetRole: OrganizationRole;
     isSelf: boolean;
@@ -185,6 +192,12 @@ export function usePermissions(): PermissionsValue {
       canManageProject: (c) => checks.canManageProject(withRole(c)),
       canCollaborateOnProject: (c) => checks.canCollaborateOnProject(withRole(c)),
       canManageProjectMembers: (c) => checks.canManageProjectMembers(withRole(c)),
+      canAdministerProject: (c) => checks.canAdministerProject(withRole(c)),
+      canArchiveProject: (c) => checks.canArchiveProject(withRole(c)),
+      canChangeProjectOwner: (c) => checks.canChangeProjectOwner(withRole(c)),
+      canChangeProjectVisibility: (c) => checks.canChangeProjectVisibility(withRole(c)),
+      canManageProjectSections: (c) => checks.canManageProjectSections(withRole(c)),
+      canViewProjectActivity: (c) => checks.canViewProjectActivity(withRole(c)),
       assignableRoles: (target) => checks.assignableRoles({ actorRole: role, ...target }),
 
       isAdmin,

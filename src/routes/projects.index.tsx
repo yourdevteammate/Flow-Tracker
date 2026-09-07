@@ -1,10 +1,12 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Plus, Search, Star } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Columns3, LayoutList, Loader2, Plus, Search, Star } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
   DialogContent,
@@ -12,248 +14,689 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
-  BudgetProgress,
-  EmptyState,
-  PageHeader,
-  Panel,
-  StatusBadge,
-  UserAvatar,
-} from "@/components/app/common";
-import { useWorkspace } from "@/components/app/workspace";
-import { createProject } from "@/lib/data/actions";
-import { projectStats } from "@/lib/calc";
-import { formatDuration, formatMoney } from "@/lib/format";
-import type { BillingMethod } from "@/lib/data/types";
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { EmptyState, PageHeader, Panel, StatusBadge } from "@/components/app/common";
+import { RequirePermission } from "@/components/app/permission";
+import { useOrganization } from "@/lib/auth/organization-context";
+import { useIdentity } from "@/components/app/workspace";
+import { usePermissions } from "@/lib/permissions";
+import { fetchClients } from "@/lib/clients/api";
+import { fetchTeams } from "@/lib/teams/api";
+import {
+  createProject,
+  fetchEligibleProjectMembers,
+  fetchProjects,
+  toggleProjectFavorite,
+  PROJECT_STATUS_LABEL,
+  type ProjectRow,
+  type ProjectSort,
+  type ProjectStatus,
+  type ProjectVisibility,
+} from "@/lib/projects/api";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/projects/")({
   head: () => ({
     meta: [
-      { title: "Projects — budgets, billing and progress" },
+      { title: "Projects — plan, staff and track every project" },
       {
         name: "description",
         content:
-          "Track every project's hours, billable amount, budget usage and profitability in one dense list.",
+          "Every project in your organization with status, team, client, owner, members, dates and progress — in a list or on a board.",
       },
-      { property: "og:title", content: "Projects — budgets, billing and progress" },
+      { property: "og:title", content: "Projects — plan, staff and track every project" },
       {
         property: "og:description",
-        content: "Hours, billable amount, budget usage and profitability for every project.",
+        content: "Project list and board with status, owner, team, client and progress.",
       },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
-  component: ProjectsPage,
+  component: GuardedProjectsPage,
 });
 
-function ProjectsPage() {
-  const { db, currency, perms } = useWorkspace();
-  const [query, setQuery] = useState("");
-  const [clientFilter, setClientFilter] = useState("all");
-  const [showArchived, setShowArchived] = useState(false);
-  const [open, setOpen] = useState(false);
+function GuardedProjectsPage() {
+  return (
+    <RequirePermission
+      capability="projects.view"
+      message="Projects are available to organization members."
+    >
+      <ProjectsPage />
+    </RequirePermission>
+  );
+}
 
-  const rows = useMemo(() => {
-    return db.projects
-      .filter((p) => (showArchived ? true : !p.archived))
-      .filter((p) => (clientFilter === "all" ? true : (p.clientId ?? "internal") === clientFilter))
-      .filter((p) => p.name.toLowerCase().includes(query.toLowerCase()))
-      .map((p) => ({ project: p, stats: projectStats(db, p) }))
-      .sort((a, b) => Number(b.project.favorite) - Number(a.project.favorite) || b.stats.seconds - a.stats.seconds);
-  }, [db, query, clientFilter, showArchived]);
+const BOARD_COLUMNS: ProjectStatus[] = ["planned", "active", "on_hold", "completed"];
+
+const statusTone = (s: ProjectStatus) =>
+  s === "active"
+    ? "success"
+    : s === "on_hold"
+      ? "warning"
+      : s === "completed"
+        ? "primary"
+        : "neutral";
+
+function ProjectsPage() {
+  const perms = usePermissions();
+  const identity = useIdentity();
+  const queryClient = useQueryClient();
+  const { activeOrganization, activeWorkspace, workspaces } = useOrganization();
+  const orgId = activeOrganization?.id ?? null;
+  const membershipId = identity.membershipId;
+
+  const [view, setView] = useState<"list" | "board">("list");
+  const [search, setSearch] = useState("");
+  const [workspaceId, setWorkspaceId] = useState<string>("all");
+  const [status, setStatus] = useState<ProjectStatus | "all" | "open">("open");
+  const [teamId, setTeamId] = useState<string>("all");
+  const [clientId, setClientId] = useState<string>("all");
+  const [visibility, setVisibility] = useState<ProjectVisibility | "all">("all");
+  const [source, setSource] = useState<"all" | "internal" | "integration">("all");
+  const [groupBy, setGroupBy] = useState<"none" | "status" | "team" | "client" | "owner">("none");
+  const [sort, setSort] = useState<ProjectSort>("name");
+  const [onlyFavorites, setOnlyFavorites] = useState(false);
+  const [onlyMine, setOnlyMine] = useState(false);
+  const [creating, setCreating] = useState(false);
+
+  const query = useQuery({
+    // Tenant-scoped key: switching organization never shows the previous one's projects.
+    queryKey: [
+      "projects",
+      orgId,
+      membershipId,
+      workspaceId,
+      status,
+      teamId,
+      clientId,
+      visibility,
+      source,
+      search,
+      sort,
+      onlyFavorites,
+      onlyMine,
+    ],
+    queryFn: () =>
+      fetchProjects({
+        organizationId: orgId!,
+        membershipId,
+        workspaceId,
+        status,
+        teamId,
+        clientId,
+        visibility,
+        source,
+        search,
+        sort,
+        onlyFavorites,
+        onlyMine,
+      }),
+    enabled: Boolean(orgId),
+  });
+
+  const teamsQuery = useQuery({
+    queryKey: ["teams-lite", orgId],
+    queryFn: () => fetchTeams({ organizationId: orgId!, status: "active" }),
+    enabled: Boolean(orgId),
+  });
+  const clientsQuery = useQuery({
+    queryKey: ["clients-lite", orgId],
+    queryFn: () => fetchClients({ organizationId: orgId!, status: "active" }),
+    enabled: Boolean(orgId),
+  });
+
+  const favorite = useMutation({
+    mutationFn: ({ id, next }: { id: string; next: boolean }) => toggleProjectFavorite(id, next),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["projects", orgId] }),
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const rows = query.data ?? [];
+
+  const groups = useMemo(() => {
+    if (groupBy === "none") return [{ key: "all", label: "", rows }];
+    const map = new Map<string, { label: string; rows: ProjectRow[] }>();
+    for (const p of rows) {
+      const key =
+        groupBy === "status"
+          ? PROJECT_STATUS_LABEL[p.status]
+          : groupBy === "team"
+            ? (p.teamName ?? "No team")
+            : groupBy === "client"
+              ? (p.clientName ?? "No client")
+              : (p.ownerName ?? "No owner");
+      const entry = map.get(key) ?? { label: key, rows: [] };
+      entry.rows.push(p);
+      map.set(key, entry);
+    }
+    return [...map.entries()].map(([key, v]) => ({ key, label: v.label, rows: v.rows }));
+  }, [rows, groupBy]);
 
   return (
     <div>
       <PageHeader
         title="Projects"
-        subtitle={`${rows.length} project${rows.length === 1 ? "" : "s"} · click any row for tasks, time and budget`}
+        subtitle="Plan work, staff it and follow progress across every client and team."
         actions={
-          perms.canManageProjects ? (
-            <Button size="sm" className="h-7 gap-1 text-xs" onClick={() => setOpen(true)}>
-              <Plus className="h-3.5 w-3.5" /> New project
-            </Button>
-          ) : null
+          <div className="flex items-center gap-1.5">
+            <div className="flex overflow-hidden rounded border border-border">
+              <button
+                type="button"
+                onClick={() => setView("list")}
+                className={cn("px-2 py-1", view === "list" && "bg-muted")}
+                aria-label="List view"
+              >
+                <LayoutList className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setView("board")}
+                className={cn("px-2 py-1", view === "board" && "bg-muted")}
+                aria-label="Board view"
+              >
+                <Columns3 className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            {perms.canCreateProject ? (
+              <Button size="sm" className="h-7" onClick={() => setCreating(true)}>
+                <Plus className="mr-1 h-3.5 w-3.5" /> New project
+              </Button>
+            ) : null}
+          </div>
         }
       />
 
       <div className="p-4">
-        <Panel
-          bodyClassName="p-0"
-          title="All projects"
-          actions={
-            <div className="flex items-center gap-1.5">
-              <div className="relative">
-                <Search className="absolute top-1.5 left-2 h-3.5 w-3.5 text-muted-foreground" />
-                <Input
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search projects"
-                  className="h-6 w-[160px] pl-7 text-[11px]"
-                />
-              </div>
-              <Select value={clientFilter} onValueChange={setClientFilter}>
-                <SelectTrigger className="h-6 w-[140px] text-[11px]">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All clients</SelectItem>
-                  <SelectItem value="internal">Internal</SelectItem>
-                  {db.clients.map((c) => (
-                    <SelectItem key={c.id} value={c.id}>
-                      {c.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Button
-                size="sm"
-                variant={showArchived ? "secondary" : "ghost"}
-                className="h-6 px-2 text-[11px]"
-                onClick={() => setShowArchived((v) => !v)}
-              >
-                Archived
-              </Button>
+        <Panel bodyClassName="p-0">
+          <div className="flex flex-wrap items-center gap-2 border-b border-border p-2">
+            <div className="relative min-w-[180px] flex-1">
+              <Search className="absolute top-2 left-2 h-3.5 w-3.5 text-muted-foreground" />
+              <Input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search projects"
+                className="h-8 pl-7 text-[13px]"
+              />
             </div>
-          }
-        >
-          {rows.length === 0 ? (
-            <EmptyState title="No projects found" description="Adjust filters or create a new project." />
+            <Select value={workspaceId} onValueChange={setWorkspaceId}>
+              <SelectTrigger className="h-8 w-[150px] text-[12px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All workspaces</SelectItem>
+                {workspaces.map((w) => (
+                  <SelectItem key={w.id} value={w.id}>
+                    {w.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select value={status} onValueChange={(v) => setStatus(v as typeof status)}>
+              <SelectTrigger className="h-8 w-[140px] text-[12px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="open">Open</SelectItem>
+                <SelectItem value="planned">Planned</SelectItem>
+                <SelectItem value="active">Active</SelectItem>
+                <SelectItem value="on_hold">On hold</SelectItem>
+                <SelectItem value="completed">Completed</SelectItem>
+                <SelectItem value="archived">Archived</SelectItem>
+                <SelectItem value="all">All statuses</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select value={teamId} onValueChange={setTeamId}>
+              <SelectTrigger className="h-8 w-[140px] text-[12px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All teams</SelectItem>
+                <SelectItem value="none">No team</SelectItem>
+                {(teamsQuery.data ?? []).map((t) => (
+                  <SelectItem key={t.id} value={t.id}>
+                    {t.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select value={clientId} onValueChange={setClientId}>
+              <SelectTrigger className="h-8 w-[150px] text-[12px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All clients</SelectItem>
+                <SelectItem value="none">No client</SelectItem>
+                {(clientsQuery.data ?? []).map((c) => (
+                  <SelectItem key={c.id} value={c.id}>
+                    {c.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select value={visibility} onValueChange={(v) => setVisibility(v as typeof visibility)}>
+              <SelectTrigger className="h-8 w-[140px] text-[12px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Any visibility</SelectItem>
+                <SelectItem value="workspace">Workspace</SelectItem>
+                <SelectItem value="private">Private</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select value={source} onValueChange={(v) => setSource(v as typeof source)}>
+              <SelectTrigger className="h-8 w-[130px] text-[12px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Any source</SelectItem>
+                <SelectItem value="internal">Internal</SelectItem>
+                <SelectItem value="integration">Integration</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select value={groupBy} onValueChange={(v) => setGroupBy(v as typeof groupBy)}>
+              <SelectTrigger className="h-8 w-[150px] text-[12px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">No grouping</SelectItem>
+                <SelectItem value="status">Group: Status</SelectItem>
+                <SelectItem value="team">Group: Team</SelectItem>
+                <SelectItem value="client">Group: Client</SelectItem>
+                <SelectItem value="owner">Group: Owner</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select value={sort} onValueChange={(v) => setSort(v as ProjectSort)}>
+              <SelectTrigger className="h-8 w-[140px] text-[12px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="name">Sort: Name</SelectItem>
+                <SelectItem value="created">Sort: Created</SelectItem>
+                <SelectItem value="updated">Sort: Updated</SelectItem>
+                <SelectItem value="start">Sort: Start date</SelectItem>
+                <SelectItem value="due">Sort: Due date</SelectItem>
+                <SelectItem value="status">Sort: Status</SelectItem>
+              </SelectContent>
+            </Select>
+            <Button
+              size="sm"
+              variant={onlyFavorites ? "default" : "outline"}
+              className="h-8"
+              onClick={() => setOnlyFavorites((v) => !v)}
+            >
+              <Star className="mr-1 h-3.5 w-3.5" /> Favorites
+            </Button>
+            <Button
+              size="sm"
+              variant={onlyMine ? "default" : "outline"}
+              className="h-8"
+              onClick={() => setOnlyMine((v) => !v)}
+            >
+              My projects
+            </Button>
+          </div>
+
+          {query.isLoading ? (
+            <div className="flex items-center justify-center py-10 text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin" />
+            </div>
+          ) : rows.length === 0 ? (
+            <EmptyState
+              title="No projects match these filters"
+              description={
+                perms.canCreateProject
+                  ? "Create a project to start planning work and tracking time against it."
+                  : "Ask a manager to add you to a project."
+              }
+            />
+          ) : view === "board" ? (
+            <ProjectBoard rows={rows} />
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[900px] text-[13px]">
-                <thead>
-                  <tr className="border-b border-border text-[11px] tracking-wide text-muted-foreground uppercase">
-                    <th className="data-cell text-left font-medium">Project</th>
-                    <th className="data-cell text-left font-medium">Team</th>
-                    <th className="data-cell text-right font-medium">Tracked</th>
-                    <th className="data-cell text-right font-medium">Billable</th>
-                    {perms.canSeeFinancials ? (
-                      <>
-                        <th className="data-cell text-right font-medium">Amount</th>
-                        <th className="data-cell text-right font-medium">Profit</th>
-                      </>
+              {groups.map((g) => (
+                <div key={g.key}>
+                  {groupBy !== "none" ? (
+                    <div className="border-b border-border bg-muted/40 px-3 py-1.5 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+                      {g.label} · {g.rows.length}
+                    </div>
+                  ) : null}
+                  <table className="w-full min-w-[1100px] text-[13px]">
+                    {g.key === (groups[0]?.key ?? "") ? (
+                      <thead>
+                        <tr className="border-b border-border text-[11px] tracking-wide text-muted-foreground uppercase">
+                          <th className="data-cell w-8" />
+                          <th className="data-cell text-left font-medium">Project</th>
+                          <th className="data-cell text-left font-medium">Status</th>
+                          <th className="data-cell text-left font-medium">Team</th>
+                          <th className="data-cell text-left font-medium">Client</th>
+                          <th className="data-cell text-left font-medium">Owner</th>
+                          <th className="data-cell text-right font-medium">Members</th>
+                          <th className="data-cell text-left font-medium">Start</th>
+                          <th className="data-cell text-left font-medium">Due</th>
+                          <th className="data-cell text-left font-medium">Progress</th>
+                          <th className="data-cell text-left font-medium">Visibility</th>
+                          <th className="data-cell text-left font-medium">Source</th>
+                        </tr>
+                      </thead>
                     ) : null}
-                    <th className="data-cell text-left font-medium">Budget</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map(({ project, stats }) => {
-                    const client = db.clients.find((c) => c.id === project.clientId);
-                    const members = db.projectMembers
-                      .filter((pm) => pm.projectId === project.id)
-                      .map((pm) => db.members.find((m) => m.id === pm.memberId))
-                      .filter(Boolean)
-                      .slice(0, 4);
-                    return (
-                      <tr key={project.id} className="border-b border-border last:border-0 hover:bg-accent/50">
-                        <td className="data-cell">
-                          <div className="flex items-center gap-2">
-                            <span
-                              className="h-2 w-2 shrink-0 rounded-full"
-                              style={{ backgroundColor: project.color }}
-                            />
-                            <div className="min-w-0">
-                              <Link
-                                to="/projects/$id"
-                                params={{ id: project.id }}
-                                className="truncate font-medium hover:underline"
-                              >
-                                {project.name}
-                              </Link>
-                              <div className="truncate text-[11px] text-muted-foreground">
-                                {client?.name ?? "Internal"} · {billingLabel(project.billingMethod)}
-                              </div>
-                            </div>
-                            {project.favorite ? (
-                              <Star className="h-3 w-3 fill-warning text-warning" />
-                            ) : null}
-                            {project.archived ? <StatusBadge tone="neutral">Archived</StatusBadge> : null}
-                          </div>
-                        </td>
-                        <td className="data-cell">
-                          <div className="flex -space-x-1.5">
-                            {members.map((m) => (
-                              <UserAvatar key={m!.id} name={m!.name} color={m!.color} size={20} />
-                            ))}
-                          </div>
-                        </td>
-                        <td className="data-cell num text-right">{formatDuration(stats.seconds)}</td>
-                        <td className="data-cell num text-right">{formatDuration(stats.billableSeconds)}</td>
-                        {perms.canSeeFinancials ? (
-                          <>
-                            <td className="data-cell num text-right">
-                              {formatMoney(stats.revenue, currency, true)}
-                            </td>
-                            <td
-                              className={`data-cell num text-right ${stats.profit < 0 ? "text-destructive" : ""}`}
-                            >
-                              {formatMoney(stats.profit, currency, true)}
-                            </td>
-                          </>
-                        ) : null}
-                        <td className="data-cell">
-                          <BudgetProgress
-                            used={stats.budgetUsed}
-                            limit={stats.budgetLimit}
-                            type={project.budgetType}
-                            currency={currency}
-                          />
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+                    <tbody>
+                      {g.rows.map((p) => (
+                        <ProjectRowView
+                          key={p.id}
+                          project={p}
+                          onToggleFavorite={() =>
+                            favorite.mutate({ id: p.id, next: !p.favorite })
+                          }
+                        />
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ))}
             </div>
           )}
         </Panel>
       </div>
 
-      <NewProjectDialog open={open} onOpenChange={setOpen} />
+      <NewProjectDialog
+        open={creating}
+        onClose={() => setCreating(false)}
+        organizationId={orgId}
+        defaultWorkspaceId={activeWorkspace?.id ?? null}
+        defaultOwnerMembershipId={membershipId}
+        onCreated={() => void queryClient.invalidateQueries({ queryKey: ["projects", orgId] })}
+      />
     </div>
   );
 }
 
-export function billingLabel(method: BillingMethod) {
-  return method === "non_billable"
-    ? "Non-billable"
-    : method === "project_rate"
-      ? "Project rate"
-      : method === "member_rate"
-        ? "Member rates"
-        : "Fixed fee";
+function progressOf(p: ProjectRow) {
+  if (!p.taskCount) return 0;
+  return Math.round((p.completedTaskCount / p.taskCount) * 100);
 }
 
-function NewProjectDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
-  const { db } = useWorkspace();
+function isOverdue(p: ProjectRow) {
+  if (!p.dueDate) return false;
+  if (p.status === "completed" || p.status === "archived") return false;
+  return new Date(p.dueDate) < new Date(new Date().toDateString());
+}
+
+function ProjectRowView({
+  project: p,
+  onToggleFavorite,
+}: {
+  project: ProjectRow;
+  onToggleFavorite: () => void;
+}) {
+  return (
+    <tr className="border-b border-border last:border-0">
+      <td className="data-cell">
+        <button type="button" onClick={onToggleFavorite} aria-label="Toggle favorite">
+          <Star
+            className={cn(
+              "h-3.5 w-3.5",
+              p.favorite ? "fill-warning text-warning" : "text-muted-foreground",
+            )}
+          />
+        </button>
+      </td>
+      <td className="data-cell">
+        <div className="flex items-center gap-2">
+          <span
+            className="h-2.5 w-2.5 shrink-0 rounded-full"
+            style={{ background: p.color ?? "hsl(var(--muted-foreground))" }}
+          />
+          <Link
+            to="/projects/$id"
+            params={{ id: p.id }}
+            className="font-medium hover:underline"
+          >
+            {p.name}
+          </Link>
+        </div>
+      </td>
+      <td className="data-cell">
+        <StatusBadge tone={statusTone(p.status)}>{PROJECT_STATUS_LABEL[p.status]}</StatusBadge>
+      </td>
+      <td className="data-cell text-muted-foreground">{p.teamName ?? "—"}</td>
+      <td className="data-cell text-muted-foreground">{p.clientName ?? "—"}</td>
+      <td className="data-cell text-muted-foreground">{p.ownerName ?? "—"}</td>
+      <td className="data-cell text-right text-muted-foreground">{p.memberCount}</td>
+      <td className="data-cell text-muted-foreground">{p.startDate ?? "—"}</td>
+      <td className={cn("data-cell", isOverdue(p) ? "text-destructive" : "text-muted-foreground")}>
+        {p.dueDate ?? "—"}
+      </td>
+      <td className="data-cell">
+        <div className="flex items-center gap-2">
+          <div className="h-1.5 w-20 overflow-hidden rounded bg-muted">
+            <div className="h-full bg-primary" style={{ width: `${progressOf(p)}%` }} />
+          </div>
+          <span className="text-[11px] text-muted-foreground">
+            {p.completedTaskCount}/{p.taskCount}
+          </span>
+        </div>
+      </td>
+      <td className="data-cell text-muted-foreground">
+        {p.visibility === "private" ? "Private" : "Workspace"}
+      </td>
+      <td className="data-cell text-muted-foreground">
+        {p.sourceType === "internal" ? "Internal" : p.sourceType}
+      </td>
+    </tr>
+  );
+}
+
+function ProjectBoard({ rows }: { rows: ProjectRow[] }) {
+  return (
+    <div className="flex gap-3 overflow-x-auto p-3">
+      {BOARD_COLUMNS.map((col) => {
+        const items = rows.filter((r) => r.status === col);
+        return (
+          <div key={col} className="min-w-[240px] flex-1">
+            <div className="mb-2 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+              {PROJECT_STATUS_LABEL[col]} · {items.length}
+            </div>
+            <div className="space-y-2">
+              {items.map((p) => (
+                <Link
+                  key={p.id}
+                  to="/projects/$id"
+                  params={{ id: p.id }}
+                  className="block rounded border border-border bg-surface p-2.5 hover:border-primary/40"
+                >
+                  <div className="text-[13px] font-medium">{p.name}</div>
+                  <div className="mt-1 text-[11px] text-muted-foreground">
+                    {p.clientName ?? "No client"} · {p.teamName ?? "No team"}
+                  </div>
+                  <div className="mt-2 flex items-center justify-between text-[11px] text-muted-foreground">
+                    <span>
+                      {p.completedTaskCount}/{p.taskCount} tasks
+                    </span>
+                    <span className={cn(isOverdue(p) && "text-destructive")}>
+                      {p.dueDate ?? ""}
+                    </span>
+                  </div>
+                </Link>
+              ))}
+              {items.length === 0 ? (
+                <div className="rounded border border-dashed border-border p-3 text-center text-[11px] text-muted-foreground">
+                  Nothing here
+                </div>
+              ) : null}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function NewProjectDialog({
+  open,
+  onClose,
+  organizationId,
+  defaultWorkspaceId,
+  defaultOwnerMembershipId,
+  onCreated,
+}: {
+  open: boolean;
+  onClose: () => void;
+  organizationId: string | null;
+  defaultWorkspaceId: string | null;
+  defaultOwnerMembershipId: string | null;
+  onCreated: () => void;
+}) {
+  const { workspaces } = useOrganization();
   const [name, setName] = useState("");
-  const [clientId, setClientId] = useState("internal");
-  const [billingMethod, setBillingMethod] = useState<BillingMethod>("member_rate");
-  const [rate, setRate] = useState("120");
-  const [budgetType, setBudgetType] = useState<"none" | "hours" | "money">("none");
-  const [budgetLimit, setBudgetLimit] = useState("");
+  const [description, setDescription] = useState("");
+  const [workspaceId, setWorkspaceId] = useState(defaultWorkspaceId ?? "");
+  const [teamId, setTeamId] = useState<string>("none");
+  const [clientId, setClientId] = useState<string>("none");
+  const [ownerId, setOwnerId] = useState<string>(defaultOwnerMembershipId ?? "");
+  const [visibility, setVisibility] = useState<ProjectVisibility>("workspace");
+  const [startDate, setStartDate] = useState("");
+  const [dueDate, setDueDate] = useState("");
+  const [members, setMembers] = useState<string[]>([]);
+
+  const effectiveWorkspace = workspaceId || defaultWorkspaceId || "";
+
+  const teamsQuery = useQuery({
+    queryKey: ["teams-lite", organizationId, effectiveWorkspace],
+    queryFn: () =>
+      fetchTeams({
+        organizationId: organizationId!,
+        workspaceId: effectiveWorkspace,
+        status: "active",
+      }),
+    enabled: open && Boolean(organizationId && effectiveWorkspace),
+  });
+  const clientsQuery = useQuery({
+    queryKey: ["clients-lite", organizationId, effectiveWorkspace],
+    queryFn: () =>
+      fetchClients({
+        organizationId: organizationId!,
+        workspaceId: effectiveWorkspace,
+        status: "active",
+      }),
+    enabled: open && Boolean(organizationId && effectiveWorkspace),
+  });
+  const peopleQuery = useQuery({
+    queryKey: ["eligible-project-members", organizationId, effectiveWorkspace],
+    queryFn: () => fetchEligibleProjectMembers(organizationId!, effectiveWorkspace),
+    enabled: open && Boolean(organizationId && effectiveWorkspace),
+  });
+
+  const create = useMutation({
+    mutationFn: () =>
+      createProject({
+        workspaceId: effectiveWorkspace,
+        name,
+        description,
+        teamId: teamId === "none" ? null : teamId,
+        clientId: clientId === "none" ? null : clientId,
+        ownerMembershipId: ownerId || null,
+        memberIds: members,
+        visibility,
+        startDate: startDate || null,
+        dueDate: dueDate || null,
+      }),
+    onSuccess: () => {
+      toast.success("Project created");
+      onCreated();
+      onClose();
+      setName("");
+      setDescription("");
+      setMembers([]);
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const invalidDates = Boolean(startDate && dueDate && dueDate < startDate);
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[460px]">
+    <Dialog open={open} onOpenChange={(v) => (!v ? onClose() : null)}>
+      <DialogContent className="sm:max-w-[560px]">
         <DialogHeader>
           <DialogTitle>New project</DialogTitle>
         </DialogHeader>
-        <div className="space-y-3">
-          <div className="space-y-1.5">
-            <Label className="text-xs">Name</Label>
-            <Input className="h-8" value={name} onChange={(e) => setName(e.target.value)} placeholder="Website redesign" />
+        <div className="grid max-h-[65vh] gap-3 overflow-y-auto pr-1">
+          <div className="grid gap-1.5">
+            <Label className="text-[12px]">Name</Label>
+            <Input value={name} onChange={(e) => setName(e.target.value)} className="h-8" />
+          </div>
+          <div className="grid gap-1.5">
+            <Label className="text-[12px]">Description</Label>
+            <Textarea
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              rows={2}
+            />
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label className="text-xs">Client</Label>
-              <Select value={clientId} onValueChange={setClientId}>
-                <SelectTrigger className="h-8">
+            <div className="grid gap-1.5">
+              <Label className="text-[12px]">Workspace</Label>
+              <Select value={effectiveWorkspace} onValueChange={setWorkspaceId}>
+                <SelectTrigger className="h-8 text-[12px]">
+                  <SelectValue placeholder="Pick a workspace" />
+                </SelectTrigger>
+                <SelectContent>
+                  {workspaces.map((w) => (
+                    <SelectItem key={w.id} value={w.id}>
+                      {w.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid gap-1.5">
+              <Label className="text-[12px]">Visibility</Label>
+              <Select
+                value={visibility}
+                onValueChange={(v) => setVisibility(v as ProjectVisibility)}
+              >
+                <SelectTrigger className="h-8 text-[12px]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="internal">Internal</SelectItem>
-                  {db.clients.map((c) => (
+                  <SelectItem value="workspace">Workspace — everyone with access</SelectItem>
+                  <SelectItem value="private">Private — members only</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-1.5">
+              <Label className="text-[12px]">Team</Label>
+              <Select value={teamId} onValueChange={setTeamId}>
+                <SelectTrigger className="h-8 text-[12px]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">No team</SelectItem>
+                  {(teamsQuery.data ?? []).map((t) => (
+                    <SelectItem key={t.id} value={t.id}>
+                      {t.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid gap-1.5">
+              <Label className="text-[12px]">Client</Label>
+              <Select value={clientId} onValueChange={setClientId}>
+                <SelectTrigger className="h-8 text-[12px]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">No client</SelectItem>
+                  {(clientsQuery.data ?? []).map((c) => (
                     <SelectItem key={c.id} value={c.id}>
                       {c.name}
                     </SelectItem>
@@ -261,76 +704,84 @@ function NewProjectDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs">Billing</Label>
-              <Select value={billingMethod} onValueChange={(v) => setBillingMethod(v as BillingMethod)}>
-                <SelectTrigger className="h-8">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="non_billable">Non-billable</SelectItem>
-                  <SelectItem value="project_rate">Project rate</SelectItem>
-                  <SelectItem value="member_rate">Member rates</SelectItem>
-                  <SelectItem value="fixed_fee">Fixed fee</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
           </div>
-          {billingMethod === "project_rate" || billingMethod === "fixed_fee" ? (
-            <div className="space-y-1.5">
-              <Label className="text-xs">
-                {billingMethod === "fixed_fee" ? "Fixed fee amount" : "Hourly project rate"}
-              </Label>
-              <Input className="h-8" value={rate} onChange={(e) => setRate(e.target.value)} />
-            </div>
-          ) : null}
           <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label className="text-xs">Budget</Label>
-              <Select value={budgetType} onValueChange={(v) => setBudgetType(v as typeof budgetType)}>
-                <SelectTrigger className="h-8">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">No budget</SelectItem>
-                  <SelectItem value="hours">Hours</SelectItem>
-                  <SelectItem value="money">Money</SelectItem>
-                </SelectContent>
-              </Select>
+            <div className="grid gap-1.5">
+              <Label className="text-[12px]">Start date</Label>
+              <Input
+                type="date"
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+                className="h-8"
+              />
             </div>
-            {budgetType !== "none" ? (
-              <div className="space-y-1.5">
-                <Label className="text-xs">Limit</Label>
-                <Input className="h-8" value={budgetLimit} onChange={(e) => setBudgetLimit(e.target.value)} />
-              </div>
-            ) : null}
+            <div className="grid gap-1.5">
+              <Label className="text-[12px]">Due date</Label>
+              <Input
+                type="date"
+                value={dueDate}
+                onChange={(e) => setDueDate(e.target.value)}
+                className="h-8"
+              />
+            </div>
           </div>
+          <div className="grid gap-1.5">
+            <Label className="text-[12px]">Project owner</Label>
+            <Select value={ownerId} onValueChange={setOwnerId}>
+              <SelectTrigger className="h-8 text-[12px]">
+                <SelectValue placeholder="Pick an owner" />
+              </SelectTrigger>
+              <SelectContent>
+                {(peopleQuery.data ?? []).map((m) => (
+                  <SelectItem key={m.membershipId} value={m.membershipId}>
+                    {m.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="grid gap-1.5">
+            <Label className="text-[12px]">Members</Label>
+            <div className="max-h-40 space-y-1 overflow-y-auto rounded border border-border p-2">
+              {(peopleQuery.data ?? []).map((m) => (
+                <label key={m.membershipId} className="flex items-center gap-2 text-[12px]">
+                  <input
+                    type="checkbox"
+                    checked={members.includes(m.membershipId)}
+                    onChange={(e) =>
+                      setMembers((prev) =>
+                        e.target.checked
+                          ? [...prev, m.membershipId]
+                          : prev.filter((id) => id !== m.membershipId),
+                      )
+                    }
+                  />
+                  {m.name}
+                </label>
+              ))}
+              {peopleQuery.data?.length === 0 ? (
+                <p className="text-[11px] text-muted-foreground">
+                  Nobody has access to this workspace yet.
+                </p>
+              ) : null}
+            </div>
+          </div>
+          {invalidDates ? (
+            <p className="text-[11px] text-destructive">
+              The due date cannot be before the start date.
+            </p>
+          ) : null}
         </div>
         <DialogFooter>
-          <Button variant="outline" size="sm" onClick={() => onOpenChange(false)}>
+          <Button variant="outline" size="sm" onClick={onClose}>
             Cancel
           </Button>
           <Button
             size="sm"
-            onClick={() => {
-              if (!name.trim()) {
-                toast.error("Project name is required");
-                return;
-              }
-              createProject({
-                name: name.trim(),
-                clientId: clientId === "internal" ? null : clientId,
-                billingMethod,
-                projectRate: billingMethod === "project_rate" ? Number(rate) || null : null,
-                fixedFee: billingMethod === "fixed_fee" ? Number(rate) || null : null,
-                budgetType,
-                budgetLimit: budgetType === "none" ? null : Number(budgetLimit) || null,
-              });
-              toast.success("Project created");
-              setName("");
-              onOpenChange(false);
-            }}
+            disabled={!name.trim() || !effectiveWorkspace || invalidDates || create.isPending}
+            onClick={() => create.mutate()}
           >
+            {create.isPending ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : null}
             Create project
           </Button>
         </DialogFooter>

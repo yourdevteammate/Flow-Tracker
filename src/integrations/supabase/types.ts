@@ -768,8 +768,45 @@ export type Database = {
         }
         Relationships: []
       }
+      project_favorites: {
+        Row: {
+          created_at: string
+          id: string
+          organization_membership_id: string
+          project_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          organization_membership_id: string
+          project_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          organization_membership_id?: string
+          project_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_favorites_organization_membership_id_fkey"
+            columns: ["organization_membership_id"]
+            isOneToOne: false
+            referencedRelation: "organization_memberships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_favorites_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       project_members: {
         Row: {
+          billable_rate: number | null
           created_at: string
           id: string
           organization_membership_id: string
@@ -777,6 +814,7 @@ export type Database = {
           project_role: Database["public"]["Enums"]["project_member_role"]
         }
         Insert: {
+          billable_rate?: number | null
           created_at?: string
           id?: string
           organization_membership_id: string
@@ -784,6 +822,7 @@ export type Database = {
           project_role?: Database["public"]["Enums"]["project_member_role"]
         }
         Update: {
+          billable_rate?: number | null
           created_at?: string
           id?: string
           organization_membership_id?: string
@@ -860,6 +899,14 @@ export type Database = {
       }
       projects: {
         Row: {
+          billing_method: Database["public"]["Enums"]["billing_method"]
+          budget_includes_expenses: boolean
+          budget_limit: number | null
+          budget_prevent_tracking: boolean
+          budget_reset: Database["public"]["Enums"]["budget_reset"]
+          budget_thresholds: number[]
+          budget_type: Database["public"]["Enums"]["budget_type"]
+          budget_visible_to_members: boolean
           client_id: string | null
           color: string | null
           created_at: string
@@ -870,12 +917,14 @@ export type Database = {
           estimated_minutes: number | null
           external_id: string | null
           external_url: string | null
+          fixed_fee: number | null
           icon: string | null
           id: string
           integration_connection_id: string | null
           name: string
           organization_id: string
           project_owner_membership_id: string | null
+          project_rate: number | null
           source_type: Database["public"]["Enums"]["source_type"]
           start_date: string | null
           status: Database["public"]["Enums"]["project_status"]
@@ -885,6 +934,14 @@ export type Database = {
           workspace_id: string
         }
         Insert: {
+          billing_method?: Database["public"]["Enums"]["billing_method"]
+          budget_includes_expenses?: boolean
+          budget_limit?: number | null
+          budget_prevent_tracking?: boolean
+          budget_reset?: Database["public"]["Enums"]["budget_reset"]
+          budget_thresholds?: number[]
+          budget_type?: Database["public"]["Enums"]["budget_type"]
+          budget_visible_to_members?: boolean
           client_id?: string | null
           color?: string | null
           created_at?: string
@@ -895,12 +952,14 @@ export type Database = {
           estimated_minutes?: number | null
           external_id?: string | null
           external_url?: string | null
+          fixed_fee?: number | null
           icon?: string | null
           id?: string
           integration_connection_id?: string | null
           name: string
           organization_id: string
           project_owner_membership_id?: string | null
+          project_rate?: number | null
           source_type?: Database["public"]["Enums"]["source_type"]
           start_date?: string | null
           status?: Database["public"]["Enums"]["project_status"]
@@ -910,6 +969,14 @@ export type Database = {
           workspace_id: string
         }
         Update: {
+          billing_method?: Database["public"]["Enums"]["billing_method"]
+          budget_includes_expenses?: boolean
+          budget_limit?: number | null
+          budget_prevent_tracking?: boolean
+          budget_reset?: Database["public"]["Enums"]["budget_reset"]
+          budget_thresholds?: number[]
+          budget_type?: Database["public"]["Enums"]["budget_type"]
+          budget_visible_to_members?: boolean
           client_id?: string | null
           color?: string | null
           created_at?: string
@@ -920,12 +987,14 @@ export type Database = {
           estimated_minutes?: number | null
           external_id?: string | null
           external_url?: string | null
+          fixed_fee?: number | null
           icon?: string | null
           id?: string
           integration_connection_id?: string | null
           name?: string
           organization_id?: string
           project_owner_membership_id?: string | null
+          project_rate?: number | null
           source_type?: Database["public"]["Enums"]["source_type"]
           start_date?: string | null
           status?: Database["public"]["Enums"]["project_status"]
@@ -1663,6 +1732,14 @@ export type Database = {
         Args: { p_organization_id: string }
         Returns: number
       }
+      add_project_members: {
+        Args: {
+          p_membership_ids: string[]
+          p_project_id: string
+          p_project_role?: Database["public"]["Enums"]["project_member_role"]
+        }
+        Returns: Json
+      }
       add_team_members: {
         Args: {
           p_membership_ids: string[]
@@ -1676,6 +1753,18 @@ export type Database = {
           membership_id: string
           new_role: Database["public"]["Enums"]["org_role"]
         }
+        Returns: Json
+      }
+      change_project_member_role: {
+        Args: {
+          p_membership_id: string
+          p_project_id: string
+          p_project_role: Database["public"]["Enums"]["project_member_role"]
+        }
+        Returns: Json
+      }
+      change_project_owner: {
+        Args: { p_membership_id: string; p_project_id: string }
         Returns: Json
       }
       change_team_role: {
@@ -1708,6 +1797,29 @@ export type Database = {
         }
         Returns: Json
       }
+      create_project: {
+        Args: {
+          p_client_id?: string
+          p_color?: string
+          p_description?: string
+          p_due_date?: string
+          p_estimated_minutes?: number
+          p_icon?: string
+          p_member_ids?: string[]
+          p_name: string
+          p_owner_membership_id?: string
+          p_start_date?: string
+          p_status?: Database["public"]["Enums"]["project_status"]
+          p_team_id?: string
+          p_visibility?: Database["public"]["Enums"]["project_visibility"]
+          p_workspace_id: string
+        }
+        Returns: Json
+      }
+      create_project_section: {
+        Args: { p_name: string; p_project_id: string }
+        Returns: Json
+      }
       create_team: {
         Args: {
           p_color?: string
@@ -1721,8 +1833,16 @@ export type Database = {
         Returns: Json
       }
       get_invitation_preview: { Args: { p_token: string }; Returns: Json }
+      remove_project_member: {
+        Args: { p_membership_id: string; p_project_id: string }
+        Returns: Json
+      }
       remove_team_member: {
         Args: { p_membership_id: string; p_team_id: string }
+        Returns: Json
+      }
+      reorder_project_sections: {
+        Args: { p_project_id: string; p_section_ids: string[] }
         Returns: Json
       }
       resend_organization_invitation: {
@@ -1748,6 +1868,10 @@ export type Database = {
         Args: { p_membership_id: string; p_workspace_ids: string[] }
         Returns: Json
       }
+      set_project_archived: {
+        Args: { p_archived: boolean; p_project_id: string }
+        Returns: Json
+      }
       set_project_team: {
         Args: { p_project_id: string; p_team_id?: string }
         Returns: Json
@@ -1759,12 +1883,47 @@ export type Database = {
         }
         Returns: Json
       }
+      toggle_project_favorite: {
+        Args: { p_favorite: boolean; p_project_id: string }
+        Returns: Json
+      }
       update_member_details: {
         Args: {
           p_employment_type?: Database["public"]["Enums"]["employment_type"]
           p_job_title?: string
           p_membership_id: string
         }
+        Returns: Json
+      }
+      update_project: {
+        Args: {
+          p_billing_method?: Database["public"]["Enums"]["billing_method"]
+          p_budget_includes_expenses?: boolean
+          p_budget_limit?: number
+          p_budget_prevent_tracking?: boolean
+          p_budget_reset?: Database["public"]["Enums"]["budget_reset"]
+          p_budget_thresholds?: number[]
+          p_budget_type?: Database["public"]["Enums"]["budget_type"]
+          p_budget_visible_to_members?: boolean
+          p_client_id?: string
+          p_color?: string
+          p_description?: string
+          p_due_date?: string
+          p_estimated_minutes?: number
+          p_fixed_fee?: number
+          p_icon?: string
+          p_name: string
+          p_project_id: string
+          p_project_rate?: number
+          p_start_date?: string
+          p_status?: Database["public"]["Enums"]["project_status"]
+          p_team_id?: string
+          p_visibility?: Database["public"]["Enums"]["project_visibility"]
+        }
+        Returns: Json
+      }
+      update_project_section: {
+        Args: { p_name: string; p_section_id: string }
         Returns: Json
       }
       update_team: {
@@ -1780,6 +1939,19 @@ export type Database = {
     }
     Enums: {
       approval_status: "draft" | "submitted" | "approved" | "rejected"
+      billing_method:
+        | "non_billable"
+        | "project_rate"
+        | "member_rate"
+        | "fixed_fee"
+      budget_reset:
+        | "never"
+        | "daily"
+        | "weekly"
+        | "monthly"
+        | "quarterly"
+        | "yearly"
+      budget_type: "none" | "hours" | "money"
       client_status: "active" | "archived"
       employment_type: "employee" | "contractor"
       integration_status:
@@ -1953,6 +2125,21 @@ export const Constants = {
   public: {
     Enums: {
       approval_status: ["draft", "submitted", "approved", "rejected"],
+      billing_method: [
+        "non_billable",
+        "project_rate",
+        "member_rate",
+        "fixed_fee",
+      ],
+      budget_reset: [
+        "never",
+        "daily",
+        "weekly",
+        "monthly",
+        "quarterly",
+        "yearly",
+      ],
+      budget_type: ["none", "hours", "money"],
       client_status: ["active", "archived"],
       employment_type: ["employee", "contractor"],
       integration_status: [
