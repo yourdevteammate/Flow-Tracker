@@ -3,9 +3,11 @@ import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AppShell } from "./shell";
+import { NavigationProgress } from "./route-pending";
 import { useAuth } from "@/lib/auth/auth-context";
 import { useOrganization } from "@/lib/auth/organization-context";
 import { useSignOut } from "@/lib/auth/use-sign-out";
+
 
 const PUBLIC_ROUTES = ["/", "/login", "/signup", "/forgot-password", "/reset-password"];
 
@@ -44,9 +46,12 @@ function ErrorScreen({ message, onRetry }: { message: string; onRetry: () => voi
  */
 export function RouteGate({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const isNavigating = useRouterState({ select: (s) => s.status === "pending" || s.isLoading });
   const navigate = useNavigate();
   const auth = useAuth();
   const org = useOrganization();
+
+
 
   const isPublic = PUBLIC_ROUTES.includes(pathname);
   const isOnboarding = pathname === "/onboarding";
@@ -80,11 +85,26 @@ export function RouteGate({ children }: { children: ReactNode }) {
     navigate,
   ]);
 
-  if (isRecoveryRoute) return <>{children}</>;
+  const progress = <NavigationProgress active={isNavigating} />;
+
+  if (isRecoveryRoute)
+    return (
+      <>
+        {progress}
+        {children}
+      </>
+    );
   if (!ready) return <FullScreenLoader label={auth.isLoading ? "Signing you in…" : "Loading your workspace…"} />;
 
   if (!auth.isAuthenticated) {
-    return isPublic ? <>{children}</> : <FullScreenLoader label="Redirecting to sign in…" />;
+    return isPublic ? (
+      <>
+        {progress}
+        {children}
+      </>
+    ) : (
+      <FullScreenLoader label="Redirecting to sign in…" />
+    );
   }
 
   if (org.error) {
@@ -92,14 +112,33 @@ export function RouteGate({ children }: { children: ReactNode }) {
   }
 
   if (!org.hasOrganization) {
-    return isOnboarding ? <>{children}</> : <FullScreenLoader label="Setting things up…" />;
+    return isOnboarding ? (
+      <>
+        {progress}
+        {children}
+      </>
+    ) : (
+      <FullScreenLoader label="Setting things up…" />
+    );
   }
 
   if ((isPublic && pathname !== "/") || isOnboarding) {
     return <FullScreenLoader label="Opening your workspace…" />;
   }
 
-  if (pathname === "/") return <>{children}</>;
+  if (pathname === "/")
+    return (
+      <>
+        {progress}
+        {children}
+      </>
+    );
 
-  return <AppShell>{children}</AppShell>;
+  return (
+    <>
+      {progress}
+      <AppShell>{children}</AppShell>
+    </>
+  );
 }
+
