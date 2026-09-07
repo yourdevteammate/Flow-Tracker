@@ -1,8 +1,9 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useOrganization } from "@/lib/auth/organization-context";
+import { supabase } from "@/integrations/supabase/client";
 import * as checks from "./checks";
 import { hasCapability } from "./matrix";
-import type { Capability, OrganizationRole, ProjectAccessContext } from "./types";
+import type { Capability, OrganizationRole, ProjectAccessContext, TeamRole } from "./types";
 import type { PermissionSettings } from "./checks";
 
 export interface PermissionsValue {
@@ -49,6 +50,17 @@ export interface PermissionsValue {
   canViewFinancialData: boolean;
   canManageFinancialSettings: boolean;
 
+  /* teams */
+  canViewTeams: boolean;
+  canCreateTeam: boolean;
+  /** Role the signed-in person holds inside a given team, if any. */
+  teamRoleOf: (teamId: string) => TeamRole | null;
+  canManageTeam: (teamId: string) => boolean;
+  canManageTeamMembers: (teamId: string) => boolean;
+  canAssignTeamLead: (teamId: string) => boolean;
+  canArchiveTeam: (teamId: string) => boolean;
+  canViewTeamActivity: (teamId: string) => boolean;
+
   /* contextual */
   canViewProject: (ctx: Omit<ProjectAccessContext, "role">) => boolean;
   canManageProject: (ctx: Omit<ProjectAccessContext, "role">) => boolean;
@@ -76,7 +88,30 @@ export interface PermissionsValue {
  * organizations recalculates every capability.
  */
 export function usePermissions(): PermissionsValue {
-  const { activeRole, organizationSettings, isLoading } = useOrganization();
+  const { activeRole, organizationSettings, isLoading, activeOrganizationMembership } =
+    useOrganization();
+  const membershipId = activeOrganizationMembership?.id ?? null;
+  const [teamRoles, setTeamRoles] = useState<Record<string, TeamRole>>({});
+
+  // Team roles are tenant-scoped: they reset the moment the membership changes.
+  useEffect(() => {
+    let cancelled = false;
+    setTeamRoles({});
+    if (!membershipId) return;
+    void supabase
+      .from("team_members")
+      .select("team_id, team_role")
+      .eq("organization_membership_id", membershipId)
+      .then(({ data }) => {
+        if (cancelled) return;
+        const map: Record<string, TeamRole> = {};
+        for (const row of data ?? []) map[row.team_id] = row.team_role as TeamRole;
+        setTeamRoles(map);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [membershipId]);
 
   return useMemo(() => {
     const role = (activeRole ?? null) as OrganizationRole | null;
@@ -132,6 +167,20 @@ export function usePermissions(): PermissionsValue {
       canViewFinancialData: checks.canViewFinancialData(ctx),
       canManageFinancialSettings: checks.canManageFinancialSettings(ctx),
 
+      canViewTeams: checks.canViewTeams(ctx),
+      canCreateTeam: checks.canCreateTeam(ctx),
+      teamRoleOf: (teamId: string) => teamRoles[teamId] ?? null,
+      canManageTeam: (teamId: string) =>
+        checks.canManageTeam({ role: role ?? "guest", teamRole: teamRoles[teamId] ?? null }),
+      canManageTeamMembers: (teamId: string) =>
+        checks.canManageTeamMembers({ role: role ?? "guest", teamRole: teamRoles[teamId] ?? null }),
+      canAssignTeamLead: (teamId: string) =>
+        checks.canAssignTeamLead({ role: role ?? "guest", teamRole: teamRoles[teamId] ?? null }),
+      canArchiveTeam: (teamId: string) =>
+        checks.canArchiveTeam({ role: role ?? "guest", teamRole: teamRoles[teamId] ?? null }),
+      canViewTeamActivity: (teamId: string) =>
+        checks.canViewTeamActivity({ role: role ?? "guest", teamRole: teamRoles[teamId] ?? null }),
+
       canViewProject: (c) => checks.canViewProject(withRole(c)),
       canManageProject: (c) => checks.canManageProject(withRole(c)),
       canCollaborateOnProject: (c) => checks.canCollaborateOnProject(withRole(c)),
@@ -150,5 +199,5 @@ export function usePermissions(): PermissionsValue {
       canOverrideLocks: isAdmin,
       canSeeOthersTime: checks.canViewTeamTime(ctx),
     };
-  }, [activeRole, organizationSettings, isLoading]);
+  }, [activeRole, organizationSettings, isLoading, teamRoles]);
 }
