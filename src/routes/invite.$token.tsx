@@ -59,7 +59,7 @@ function InvitePage() {
       const result = await acceptInvitation(token);
       await refresh();
       switchOrganization(result.organizationId);
-      void navigate({ to: "/", replace: true });
+      void navigate({ to: "/dashboard", replace: true });
     } catch (e) {
       setError(e instanceof Error ? e.message : "We couldn't accept this invitation.");
       setBusy(false);

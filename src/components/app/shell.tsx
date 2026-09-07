@@ -51,7 +51,7 @@ interface NavItem {
 }
 
 const NAV: { section: string; items: NavItem[] }[] = [
-  { section: "", items: [{ to: "/", label: "Home", icon: Home }] },
+  { section: "", items: [{ to: "/dashboard", label: "Home", icon: Home }] },
   {
     section: "Time",
     items: [
@@ -220,7 +220,7 @@ function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => 
                 </div>
               ) : null}
               {items.map((item) => {
-                const active = item.to === "/" ? pathname === "/" : pathname.startsWith(item.to);
+                const active = pathname === item.to || pathname.startsWith(`${item.to}/`);
                 const Icon = item.icon;
                 const link = (
                   <Link
@@ -362,7 +362,7 @@ function MobileNav() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const perms = usePermissions();
   const all: { to: string; label: string; icon: typeof Home; capability?: Capability }[] = [
-    { to: "/", label: "Home", icon: Home },
+    { to: "/dashboard", label: "Home", icon: Home },
     { to: "/time", label: "Time", icon: Clock, capability: "time.view_own" },
     { to: "/projects", label: "Work", icon: FolderKanban },
     { to: "/team", label: "Team", icon: Users, capability: "time.view_team" },
@@ -372,7 +372,7 @@ function MobileNav() {
   return (
     <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t border-border bg-surface md:hidden">
       {items.map((i) => {
-        const active = i.to === "/" ? pathname === "/" : pathname.startsWith(i.to);
+        const active = pathname === i.to || pathname.startsWith(`${i.to}/`);
         const Icon = i.icon;
         return (
           <Link

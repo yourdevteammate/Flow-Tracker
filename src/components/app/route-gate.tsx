@@ -7,7 +7,7 @@ import { useAuth } from "@/lib/auth/auth-context";
 import { useOrganization } from "@/lib/auth/organization-context";
 import { useSignOut } from "@/lib/auth/use-sign-out";
 
-const PUBLIC_ROUTES = ["/login", "/signup", "/forgot-password", "/reset-password"];
+const PUBLIC_ROUTES = ["/", "/login", "/signup", "/forgot-password", "/reset-password"];
 
 function FullScreenLoader({ label = "Loading your workspace…" }: { label?: string }) {
   return (
@@ -65,10 +65,13 @@ export function RouteGate({ children }: { children: ReactNode }) {
       if (!isOnboarding) void navigate({ to: "/onboarding", replace: true });
       return;
     }
-    if (isPublic || isOnboarding) void navigate({ to: "/", replace: true });
+    if ((isPublic && pathname !== "/") || isOnboarding) {
+      void navigate({ to: "/dashboard", replace: true });
+    }
   }, [
     ready,
     isPublic,
+    pathname,
     isOnboarding,
     isRecoveryRoute,
     auth.isAuthenticated,
@@ -92,7 +95,11 @@ export function RouteGate({ children }: { children: ReactNode }) {
     return isOnboarding ? <>{children}</> : <FullScreenLoader label="Setting things up…" />;
   }
 
-  if (isPublic || isOnboarding) return <FullScreenLoader label="Opening your workspace…" />;
+  if ((isPublic && pathname !== "/") || isOnboarding) {
+    return <FullScreenLoader label="Opening your workspace…" />;
+  }
+
+  if (pathname === "/") return <>{children}</>;
 
   return <AppShell>{children}</AppShell>;
 }

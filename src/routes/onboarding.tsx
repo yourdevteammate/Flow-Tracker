@@ -90,7 +90,7 @@ function OnboardingPage() {
     await refresh();
     setBusy(false);
     submitting.current = false;
-    void navigate({ to: "/", replace: true });
+    void navigate({ to: "/dashboard", replace: true });
   }
 
   return (

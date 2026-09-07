@@ -33,7 +33,7 @@ export function AccessDenied({
         <h1 className="mt-3 text-[15px] font-semibold">Access restricted</h1>
         <p className="mt-1.5 text-[13px] text-muted-foreground">{message}</p>
         <Button asChild size="sm" className="mt-4">
-          <Link to="/">Back to dashboard</Link>
+          <Link to="/dashboard">Back to dashboard</Link>
         </Button>
       </div>
     </div>
