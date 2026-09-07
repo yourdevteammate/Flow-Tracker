@@ -3,9 +3,11 @@ import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AppShell } from "./shell";
+import { NavigationProgress } from "./route-pending";
 import { useAuth } from "@/lib/auth/auth-context";
 import { useOrganization } from "@/lib/auth/organization-context";
 import { useSignOut } from "@/lib/auth/use-sign-out";
+
 
 const PUBLIC_ROUTES = ["/", "/login", "/signup", "/forgot-password", "/reset-password"];
 
