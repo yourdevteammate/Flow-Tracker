@@ -1334,18 +1334,24 @@ export type Database = {
           id: string
           organization_membership_id: string
           team_id: string
+          team_role: Database["public"]["Enums"]["team_role"]
+          updated_at: string
         }
         Insert: {
           created_at?: string
           id?: string
           organization_membership_id: string
           team_id: string
+          team_role?: Database["public"]["Enums"]["team_role"]
+          updated_at?: string
         }
         Update: {
           created_at?: string
           id?: string
           organization_membership_id?: string
           team_id?: string
+          team_role?: Database["public"]["Enums"]["team_role"]
+          updated_at?: string
         }
         Relationships: [
           {
@@ -1371,9 +1377,11 @@ export type Database = {
           created_by: string | null
           deleted_at: string | null
           description: string | null
+          icon: string | null
           id: string
           name: string
           organization_id: string
+          status: Database["public"]["Enums"]["team_status"]
           updated_at: string
           workspace_id: string
         }
@@ -1383,9 +1391,11 @@ export type Database = {
           created_by?: string | null
           deleted_at?: string | null
           description?: string | null
+          icon?: string | null
           id?: string
           name: string
           organization_id: string
+          status?: Database["public"]["Enums"]["team_status"]
           updated_at?: string
           workspace_id: string
         }
@@ -1395,9 +1405,11 @@ export type Database = {
           created_by?: string | null
           deleted_at?: string | null
           description?: string | null
+          icon?: string | null
           id?: string
           name?: string
           organization_id?: string
+          status?: Database["public"]["Enums"]["team_status"]
           updated_at?: string
           workspace_id?: string
         }
@@ -1651,10 +1663,26 @@ export type Database = {
         Args: { p_organization_id: string }
         Returns: number
       }
+      add_team_members: {
+        Args: {
+          p_membership_ids: string[]
+          p_team_id: string
+          p_team_role?: Database["public"]["Enums"]["team_role"]
+        }
+        Returns: Json
+      }
       change_organization_member_role: {
         Args: {
           membership_id: string
           new_role: Database["public"]["Enums"]["org_role"]
+        }
+        Returns: Json
+      }
+      change_team_role: {
+        Args: {
+          p_membership_id: string
+          p_team_id: string
+          p_team_role: Database["public"]["Enums"]["team_role"]
         }
         Returns: Json
       }
@@ -1680,7 +1708,23 @@ export type Database = {
         }
         Returns: Json
       }
+      create_team: {
+        Args: {
+          p_color?: string
+          p_description?: string
+          p_icon?: string
+          p_lead_ids?: string[]
+          p_member_ids?: string[]
+          p_name: string
+          p_workspace_id: string
+        }
+        Returns: Json
+      }
       get_invitation_preview: { Args: { p_token: string }; Returns: Json }
+      remove_team_member: {
+        Args: { p_membership_id: string; p_team_id: string }
+        Returns: Json
+      }
       resend_organization_invitation: {
         Args: { p_invitation_id: string }
         Returns: Json
@@ -1704,11 +1748,32 @@ export type Database = {
         Args: { p_membership_id: string; p_workspace_ids: string[] }
         Returns: Json
       }
+      set_project_team: {
+        Args: { p_project_id: string; p_team_id?: string }
+        Returns: Json
+      }
+      set_team_status: {
+        Args: {
+          p_status: Database["public"]["Enums"]["team_status"]
+          p_team_id: string
+        }
+        Returns: Json
+      }
       update_member_details: {
         Args: {
           p_employment_type?: Database["public"]["Enums"]["employment_type"]
           p_job_title?: string
           p_membership_id: string
+        }
+        Returns: Json
+      }
+      update_team: {
+        Args: {
+          p_color?: string
+          p_description?: string
+          p_icon?: string
+          p_name?: string
+          p_team_id: string
         }
         Returns: Json
       }
@@ -1755,6 +1820,8 @@ export type Database = {
         | "blocked"
         | "completed"
         | "cancelled"
+      team_role: "lead" | "member"
+      team_status: "active" | "archived"
       time_source: "timer" | "manual" | "integration" | "admin_adjustment"
       workspace_membership_status: "active" | "inactive"
       workspace_status: "active" | "archived"
@@ -1918,6 +1985,8 @@ export const Constants = {
       ],
       task_priority: ["low", "normal", "high", "urgent"],
       task_status: ["todo", "in_progress", "blocked", "completed", "cancelled"],
+      team_role: ["lead", "member"],
+      team_status: ["active", "archived"],
       time_source: ["timer", "manual", "integration", "admin_adjustment"],
       workspace_membership_status: ["active", "inactive"],
       workspace_status: ["active", "archived"],
