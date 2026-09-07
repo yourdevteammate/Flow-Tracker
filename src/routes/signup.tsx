@@ -122,7 +122,7 @@ function SignupPage() {
           <Label htmlFor="email" className="text-[12px]">
             Work email
           </Label>
-          <Input id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com" />
+          <Input id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com" readOnly={Boolean(invite && invitedEmail)} />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="password" className="text-[12px]">
