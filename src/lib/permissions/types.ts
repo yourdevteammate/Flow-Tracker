@@ -21,6 +21,12 @@ export const CAPABILITIES = [
   "members.manage",
   "members.roles.manage",
   "teams.manage",
+  "teams.view",
+  "teams.create",
+  "teams.manage_members",
+  "teams.assign_leads",
+  "teams.archive",
+  "teams.view_activity",
   "projects.create",
   "projects.manage",
   "projects.view_private",
@@ -51,4 +57,15 @@ export interface ProjectAccessContext {
   visibility: ProjectVisibility;
   projectRole?: ProjectRole | null;
   isProjectMember?: boolean;
+}
+
+/** Role inside a single team — completely separate from the organization role. */
+export type TeamRole = "lead" | "member";
+
+export interface TeamAccessContext {
+  role: OrganizationRole;
+  /** The signed-in person's role inside this specific team, if any. */
+  teamRole?: TeamRole | null;
+  /** Whether the person can reach the team's workspace. */
+  hasWorkspaceAccess?: boolean;
 }

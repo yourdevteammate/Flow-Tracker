@@ -71,6 +71,7 @@ const NAV: { section: string; items: NavItem[] }[] = [
     section: "Team",
     items: [
       { to: "/team", label: "Team", icon: Users, capability: "time.view_team" },
+      { to: "/teams", label: "Teams", icon: Users, capability: "teams.view" },
       {
         to: "/planner",
         label: "Planner",

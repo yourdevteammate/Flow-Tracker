@@ -182,7 +182,11 @@ export function OrganizationMembersPanel() {
               setTeamId(v);
             }}
             label="Team"
-            options={[["all", "All teams"], ...teams.map((t) => [t.id, t.name] as [string, string])]}
+            options={[
+              ["all", "All teams"],
+              ["unassigned", "No team"],
+              ...teams.map((t) => [t.id, t.name] as [string, string]),
+            ]}
           />
           <FilterSelect
             value={workspaceId}

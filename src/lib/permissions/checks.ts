@@ -1,5 +1,12 @@
 import { hasCapability } from "./matrix";
-import type { Capability, OrganizationRole, ProjectAccessContext, ProjectRole } from "./types";
+import type {
+  Capability,
+  OrganizationRole,
+  ProjectAccessContext,
+  ProjectRole,
+  TeamAccessContext,
+  TeamRole,
+} from "./types";
 
 /** Organization settings that influence what a member may do. */
 export interface PermissionSettings {
@@ -131,4 +138,29 @@ export const canViewReports = (c: RoleContext) => can(c, "reports.view");
 export const canViewExpenses = (c: RoleContext) => can(c, "expenses.view");
 export const canViewInvoices = (c: RoleContext) => can(c, "invoices.view");
 
-export type { OrganizationRole, ProjectRole, Capability };
+export type { OrganizationRole, ProjectRole, TeamRole, Capability };
+
+/* ---------------- teams (Stage 6) ----------------
+ * Team role is operational only. Being a team lead never grants organization
+ * administration, financial access, or visibility of other people's time.
+ */
+export const canViewTeams = (c: RoleContext) => can(c, "teams.view");
+export const canCreateTeam = (c: RoleContext) => can(c, "teams.create");
+
+export function canManageTeam(ctx: TeamAccessContext): boolean {
+  if (hasCapability(ctx.role, "teams.manage")) return true;
+  return ctx.teamRole === "lead";
+}
+
+/** Only owner/admin/manager may archive or restore a team. */
+export const canArchiveTeam = (ctx: TeamAccessContext) => hasCapability(ctx.role, "teams.archive");
+
+/** Leads may add/remove ordinary members of their own team. */
+export const canManageTeamMembers = (ctx: TeamAccessContext) => canManageTeam(ctx);
+
+/** Promoting or demoting leads stays with owner/admin/manager. */
+export const canAssignTeamLead = (ctx: TeamAccessContext) =>
+  hasCapability(ctx.role, "teams.assign_leads");
+
+export const canViewTeamActivity = (ctx: TeamAccessContext) =>
+  hasCapability(ctx.role, "teams.view_activity") || ctx.teamRole === "lead";
