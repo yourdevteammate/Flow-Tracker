@@ -104,7 +104,7 @@ function HomePage() {
         open={addTimeOpen}
         onOpenChange={setAddTimeOpen}
         workspaceId={identity.workspaceId}
-        defaults={timeDefaults ? { date: timeDefaults.date } : undefined}
+        defaults={{ date: timeDefaults?.date }}
       />
     </div>
   );
