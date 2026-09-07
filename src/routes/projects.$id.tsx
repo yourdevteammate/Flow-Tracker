@@ -43,28 +43,36 @@ import {
   changeProjectMemberRole,
   changeProjectOwner,
   createProjectSection,
-  createTask,
-  deleteTask,
   fetchEligibleProjectMembers,
   fetchProject,
   fetchProjectActivity,
   fetchProjectMembers,
   fetchProjectSections,
-  fetchProjectTasks,
   removeProjectMember,
   setProjectArchived,
   updateProject,
-  updateTask,
   PROJECT_STATUS_LABEL,
-  TASK_STATUS_LABEL,
   type BillingMethod,
   type BudgetType,
   type ProjectRow,
   type ProjectStatus,
   type ProjectVisibility,
-  type TaskRow,
-  type TaskStatus,
 } from "@/lib/projects/api";
+import {
+  TASK_PRIORITIES,
+  TASK_PRIORITY_LABEL,
+  TASK_STATUSES,
+  TASK_STATUS_LABEL,
+  createTask,
+  fetchTasks,
+  moveTask,
+  setTaskStatus,
+  type TaskPriority,
+  type TaskRow,
+  type TaskSort,
+  type TaskStatus,
+} from "@/lib/tasks/api";
+import { TaskDetailDrawer } from "@/components/app/task-detail";
 
 export const Route = createFileRoute("/projects/$id")({
   head: () => ({
@@ -87,7 +95,6 @@ export const Route = createFileRoute("/projects/$id")({
   component: ProjectDetailPage,
 });
 
-const TASK_STATUSES: TaskStatus[] = ["todo", "in_progress", "blocked", "completed"];
 
 function ProjectDetailPage() {
   const { id } = Route.useParams();
@@ -184,7 +191,13 @@ function ProjectDetailPage() {
             <OverviewTab project={project} />
           </TabsContent>
           <TabsContent value="tasks" className="mt-3">
-            <TasksTab project={project} canEdit={canCollaborate} onChanged={invalidate} />
+            <TasksTab
+              project={project}
+              canEdit={canCollaborate}
+              canManage={canManage}
+              onChanged={invalidate}
+            />
+
           </TabsContent>
           <TabsContent value="members" className="mt-3">
             <MembersTab
@@ -222,9 +235,10 @@ function OverviewTab({ project }: { project: ProjectRow }) {
     : 0;
 
   const tasksQuery = useQuery({
-    queryKey: ["project-tasks", project.id],
-    queryFn: () => fetchProjectTasks(project.id),
+    queryKey: ["project-tasks", project.id, "overview"],
+    queryFn: () => fetchTasks({ projectId: project.id, status: "open", sort: "due", limit: 50 }),
   });
+
   const upcoming = (tasksQuery.data ?? [])
     .filter((t) => t.dueDate && t.status !== "completed" && t.status !== "cancelled")
     .sort((a, b) => (a.dueDate! < b.dueDate! ? -1 : 1))
@@ -295,20 +309,42 @@ function OverviewTab({ project }: { project: ProjectRow }) {
 function TasksTab({
   project,
   canEdit,
+  canManage,
   onChanged,
 }: {
   project: ProjectRow;
   canEdit: boolean;
+  canManage: boolean;
   onChanged: () => void;
 }) {
   const queryClient = useQueryClient();
+  const identity = useIdentity();
   const [view, setView] = useState<"list" | "board">("list");
   const [title, setTitle] = useState("");
-  const [confirm, setConfirm] = useState<TaskRow | null>(null);
+  const [openTaskId, setOpenTaskId] = useState<string | null>(null);
+  const [dragId, setDragId] = useState<string | null>(null);
+
+  const [status, setStatus] = useState<TaskStatus | "all" | "open">("all");
+  const [priority, setPriority] = useState<TaskPriority | "all">("all");
+  const [assignee, setAssignee] = useState<string>("all");
+  const [due, setDue] = useState<"all" | "today" | "upcoming" | "overdue" | "none">("all");
+  const [search, setSearch] = useState("");
+  const [sort, setSort] = useState<TaskSort>("position");
+
+  const filters = {
+    projectId: project.id,
+    status,
+    priority,
+    assigneeMembershipId: assignee,
+    due,
+    search,
+    sort,
+    topLevelOnly: true,
+  };
 
   const tasksQuery = useQuery({
-    queryKey: ["project-tasks", project.id],
-    queryFn: () => fetchProjectTasks(project.id),
+    queryKey: ["project-tasks", project.id, filters],
+    queryFn: () => fetchTasks(filters),
   });
   const sectionsQuery = useQuery({
     queryKey: ["project-sections", project.id],
@@ -325,7 +361,7 @@ function TasksTab({
   };
 
   const add = useMutation({
-    mutationFn: () => createTask(project, { title }),
+    mutationFn: () => createTask(project.id, { title: title.trim() }),
     onSuccess: () => {
       setTitle("");
       refresh();
@@ -333,33 +369,121 @@ function TasksTab({
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const patch = useMutation({
-    mutationFn: ({ id, input }: { id: string; input: Parameters<typeof updateTask>[1] }) =>
-      updateTask(id, input),
+  const move = useMutation({
+    mutationFn: ({ id, sectionId }: { id: string; sectionId: string | null }) =>
+      moveTask(id, sectionId),
     onSuccess: refresh,
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const remove = useMutation({
-    mutationFn: (taskId: string) => deleteTask(taskId),
-    onSuccess: () => {
-      toast.success("Task removed");
-      refresh();
-    },
+  const changeStatus = useMutation({
+    mutationFn: ({ id, next }: { id: string; next: TaskStatus }) => setTaskStatus(id, next),
+    onSuccess: refresh,
     onError: (e: Error) => toast.error(e.message),
   });
 
   const tasks = tasksQuery.data ?? [];
+  const sections = sectionsQuery.data ?? [];
   const people = peopleQuery.data ?? [];
+  const groups: { id: string | null; name: string; tasks: TaskRow[] }[] = [
+    ...sections.map((s) => ({
+      id: s.id as string | null,
+      name: s.name,
+      tasks: tasks.filter((t) => t.sectionId === s.id),
+    })),
+    { id: null, name: "No section", tasks: tasks.filter((t) => !t.sectionId) },
+  ].filter((g) => g.id !== null || g.tasks.length > 0);
+
+  const dropOn = (sectionId: string | null) => {
+    if (!canEdit || !dragId) return;
+    const task = tasks.find((t) => t.id === dragId);
+    setDragId(null);
+    if (task && task.sectionId !== sectionId) move.mutate({ id: task.id, sectionId });
+  };
 
   return (
     <Panel
       title={`Tasks · ${tasks.length}`}
       bodyClassName="p-0"
       actions={
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search tasks"
+            className="h-7 w-[150px] text-[12px]"
+          />
+          <Select value={status} onValueChange={(v) => setStatus(v as typeof status)}>
+            <SelectTrigger className="h-7 w-[125px] text-[12px]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Any status</SelectItem>
+              <SelectItem value="open">Open only</SelectItem>
+              {TASK_STATUSES.map((s) => (
+                <SelectItem key={s} value={s}>
+                  {TASK_STATUS_LABEL[s]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select value={priority} onValueChange={(v) => setPriority(v as typeof priority)}>
+            <SelectTrigger className="h-7 w-[115px] text-[12px]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Any priority</SelectItem>
+              {TASK_PRIORITIES.map((p) => (
+                <SelectItem key={p} value={p}>
+                  {TASK_PRIORITY_LABEL[p]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select value={assignee} onValueChange={setAssignee}>
+            <SelectTrigger className="h-7 w-[140px] text-[12px]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Anyone</SelectItem>
+              {identity.membershipId ? (
+                <SelectItem value={identity.membershipId}>Assigned to me</SelectItem>
+              ) : null}
+              <SelectItem value="none">Unassigned</SelectItem>
+              {people.map((m) => (
+                <SelectItem key={m.membershipId} value={m.membershipId}>
+                  {m.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select value={due} onValueChange={(v) => setDue(v as typeof due)}>
+            <SelectTrigger className="h-7 w-[110px] text-[12px]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Any date</SelectItem>
+              <SelectItem value="today">Due today</SelectItem>
+              <SelectItem value="upcoming">Upcoming</SelectItem>
+              <SelectItem value="overdue">Overdue</SelectItem>
+              <SelectItem value="none">No due date</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select value={sort} onValueChange={(v) => setSort(v as TaskSort)}>
+            <SelectTrigger className="h-7 w-[120px] text-[12px]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="position">Manual order</SelectItem>
+              <SelectItem value="due">Due date</SelectItem>
+              <SelectItem value="priority">Priority</SelectItem>
+              <SelectItem value="created">Newest</SelectItem>
+              <SelectItem value="updated">Recently updated</SelectItem>
+              <SelectItem value="title">Name</SelectItem>
+            </SelectContent>
+          </Select>
           <Select value={view} onValueChange={(v) => setView(v as typeof view)}>
-            <SelectTrigger className="h-7 w-[100px] text-[12px]">
+            <SelectTrigger className="h-7 w-[90px] text-[12px]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -397,193 +521,183 @@ function TasksTab({
           <Loader2 className="h-4 w-4 animate-spin" />
         </div>
       ) : tasks.length === 0 ? (
-        <EmptyState title="No tasks yet" description="Break the work down into tasks." />
+        <EmptyState title="No tasks found" description="Adjust the filters, or add a task." />
       ) : view === "board" ? (
         <div className="flex gap-3 overflow-x-auto p-3">
-          {TASK_STATUSES.map((status) => (
-            <div key={status} className="min-w-[220px] flex-1">
+          {TASK_STATUSES.map((columnStatus) => (
+            <div
+              key={columnStatus}
+              className="min-w-[230px] flex-1 rounded border border-transparent p-1"
+              onDragOver={(e) => canEdit && e.preventDefault()}
+              onDrop={() => {
+                if (!canEdit || !dragId) return;
+                const task = tasks.find((t) => t.id === dragId);
+                setDragId(null);
+                if (task && task.status !== columnStatus)
+                  changeStatus.mutate({ id: task.id, next: columnStatus });
+              }}
+            >
               <div className="mb-2 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
-                {TASK_STATUS_LABEL[status]} · {tasks.filter((t) => t.status === status).length}
+                {TASK_STATUS_LABEL[columnStatus]} ·{" "}
+                {tasks.filter((t) => t.status === columnStatus).length}
               </div>
               <div className="space-y-2">
                 {tasks
-                  .filter((t) => t.status === status)
+                  .filter((t) => t.status === columnStatus)
                   .map((t) => (
-                    <div key={t.id} className="rounded border border-border bg-surface p-2.5">
-                      <div className="text-[13px]">{t.title}</div>
-                      <div className="mt-1 flex items-center justify-between text-[11px] text-muted-foreground">
-                        <span>{t.assignees.map((a) => a.name).join(", ") || "Unassigned"}</span>
-                        <span>{t.dueDate ?? ""}</span>
-                      </div>
-                    </div>
+                    <TaskCard
+                      key={t.id}
+                      task={t}
+                      draggable={canEdit}
+                      onDragStart={() => setDragId(t.id)}
+                      onOpen={() => setOpenTaskId(t.id)}
+                    />
                   ))}
               </div>
             </div>
           ))}
         </div>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[820px] text-[13px]">
-            <thead>
-              <tr className="border-b border-border text-[11px] tracking-wide text-muted-foreground uppercase">
-                <th className="data-cell text-left font-medium">Task</th>
-                <th className="data-cell text-left font-medium">Status</th>
-                <th className="data-cell text-left font-medium">Section</th>
-                <th className="data-cell text-left font-medium">Assignees</th>
-                <th className="data-cell text-left font-medium">Due</th>
-                <th className="data-cell text-right font-medium">Estimate (h)</th>
-                <th className="data-cell" />
-              </tr>
-            </thead>
-            <tbody>
-              {tasks.map((t) => (
-                <tr key={t.id} className="border-b border-border last:border-0">
-                  <td className="data-cell">
-                    {canEdit ? (
-                      <Input
-                        defaultValue={t.title}
-                        className="h-7 border-transparent px-1 text-[13px] hover:border-border"
-                        onBlur={(e) => {
-                          const value = e.target.value.trim();
-                          if (value && value !== t.title)
-                            patch.mutate({ id: t.id, input: { title: value } });
-                        }}
-                      />
-                    ) : (
-                      t.title
-                    )}
-                  </td>
-                  <td className="data-cell">
-                    <Select
-                      value={t.status}
-                      disabled={!canEdit}
-                      onValueChange={(v) =>
-                        patch.mutate({ id: t.id, input: { status: v as TaskStatus } })
-                      }
-                    >
-                      <SelectTrigger className="h-7 w-[130px] text-[12px]">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {TASK_STATUSES.map((s) => (
-                          <SelectItem key={s} value={s}>
-                            {TASK_STATUS_LABEL[s]}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </td>
-                  <td className="data-cell">
-                    <Select
-                      value={t.sectionId ?? "none"}
-                      disabled={!canEdit}
-                      onValueChange={(v) =>
-                        patch.mutate({
-                          id: t.id,
-                          input: { sectionId: v === "none" ? null : v },
-                        })
-                      }
-                    >
-                      <SelectTrigger className="h-7 w-[140px] text-[12px]">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="none">No section</SelectItem>
-                        {(sectionsQuery.data ?? []).map((s) => (
-                          <SelectItem key={s.id} value={s.id}>
-                            {s.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </td>
-                  <td className="data-cell">
-                    <Select
-                      value={t.assignees[0]?.membershipId ?? "none"}
-                      disabled={!canEdit}
-                      onValueChange={(v) =>
-                        patch.mutate({
-                          id: t.id,
-                          input: { assigneeIds: v === "none" ? [] : [v] },
-                        })
-                      }
-                    >
-                      <SelectTrigger className="h-7 w-[150px] text-[12px]">
-                        <SelectValue placeholder="Unassigned" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="none">Unassigned</SelectItem>
-                        {people.map((m) => (
-                          <SelectItem key={m.membershipId} value={m.membershipId}>
-                            {m.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </td>
-                  <td className="data-cell">
-                    <Input
-                      type="date"
-                      defaultValue={t.dueDate ?? ""}
-                      disabled={!canEdit}
-                      className="h-7 w-[140px] text-[12px]"
-                      onChange={(e) =>
-                        patch.mutate({ id: t.id, input: { dueDate: e.target.value || null } })
-                      }
-                    />
-                  </td>
-                  <td className="data-cell text-right">
-                    <Input
-                      type="number"
-                      min={0}
-                      step="0.25"
-                      disabled={!canEdit}
-                      defaultValue={t.estimatedMinutes ? t.estimatedMinutes / 60 : ""}
-                      className="h-7 w-[80px] text-right text-[12px]"
-                      onBlur={(e) => {
-                        const hours = Number(e.target.value);
-                        patch.mutate({
-                          id: t.id,
-                          input: {
-                            estimatedMinutes: e.target.value ? Math.round(hours * 60) : null,
-                          },
-                        });
-                      }}
-                    />
-                  </td>
-                  <td className="data-cell text-right">
-                    {canEdit ? (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="h-7"
-                        onClick={() => setConfirm(t)}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
-                    ) : null}
-                  </td>
-                </tr>
+        <div className="divide-y divide-border">
+          {groups.map((group) => (
+            <div
+              key={group.id ?? "none"}
+              onDragOver={(e) => canEdit && e.preventDefault()}
+              onDrop={() => dropOn(group.id)}
+            >
+              <div className="flex items-center justify-between bg-surface px-3 py-1.5 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+                <span>
+                  {group.name} · {group.tasks.length}
+                </span>
+              </div>
+              {group.tasks.map((t) => (
+                <TaskRowLine
+                  key={t.id}
+                  task={t}
+                  canEdit={canEdit}
+                  draggable={canEdit && sort === "position"}
+                  onDragStart={() => setDragId(t.id)}
+                  onOpen={() => setOpenTaskId(t.id)}
+                  onToggle={(next) => changeStatus.mutate({ id: t.id, next })}
+                />
               ))}
-            </tbody>
-          </table>
+              {!group.tasks.length ? (
+                <div className="px-3 py-2 text-[12px] text-muted-foreground">No tasks here.</div>
+              ) : null}
+            </div>
+          ))}
         </div>
       )}
 
-      <ConfirmDialog
-        open={Boolean(confirm)}
-        onOpenChange={(v) => (!v ? setConfirm(null) : null)}
-        title="Remove this task?"
-        description="Tracked time and history are kept."
-        confirmLabel="Remove"
-        onConfirm={() => {
-          if (confirm) remove.mutate(confirm.id);
-          setConfirm(null);
-        }}
+      <TaskDetailDrawer
+        taskId={openTaskId}
+        onOpenChange={(open) => (!open ? setOpenTaskId(null) : null)}
+        canEdit={canEdit}
+        canDelete={canManage}
+        people={people}
+        sections={sections}
+        onChanged={refresh}
+        onOpenTask={(id) => setOpenTaskId(id)}
       />
     </Panel>
   );
 }
+
+const PRIORITY_TONE: Record<TaskPriority, "neutral" | "primary" | "warning" | "danger"> = {
+  low: "neutral",
+  normal: "primary",
+  high: "warning",
+  urgent: "danger",
+};
+
+function TaskRowLine({
+  task,
+  canEdit,
+  draggable,
+  onDragStart,
+  onOpen,
+  onToggle,
+}: {
+  task: TaskRow;
+  canEdit: boolean;
+  draggable: boolean;
+  onDragStart: () => void;
+  onOpen: () => void;
+  onToggle: (next: TaskStatus) => void;
+}) {
+  const overdue =
+    task.dueDate &&
+    task.status !== "completed" &&
+    task.status !== "cancelled" &&
+    new Date(task.dueDate) < new Date(new Date().toDateString());
+  return (
+    <div
+      draggable={draggable}
+      onDragStart={onDragStart}
+      className="flex items-center gap-2 px-3 py-2 hover:bg-surface"
+    >
+      <input
+        type="checkbox"
+        checked={task.status === "completed"}
+        disabled={!canEdit}
+        onChange={(e) => onToggle(e.target.checked ? "completed" : "todo")}
+      />
+      <button type="button" onClick={onOpen} className="min-w-0 flex-1 text-left">
+        <span className="text-[13px] hover:underline">{task.title}</span>
+        <span className="ml-2 text-[11px] text-muted-foreground">
+          {task.subtaskTotal ? `${task.subtaskDone}/${task.subtaskTotal} subtasks` : ""}
+          {task.commentCount ? ` · ${task.commentCount} comments` : ""}
+        </span>
+      </button>
+      {task.blocked ? <StatusBadge tone="warning">Blocked</StatusBadge> : null}
+      <StatusBadge tone={PRIORITY_TONE[task.priority]}>
+        {TASK_PRIORITY_LABEL[task.priority]}
+      </StatusBadge>
+      <span className="w-[120px] truncate text-[11px] text-muted-foreground">
+        {task.assignees.map((a) => a.name).join(", ") || "Unassigned"}
+      </span>
+      <span className={`w-[90px] text-[11px] ${overdue ? "text-destructive" : "text-muted-foreground"}`}>
+        {task.dueDate ?? ""}
+      </span>
+      <span className="w-[60px] text-right text-[11px] text-muted-foreground">
+        {task.estimatedMinutes ? `${task.estimatedMinutes / 60}h` : ""}
+      </span>
+    </div>
+  );
+}
+
+function TaskCard({
+  task,
+  draggable,
+  onDragStart,
+  onOpen,
+}: {
+  task: TaskRow;
+  draggable: boolean;
+  onDragStart: () => void;
+  onOpen: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      draggable={draggable}
+      onDragStart={onDragStart}
+      onClick={onOpen}
+      className="block w-full rounded border border-border bg-surface p-2.5 text-left hover:border-primary"
+    >
+      <div className="text-[13px]">{task.title}</div>
+      <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+        <StatusBadge tone={PRIORITY_TONE[task.priority]}>
+          {TASK_PRIORITY_LABEL[task.priority]}
+        </StatusBadge>
+        {task.blocked ? <StatusBadge tone="warning">Blocked</StatusBadge> : null}
+        <span>{task.assignees.map((a) => a.name).join(", ") || "Unassigned"}</span>
+        {task.dueDate ? <span>· {task.dueDate}</span> : null}
+      </div>
+    </button>
+  );
+}
+
 
 /* ---------------- members ---------------- */
 

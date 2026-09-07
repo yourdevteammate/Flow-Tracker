@@ -16,6 +16,7 @@ import { Route as ExpensesRouteImport } from './routes/expenses'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as InvoicesRouteImport } from './routes/invoices'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as MyTasksRouteImport } from './routes/my-tasks'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as PlannerRouteImport } from './routes/planner'
 import { Route as ReportsRouteImport } from './routes/reports'
@@ -63,6 +64,11 @@ const InvoicesRoute = InvoicesRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MyTasksRoute = MyTasksRouteImport.update({
+  id: '/my-tasks',
+  path: '/my-tasks',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OnboardingRoute = OnboardingRouteImport.update({
@@ -139,6 +145,7 @@ export interface FileRoutesByFullPath {
   '/forgot-password': typeof ForgotPasswordRoute
   '/invoices': typeof InvoicesRoute
   '/login': typeof LoginRoute
+  '/my-tasks': typeof MyTasksRoute
   '/onboarding': typeof OnboardingRoute
   '/planner': typeof PlannerRoute
   '/reports': typeof ReportsRoute
@@ -161,6 +168,7 @@ export interface FileRoutesByTo {
   '/forgot-password': typeof ForgotPasswordRoute
   '/invoices': typeof InvoicesRoute
   '/login': typeof LoginRoute
+  '/my-tasks': typeof MyTasksRoute
   '/onboarding': typeof OnboardingRoute
   '/planner': typeof PlannerRoute
   '/reports': typeof ReportsRoute
@@ -184,6 +192,7 @@ export interface FileRoutesById {
   '/forgot-password': typeof ForgotPasswordRoute
   '/invoices': typeof InvoicesRoute
   '/login': typeof LoginRoute
+  '/my-tasks': typeof MyTasksRoute
   '/onboarding': typeof OnboardingRoute
   '/planner': typeof PlannerRoute
   '/reports': typeof ReportsRoute
@@ -208,6 +217,7 @@ export interface FileRouteTypes {
     | '/forgot-password'
     | '/invoices'
     | '/login'
+    | '/my-tasks'
     | '/onboarding'
     | '/planner'
     | '/reports'
@@ -230,6 +240,7 @@ export interface FileRouteTypes {
     | '/forgot-password'
     | '/invoices'
     | '/login'
+    | '/my-tasks'
     | '/onboarding'
     | '/planner'
     | '/reports'
@@ -252,6 +263,7 @@ export interface FileRouteTypes {
     | '/forgot-password'
     | '/invoices'
     | '/login'
+    | '/my-tasks'
     | '/onboarding'
     | '/planner'
     | '/reports'
@@ -275,6 +287,7 @@ export interface RootRouteChildren {
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   InvoicesRoute: typeof InvoicesRoute
   LoginRoute: typeof LoginRoute
+  MyTasksRoute: typeof MyTasksRoute
   OnboardingRoute: typeof OnboardingRoute
   PlannerRoute: typeof PlannerRoute
   ReportsRoute: typeof ReportsRoute
@@ -339,6 +352,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/my-tasks': {
+      id: '/my-tasks'
+      path: '/my-tasks'
+      fullPath: '/my-tasks'
+      preLoaderRoute: typeof MyTasksRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/onboarding': {
@@ -443,6 +463,7 @@ const rootRouteChildren: RootRouteChildren = {
   ForgotPasswordRoute: ForgotPasswordRoute,
   InvoicesRoute: InvoicesRoute,
   LoginRoute: LoginRoute,
+  MyTasksRoute: MyTasksRoute,
   OnboardingRoute: OnboardingRoute,
   PlannerRoute: PlannerRoute,
   ReportsRoute: ReportsRoute,
