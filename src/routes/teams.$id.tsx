@@ -271,7 +271,9 @@ function TeamDetail({ team }: { team: TeamRow }) {
               ) : teamMembers.length === 0 ? (
                 <EmptyState
                   title="No members yet"
-                  description={canManage ? "Add existing organization members to this team." : undefined}
+                  {...(canManage
+                    ? { description: "Add existing organization members to this team." }
+                    : {})}
                 />
               ) : (
                 <table className="w-full min-w-[860px] text-[13px]">
@@ -583,7 +585,7 @@ function ConfirmButton({
         open={open}
         onOpenChange={setOpen}
         title={title}
-        description={description}
+        {...(description ? { description } : {})}
         confirmLabel={confirmLabel}
         onConfirm={onConfirm}
       />

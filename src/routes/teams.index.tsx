@@ -141,11 +141,9 @@ function TeamsPage() {
           ) : rows.length === 0 ? (
             <EmptyState
               title={perms.canCreateTeam ? "No teams yet" : "No teams have been assigned yet"}
-              description={
-                perms.canCreateTeam
-                  ? "Create a team to organize members and projects."
-                  : undefined
-              }
+              {...(perms.canCreateTeam
+                ? { description: "Create a team to organize members and projects." }
+                : {})}
             />
           ) : (
             <div className="overflow-x-auto">

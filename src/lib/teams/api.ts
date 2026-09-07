@@ -413,7 +413,7 @@ export async function changeTeamRole(
 export async function setProjectTeam(projectId: string, teamId: string | null): Promise<void> {
   const { error } = await supabase.rpc("set_project_team", {
     p_project_id: projectId,
-    p_team_id: teamId,
+    p_team_id: teamId ?? undefined,
   });
   if (error) throw new Error(error.message);
 }
