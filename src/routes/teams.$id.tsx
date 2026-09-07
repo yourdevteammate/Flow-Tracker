@@ -168,7 +168,8 @@ function TeamDetail({ team }: { team: TeamRow }) {
             </StatusBadge>
             {canArchive ? (
               team.status === "active" ? (
-                <ConfirmDialog
+                <ConfirmButton
+                  label="Archive"
                   title="Archive team"
                   description={
                     activeProjects.length > 0
@@ -177,11 +178,6 @@ function TeamDetail({ team }: { team: TeamRow }) {
                   }
                   confirmLabel="Archive team"
                   onConfirm={() => statusMutation.mutate("archived")}
-                  trigger={
-                    <Button size="sm" variant="outline" className="h-7 px-2 text-[12px]">
-                      Archive
-                    </Button>
-                  }
                 />
               ) : (
                 <Button
@@ -343,7 +339,9 @@ function TeamDetail({ team }: { team: TeamRow }) {
                         </td>
                         <td className="data-cell text-right">
                           {canManage && (m.teamRole !== "lead" || canAssignLead) ? (
-                            <ConfirmDialog
+                            <ConfirmButton
+                              label="Remove"
+                              small
                               title="Remove from team"
                               description={`${m.name} stays in the organization, workspace and their projects — only the team link is removed.`}
                               confirmLabel="Remove"
@@ -355,15 +353,6 @@ function TeamDetail({ team }: { team: TeamRow }) {
                                   })
                                   .catch((e: Error) => toast.error(e.message));
                               }}
-                              trigger={
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  className="h-6 px-2 text-[11px]"
-                                >
-                                  Remove
-                                </Button>
-                              }
                             />
                           ) : null}
                         </td>
@@ -561,5 +550,43 @@ function AddMembersDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function ConfirmButton({
+  label,
+  title,
+  description,
+  confirmLabel,
+  onConfirm,
+  small,
+}: {
+  label: string;
+  title: string;
+  description?: string;
+  confirmLabel: string;
+  onConfirm: () => void;
+  small?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button
+        size="sm"
+        variant="outline"
+        className={small ? "h-6 px-2 text-[11px]" : "h-7 px-2 text-[12px]"}
+        onClick={() => setOpen(true)}
+      >
+        {label}
+      </Button>
+      <ConfirmDialog
+        open={open}
+        onOpenChange={setOpen}
+        title={title}
+        description={description}
+        confirmLabel={confirmLabel}
+        onConfirm={onConfirm}
+      />
+    </>
   );
 }
