@@ -12,7 +12,7 @@ import {
   FolderKanban,
   Home,
   ListChecks,
-
+  Plus,
   Receipt,
   Settings,
   Users,
@@ -35,6 +35,7 @@ import { cn } from "@/lib/utils";
 import { useHydrated, useIdentity, useWorkspace } from "./workspace";
 import { GlobalTimer } from "./global-timer";
 import { UserAvatar } from "./common";
+import { CreateWorkspaceDialog } from "./create-workspace-dialog";
 import { ROLE_LABEL, usePermissions, type Capability } from "@/lib/permissions";
 import { useAuth } from "@/lib/auth/auth-context";
 import { useOrganization } from "@/lib/auth/organization-context";
@@ -125,6 +126,8 @@ const NAV: { section: string; items: NavItem[] }[] = [
 ];
 
 function OrgSwitcher({ collapsed }: { collapsed: boolean }) {
+  const [createWorkspaceOpen, setCreateWorkspaceOpen] = useState(false);
+  const perms = usePermissions();
   const {
     organizations,
     workspaces,
@@ -135,7 +138,8 @@ function OrgSwitcher({ collapsed }: { collapsed: boolean }) {
   } = useOrganization();
 
   return (
-    <div className="flex h-12 items-center gap-2 border-b border-sidebar-border px-3">
+    <>
+      <div className="flex h-12 items-center gap-2 border-b border-sidebar-border px-3">
       <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-primary text-[11px] font-bold text-primary-foreground">
         {(activeOrganization?.name ?? "CH").slice(0, 2).toUpperCase()}
       </div>
@@ -181,12 +185,26 @@ function OrgSwitcher({ collapsed }: { collapsed: boolean }) {
                     </DropdownMenuRadioItem>
                   ))}
                 </DropdownMenuRadioGroup>
+                {perms.canManageWorkspace ? (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      className="text-xs"
+                      onSelect={() => setCreateWorkspaceOpen(true)}
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      Add workspace
+                    </DropdownMenuItem>
+                  </>
+                ) : null}
               </>
             ) : null}
           </DropdownMenuContent>
         </DropdownMenu>
       ) : null}
-    </div>
+      </div>
+      <CreateWorkspaceDialog open={createWorkspaceOpen} onOpenChange={setCreateWorkspaceOpen} />
+    </>
   );
 }
 
