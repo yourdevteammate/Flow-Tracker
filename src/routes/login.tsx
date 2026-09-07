@@ -61,11 +61,22 @@ function LoginPage() {
   return (
     <AuthShell
       title="Sign in"
-      subtitle="Welcome back. Enter your details to continue."
+      subtitle={
+        invite
+          ? "Sign in to accept your invitation."
+          : "Welcome back. Enter your details to continue."
+      }
       footer={
         <>
           Don't have an account?{" "}
-          <Link to="/signup" className="font-medium text-primary hover:underline">
+          <Link
+            to="/signup"
+            search={{
+              ...(invite ? { invite } : {}),
+              ...(invitedEmail ? { email: invitedEmail } : {}),
+            }}
+            className="font-medium text-primary hover:underline"
+          >
             Create account
           </Link>
         </>
@@ -84,6 +95,7 @@ function LoginPage() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@company.com"
+            readOnly={Boolean(invite && invitedEmail)}
           />
         </div>
         <div className="space-y-1.5">
