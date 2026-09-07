@@ -224,16 +224,16 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
       const { data, error: rpcError } = await supabase.rpc("create_workspace", {
         p_organization_id: activeOrgId,
         p_name: input.name.trim(),
-        p_description: input.description?.trim() || undefined,
-        p_timezone: input.timezone,
-        p_currency: input.currency,
-        p_week_start: input.weekStart,
+        ...(input.description?.trim() ? { p_description: input.description.trim() } : {}),
+        ...(input.timezone ? { p_timezone: input.timezone } : {}),
+        ...(input.currency ? { p_currency: input.currency } : {}),
+        ...(input.weekStart !== undefined ? { p_week_start: input.weekStart } : {}),
       });
       if (rpcError) throw new Error(rpcError.message);
 
       const workspaceId =
         data && typeof data === "object" && !Array.isArray(data) && "workspace_id" in data
-          ? String(data.workspace_id)
+          ? String(data["workspace_id"])
           : null;
       if (!workspaceId) throw new Error("The workspace was created, but could not be selected.");
 
