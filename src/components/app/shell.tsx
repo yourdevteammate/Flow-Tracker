@@ -11,6 +11,8 @@ import {
   Clock,
   FolderKanban,
   Home,
+  ListChecks,
+
   Receipt,
   Settings,
   Users,
@@ -52,8 +54,12 @@ const NAV: { section: string; items: NavItem[] }[] = [
   { section: "", items: [{ to: "/", label: "Home", icon: Home }] },
   {
     section: "Time",
-    items: [{ to: "/time", label: "My Time", icon: Clock, capability: "time.view_own" }],
+    items: [
+      { to: "/time", label: "My Time", icon: Clock, capability: "time.view_own" },
+      { to: "/my-tasks", label: "My Tasks", icon: ListChecks, capability: "time.view_own" },
+    ],
   },
+
   {
     section: "Work",
     items: [
