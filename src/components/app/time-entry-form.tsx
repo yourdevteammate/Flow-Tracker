@@ -35,8 +35,10 @@ export function TimeEntryFormDialog({
   open: boolean;
   onOpenChange: (v: boolean) => void;
   workspaceId: string | null;
-  entry?: TimeEntryRow | null;
-  defaults?: { date?: string; projectId?: string | null; taskId?: string | null; label?: string };
+  entry?: TimeEntryRow | null | undefined;
+  defaults?:
+    | { date?: string | undefined; projectId?: string | null; taskId?: string | null; label?: string | undefined }
+    | undefined;
 }) {
   const qc = useQueryClient();
   const [mode, setMode] = useState<"duration" | "interval">("duration");
