@@ -97,6 +97,7 @@ function OnboardingPage() {
     <AuthShell
       title="Create your workspace"
       subtitle="Set up your organization so your team can start managing projects and tracking time."
+      showHistoryNav={false}
     >
       <AuthError message={error} />
       <form onSubmit={onSubmit} className="space-y-4">
