@@ -89,11 +89,22 @@ function SignupPage() {
   return (
     <AuthShell
       title="Create your account"
-      subtitle="Start tracking time and managing your team's work."
+      subtitle={
+        invite
+          ? "Create your account to accept your invitation."
+          : "Start tracking time and managing your team's work."
+      }
       footer={
         <>
           Already have an account?{" "}
-          <Link to="/login" className="font-medium text-primary hover:underline">
+          <Link
+            to="/login"
+            search={{
+              ...(invite ? { invite } : {}),
+              ...(invitedEmail ? { email: invitedEmail } : {}),
+            }}
+            className="font-medium text-primary hover:underline"
+          >
             Sign in
           </Link>
         </>
