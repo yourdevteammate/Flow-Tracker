@@ -110,8 +110,8 @@ export async function fetchMembers(filters: MemberFilters): Promise<MemberPage> 
       joinedAt: m.joined_at,
       fullName: p?.display_name || p?.full_name || "Member",
       email: p?.email ?? null,
-      teams: [],
-      workspaces: [],
+      teams: [] as MemberRow["teams"],
+      workspaces: [] as MemberRow["workspaces"],
     } satisfies MemberRow;
   });
 
