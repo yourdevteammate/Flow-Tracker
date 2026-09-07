@@ -40,7 +40,7 @@ import {
 import { formatDuration, formatMoney, formatStopwatch, isoDate, weekStartOf } from "@/lib/format";
 import type { ID } from "@/lib/data/types";
 
-export const Route = createFileRoute("/")({
+export const Route = createFileRoute("/dashboard")({
   head: () => ({
     meta: [
       { title: "Home — Chronoly workspace overview" },
