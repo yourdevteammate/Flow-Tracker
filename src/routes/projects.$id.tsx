@@ -1,570 +1,1221 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { format } from "date-fns";
-import { ArrowLeft, Plus, Trash2 } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft, Loader2, Plus, Star, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
-  BudgetProgress,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
   ConfirmDialog,
   EmptyState,
   KeyValue,
-  LockBadge,
   PageHeader,
   Panel,
   StatusBadge,
   UserAvatar,
 } from "@/components/app/common";
-import { useWorkspace } from "@/components/app/workspace";
+import { AccessDenied } from "@/components/app/permission";
+import { useOrganization } from "@/lib/auth/organization-context";
+import { useIdentity } from "@/components/app/workspace";
+import { usePermissions } from "@/lib/permissions";
+import type { ProjectRole } from "@/lib/permissions";
+import { fetchClients } from "@/lib/clients/api";
+import { fetchTeams } from "@/lib/teams/api";
 import {
+  addProjectMembers,
+  changeProjectMemberRole,
+  changeProjectOwner,
+  createProjectSection,
   createTask,
-  deleteProject,
   deleteTask,
-  setProjectMembers,
+  fetchEligibleProjectMembers,
+  fetchProject,
+  fetchProjectActivity,
+  fetchProjectMembers,
+  fetchProjectSections,
+  fetchProjectTasks,
+  removeProjectMember,
+  setProjectArchived,
   updateProject,
   updateTask,
-} from "@/lib/data/actions";
-import { projectStats, taskStats, sumSeconds } from "@/lib/calc";
-import { formatDuration, formatMoney } from "@/lib/format";
-import type { BillingMethod, BudgetType, TaskStatus } from "@/lib/data/types";
-import { billingLabel } from "./projects.index";
+  PROJECT_STATUS_LABEL,
+  TASK_STATUS_LABEL,
+  type BillingMethod,
+  type BudgetType,
+  type ProjectRow,
+  type ProjectStatus,
+  type ProjectVisibility,
+  type TaskRow,
+  type TaskStatus,
+} from "@/lib/projects/api";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/projects/$id")({
   head: () => ({
     meta: [
-      { title: "Project detail — tasks, time and budget" },
+      { title: "Project — tasks, members and progress" },
       {
         name: "description",
-        content: "Task board, tracked time, team rates and budget controls for a single project.",
+        content:
+          "Project workspace with tasks, members, owner, client, team, dates, budget settings and full activity history.",
       },
-      { property: "og:title", content: "Project detail — tasks, time and budget" },
+      { property: "og:title", content: "Project — tasks, members and progress" },
       {
         property: "og:description",
-        content: "Task board, tracked time, team rates and budget controls for a single project.",
+        content: "Tasks, members, dates and activity for a single project.",
       },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
-  component: ProjectDetail,
+  component: ProjectDetailPage,
 });
 
-function ProjectDetail() {
-  const { id } = Route.useParams();
-  const { db, currency, perms } = useWorkspace();
-  const project = db.projects.find((p) => p.id === id);
+const TASK_STATUSES: TaskStatus[] = ["todo", "in_progress", "blocked", "completed"];
 
-  if (!project) {
+function ProjectDetailPage() {
+  const { id } = Route.useParams();
+  const identity = useIdentity();
+  const perms = usePermissions();
+  const queryClient = useQueryClient();
+  const membershipId = identity.membershipId;
+
+  const projectQuery = useQuery({
+    queryKey: ["project", id, membershipId],
+    queryFn: () => fetchProject(id, membershipId),
+  });
+
+  const project = projectQuery.data ?? null;
+  const ctx = project
+    ? { visibility: project.visibility, projectRole: project.myProjectRole, isProjectMember: Boolean(project.myProjectRole) }
+    : null;
+
+  const canManage = ctx ? perms.canManageProject(ctx) : false;
+  const canAdminister = ctx ? perms.canAdministerProject(ctx) : false;
+  const canCollaborate = ctx ? perms.canCollaborateOnProject(ctx) : false;
+
+  const invalidate = () => {
+    void queryClient.invalidateQueries({ queryKey: ["project", id] });
+    void queryClient.invalidateQueries({ queryKey: ["project-tasks", id] });
+    void queryClient.invalidateQueries({ queryKey: ["project-members", id] });
+    void queryClient.invalidateQueries({ queryKey: ["project-activity", id] });
+    void queryClient.invalidateQueries({ queryKey: ["projects"] });
+  };
+
+  if (projectQuery.isLoading) {
     return (
-      <div className="p-6">
-        <EmptyState
-          title="Project not found"
-          description="It may have been deleted."
-          action={
-            <Link to="/projects" className="text-xs font-medium text-primary hover:underline">
-              Back to projects
-            </Link>
-          }
-        />
+      <div className="flex items-center justify-center py-16 text-muted-foreground">
+        <Loader2 className="h-4 w-4 animate-spin" />
       </div>
     );
   }
 
-  const stats = projectStats(db, project);
-  const client = db.clients.find((c) => c.id === project.clientId);
+  if (!project) {
+    return <AccessDenied message="This project does not exist, or you do not have access to it." />;
+  }
 
   return (
     <div>
       <PageHeader
         title={project.name}
         subtitle={
-          <span className="flex items-center gap-2">
+          <span className="flex flex-wrap items-center gap-2">
             <Link to="/projects" className="inline-flex items-center gap-1 hover:underline">
-              <ArrowLeft className="h-3 w-3" /> Projects
+              <ArrowLeft className="h-3 w-3" /> All projects
             </Link>
-            <span>· {client?.name ?? "Internal"}</span>
-            <span>· {billingLabel(project.billingMethod)}</span>
-            {project.archived ? <StatusBadge tone="neutral">Archived</StatusBadge> : null}
+            <span>·</span>
+            <span>{project.workspaceName}</span>
+            {project.clientName ? <span>· {project.clientName}</span> : null}
+            {project.teamName ? <span>· {project.teamName}</span> : null}
           </span>
         }
         actions={
-          perms.canManageProjects ? (
-            <Button
-              size="sm"
-              variant="outline"
-              className="h-7 text-xs"
-              onClick={() => {
-                updateProject(project.id, { archived: !project.archived });
-                toast.success(project.archived ? "Project restored" : "Project archived");
-              }}
+          <div className="flex items-center gap-1.5">
+            <StatusBadge
+              tone={
+                project.status === "active"
+                  ? "success"
+                  : project.status === "on_hold"
+                    ? "warning"
+                    : project.status === "completed"
+                      ? "primary"
+                      : "neutral"
+              }
             >
-              {project.archived ? "Restore" : "Archive"}
-            </Button>
-          ) : null
+              {PROJECT_STATUS_LABEL[project.status]}
+            </StatusBadge>
+            <StatusBadge>{project.visibility === "private" ? "Private" : "Workspace"}</StatusBadge>
+            {project.favorite ? (
+              <StatusBadge tone="warning">
+                <Star className="h-3 w-3 fill-current" /> Favorite
+              </StatusBadge>
+            ) : null}
+          </div>
         }
       />
 
-      <div className="space-y-4 p-4">
-        <Panel bodyClassName="grid grid-cols-2 gap-4 p-3 md:grid-cols-6">
-          <KeyValue label="Tracked" value={formatDuration(stats.seconds)} />
-          <KeyValue label="Billable" value={formatDuration(stats.billableSeconds)} />
-          {perms.canSeeFinancials ? (
-            <>
-              <KeyValue label="Amount" value={formatMoney(stats.revenue, currency)} />
-              <KeyValue label="Cost" value={formatMoney(stats.cost + stats.expenses, currency)} />
-              <KeyValue
-                label="Profit"
-                value={
-                  <span className={stats.profit < 0 ? "text-destructive" : ""}>
-                    {formatMoney(stats.profit, currency)}
-                  </span>
-                }
-              />
-            </>
-          ) : null}
-          <div>
-            <div className="text-[11px] tracking-wide text-muted-foreground uppercase">Budget</div>
-            <div className="mt-1">
-              <BudgetProgress
-                used={stats.budgetUsed}
-                limit={stats.budgetLimit}
-                type={project.budgetType}
-                currency={currency}
-              />
-            </div>
-          </div>
-        </Panel>
-
-        <Tabs defaultValue="tasks">
-          <TabsList className="mb-3 h-8">
-            <TabsTrigger value="tasks" className="text-xs">
-              Tasks
-            </TabsTrigger>
-            <TabsTrigger value="time" className="text-xs">
-              Time
-            </TabsTrigger>
-            <TabsTrigger value="team" className="text-xs">
-              Team
-            </TabsTrigger>
-            {perms.canManageProjects ? (
-              <TabsTrigger value="settings" className="text-xs">
-                Settings
-              </TabsTrigger>
-            ) : null}
+      <div className="p-4">
+        <Tabs defaultValue="overview">
+          <TabsList>
+            <TabsTrigger value="overview">Overview</TabsTrigger>
+            <TabsTrigger value="tasks">Tasks</TabsTrigger>
+            <TabsTrigger value="members">Members</TabsTrigger>
+            {canManage ? <TabsTrigger value="activity">Activity</TabsTrigger> : null}
+            {canManage ? <TabsTrigger value="settings">Settings</TabsTrigger> : null}
           </TabsList>
 
-          <TabsContent value="tasks">
-            <TasksTab projectId={project.id} />
+          <TabsContent value="overview" className="mt-3">
+            <OverviewTab project={project} />
           </TabsContent>
-          <TabsContent value="time">
-            <TimeTab projectId={project.id} />
+          <TabsContent value="tasks" className="mt-3">
+            <TasksTab project={project} canEdit={canCollaborate} onChanged={invalidate} />
           </TabsContent>
-          <TabsContent value="team">
-            <TeamTab projectId={project.id} />
+          <TabsContent value="members" className="mt-3">
+            <MembersTab
+              project={project}
+              canManage={canManage}
+              canAdminister={canAdminister}
+              onChanged={invalidate}
+            />
           </TabsContent>
-          <TabsContent value="settings">
-            <SettingsTab projectId={project.id} />
-          </TabsContent>
+          {canManage ? (
+            <TabsContent value="activity" className="mt-3">
+              <ActivityTab projectId={project.id} />
+            </TabsContent>
+          ) : null}
+          {canManage ? (
+            <TabsContent value="settings" className="mt-3">
+              <SettingsTab
+                project={project}
+                canAdminister={canAdminister}
+                onChanged={invalidate}
+              />
+            </TabsContent>
+          ) : null}
         </Tabs>
       </div>
     </div>
   );
 }
 
-function TasksTab({ projectId }: { projectId: string }) {
-  const { db, perms } = useWorkspace();
+/* ---------------- overview ---------------- */
+
+function OverviewTab({ project }: { project: ProjectRow }) {
+  const progress = project.taskCount
+    ? Math.round((project.completedTaskCount / project.taskCount) * 100)
+    : 0;
+
+  const tasksQuery = useQuery({
+    queryKey: ["project-tasks", project.id],
+    queryFn: () => fetchProjectTasks(project.id),
+  });
+  const upcoming = (tasksQuery.data ?? [])
+    .filter((t) => t.dueDate && t.status !== "completed" && t.status !== "cancelled")
+    .sort((a, b) => (a.dueDate! < b.dueDate! ? -1 : 1))
+    .slice(0, 5);
+
+  return (
+    <div className="grid gap-3 lg:grid-cols-3">
+      <Panel title="About" className="lg:col-span-2">
+        <p className="text-[13px] text-muted-foreground">
+          {project.description || "No description yet."}
+        </p>
+        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+          <KeyValue label="Status" value={PROJECT_STATUS_LABEL[project.status]} />
+          <KeyValue
+            label="Visibility"
+            value={project.visibility === "private" ? "Private" : "Workspace"}
+          />
+          <KeyValue label="Owner" value={project.ownerName ?? "—"} />
+          <KeyValue label="Team" value={project.teamName ?? "—"} />
+          <KeyValue label="Client" value={project.clientName ?? "—"} />
+          <KeyValue label="Members" value={project.memberCount} />
+          <KeyValue label="Start date" value={project.startDate ?? "—"} />
+          <KeyValue label="Due date" value={project.dueDate ?? "—"} />
+          <KeyValue
+            label="Estimate"
+            value={
+              project.estimatedMinutes ? `${Math.round(project.estimatedMinutes / 60)} h` : "—"
+            }
+          />
+          <KeyValue
+            label="Source"
+            value={project.sourceType === "internal" ? "Internal" : project.sourceType}
+          />
+        </div>
+      </Panel>
+
+      <div className="space-y-3">
+        <Panel title="Progress">
+          <div className="text-[22px] font-semibold">{progress}%</div>
+          <div className="mt-1 h-1.5 overflow-hidden rounded bg-muted">
+            <div className="h-full bg-primary" style={{ width: `${progress}%` }} />
+          </div>
+          <p className="mt-2 text-[12px] text-muted-foreground">
+            {project.completedTaskCount} of {project.taskCount} tasks completed
+          </p>
+        </Panel>
+        <Panel title="Upcoming deadlines">
+          {upcoming.length === 0 ? (
+            <p className="text-[12px] text-muted-foreground">Nothing due right now.</p>
+          ) : (
+            <ul className="space-y-1.5 text-[12px]">
+              {upcoming.map((t) => (
+                <li key={t.id} className="flex items-center justify-between gap-2">
+                  <span className="truncate">{t.title}</span>
+                  <span className="text-muted-foreground">{t.dueDate}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+      </div>
+    </div>
+  );
+}
+
+/* ---------------- tasks ---------------- */
+
+function TasksTab({
+  project,
+  canEdit,
+  onChanged,
+}: {
+  project: ProjectRow;
+  canEdit: boolean;
+  onChanged: () => void;
+}) {
+  const queryClient = useQueryClient();
+  const [view, setView] = useState<"list" | "board">("list");
   const [title, setTitle] = useState("");
-  const [confirm, setConfirm] = useState<string | null>(null);
-  const tasks = db.tasks.filter((t) => t.projectId === projectId).sort((a, b) => a.order - b.order);
-  const sections = [...new Set(tasks.map((t) => t.section || "Tasks"))];
+  const [confirm, setConfirm] = useState<TaskRow | null>(null);
+
+  const tasksQuery = useQuery({
+    queryKey: ["project-tasks", project.id],
+    queryFn: () => fetchProjectTasks(project.id),
+  });
+  const sectionsQuery = useQuery({
+    queryKey: ["project-sections", project.id],
+    queryFn: () => fetchProjectSections(project.id),
+  });
+  const peopleQuery = useQuery({
+    queryKey: ["project-members", project.id],
+    queryFn: () => fetchProjectMembers(project.id),
+  });
+
+  const refresh = () => {
+    void queryClient.invalidateQueries({ queryKey: ["project-tasks", project.id] });
+    onChanged();
+  };
+
+  const add = useMutation({
+    mutationFn: () => createTask(project, { title }),
+    onSuccess: () => {
+      setTitle("");
+      refresh();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const patch = useMutation({
+    mutationFn: ({ id, input }: { id: string; input: Parameters<typeof updateTask>[1] }) =>
+      updateTask(id, input),
+    onSuccess: refresh,
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const remove = useMutation({
+    mutationFn: (taskId: string) => deleteTask(taskId),
+    onSuccess: () => {
+      toast.success("Task removed");
+      refresh();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const tasks = tasksQuery.data ?? [];
+  const people = peopleQuery.data ?? [];
 
   return (
     <Panel
-      title="Tasks"
+      title={`Tasks · ${tasks.length}`}
       bodyClassName="p-0"
       actions={
-        perms.canManageProjects ? (
-          <div className="flex gap-1.5">
-            <Input
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="New task title"
-              className="h-6 w-[190px] text-[11px]"
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && title.trim()) {
-                  createTask({ title: title.trim(), projectId });
-                  setTitle("");
-                }
-              }}
-            />
-            <Button
-              size="sm"
-              className="h-6 gap-1 px-2 text-[11px]"
-              onClick={() => {
-                if (!title.trim()) return;
-                createTask({ title: title.trim(), projectId });
-                setTitle("");
-                toast.success("Task added");
-              }}
-            >
-              <Plus className="h-3 w-3" /> Add
-            </Button>
-          </div>
-        ) : null
+        <div className="flex items-center gap-1.5">
+          <Select value={view} onValueChange={(v) => setView(v as typeof view)}>
+            <SelectTrigger className="h-7 w-[100px] text-[12px]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="list">List</SelectItem>
+              <SelectItem value="board">Board</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
       }
     >
-      {tasks.length === 0 ? (
-        <EmptyState title="No tasks yet" description="Add tasks so the team can track against them." />
-      ) : (
-        sections.map((section) => (
-          <div key={section}>
-            <div className="border-b border-border bg-muted/40 px-3 py-1.5 text-[11px] font-semibold tracking-wide uppercase">
-              {section}
-            </div>
-            <table className="w-full text-[13px]">
-              <tbody>
+      {canEdit ? (
+        <div className="flex items-center gap-2 border-b border-border p-2">
+          <Input
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && title.trim()) add.mutate();
+            }}
+            placeholder="Add a task and press Enter"
+            className="h-8 text-[13px]"
+          />
+          <Button
+            size="sm"
+            className="h-8"
+            disabled={!title.trim() || add.isPending}
+            onClick={() => add.mutate()}
+          >
+            <Plus className="mr-1 h-3.5 w-3.5" /> Add
+          </Button>
+        </div>
+      ) : null}
+
+      {tasksQuery.isLoading ? (
+        <div className="flex items-center justify-center py-8 text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" />
+        </div>
+      ) : tasks.length === 0 ? (
+        <EmptyState title="No tasks yet" description="Break the work down into tasks." />
+      ) : view === "board" ? (
+        <div className="flex gap-3 overflow-x-auto p-3">
+          {TASK_STATUSES.map((status) => (
+            <div key={status} className="min-w-[220px] flex-1">
+              <div className="mb-2 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+                {TASK_STATUS_LABEL[status]} · {tasks.filter((t) => t.status === status).length}
+              </div>
+              <div className="space-y-2">
                 {tasks
-                  .filter((t) => (t.section || "Tasks") === section)
-                  .map((task) => {
-                    const s = taskStats(db, task);
-                    return (
-                      <tr key={task.id} className="group border-b border-border last:border-0">
-                        <td className="data-cell w-[26px]">
-                          <Checkbox
-                            checked={task.status === "done"}
-                            onCheckedChange={(v) =>
-                              updateTask(task.id, { status: v ? "done" : "todo" })
-                            }
-                          />
-                        </td>
-                        <td className="data-cell">
-                          <span className={task.status === "done" ? "text-muted-foreground line-through" : ""}>
-                            {task.title}
-                          </span>
-                        </td>
-                        <td className="data-cell w-[120px]">
-                          <Select
-                            value={task.status}
-                            onValueChange={(v) => updateTask(task.id, { status: v as TaskStatus })}
-                          >
-                            <SelectTrigger className="h-6 text-[11px]">
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="todo">To do</SelectItem>
-                              <SelectItem value="in_progress">In progress</SelectItem>
-                              <SelectItem value="done">Done</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </td>
-                        <td className="data-cell w-[130px] text-right">
-                          <Input
-                            defaultValue={task.estimateHours ?? ""}
-                            placeholder="Estimate h"
-                            className="num h-6 text-right text-[11px]"
-                            onBlur={(e) =>
-                              updateTask(task.id, {
-                                estimateHours: e.target.value ? Number(e.target.value) : null,
-                              })
-                            }
-                          />
-                        </td>
-                        <td className="data-cell num w-[90px] text-right">
-                          {formatDuration(s.seconds)}
-                          {task.estimateHours ? (
-                            <span
-                              className={`ml-1 text-[11px] ${
-                                s.seconds / 3600 > task.estimateHours ? "text-destructive" : "text-muted-foreground"
-                              }`}
-                            >
-                              /{task.estimateHours}h
-                            </span>
-                          ) : null}
-                        </td>
-                        <td className="data-cell w-[110px]">
-                          {!task.billable ? <StatusBadge tone="neutral">Non-billable</StatusBadge> : null}
-                        </td>
-                        <td className="data-cell w-[40px] text-right">
-                          {perms.canManageProjects ? (
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              className="h-6 w-6 opacity-0 group-hover:opacity-100"
-                              onClick={() => setConfirm(task.id)}
-                            >
-                              <Trash2 className="h-3 w-3" />
-                            </Button>
-                          ) : null}
-                        </td>
-                      </tr>
-                    );
-                  })}
-              </tbody>
-            </table>
-          </div>
-        ))
+                  .filter((t) => t.status === status)
+                  .map((t) => (
+                    <div key={t.id} className="rounded border border-border bg-surface p-2.5">
+                      <div className="text-[13px]">{t.title}</div>
+                      <div className="mt-1 flex items-center justify-between text-[11px] text-muted-foreground">
+                        <span>{t.assignees.map((a) => a.name).join(", ") || "Unassigned"}</span>
+                        <span>{t.dueDate ?? ""}</span>
+                      </div>
+                    </div>
+                  ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[820px] text-[13px]">
+            <thead>
+              <tr className="border-b border-border text-[11px] tracking-wide text-muted-foreground uppercase">
+                <th className="data-cell text-left font-medium">Task</th>
+                <th className="data-cell text-left font-medium">Status</th>
+                <th className="data-cell text-left font-medium">Section</th>
+                <th className="data-cell text-left font-medium">Assignees</th>
+                <th className="data-cell text-left font-medium">Due</th>
+                <th className="data-cell text-right font-medium">Estimate (h)</th>
+                <th className="data-cell" />
+              </tr>
+            </thead>
+            <tbody>
+              {tasks.map((t) => (
+                <tr key={t.id} className="border-b border-border last:border-0">
+                  <td className="data-cell">
+                    {canEdit ? (
+                      <Input
+                        defaultValue={t.title}
+                        className="h-7 border-transparent px-1 text-[13px] hover:border-border"
+                        onBlur={(e) => {
+                          const value = e.target.value.trim();
+                          if (value && value !== t.title)
+                            patch.mutate({ id: t.id, input: { title: value } });
+                        }}
+                      />
+                    ) : (
+                      t.title
+                    )}
+                  </td>
+                  <td className="data-cell">
+                    <Select
+                      value={t.status}
+                      disabled={!canEdit}
+                      onValueChange={(v) =>
+                        patch.mutate({ id: t.id, input: { status: v as TaskStatus } })
+                      }
+                    >
+                      <SelectTrigger className="h-7 w-[130px] text-[12px]">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {TASK_STATUSES.map((s) => (
+                          <SelectItem key={s} value={s}>
+                            {TASK_STATUS_LABEL[s]}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </td>
+                  <td className="data-cell">
+                    <Select
+                      value={t.sectionId ?? "none"}
+                      disabled={!canEdit}
+                      onValueChange={(v) =>
+                        patch.mutate({
+                          id: t.id,
+                          input: { sectionId: v === "none" ? null : v },
+                        })
+                      }
+                    >
+                      <SelectTrigger className="h-7 w-[140px] text-[12px]">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">No section</SelectItem>
+                        {(sectionsQuery.data ?? []).map((s) => (
+                          <SelectItem key={s.id} value={s.id}>
+                            {s.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </td>
+                  <td className="data-cell">
+                    <Select
+                      value={t.assignees[0]?.membershipId ?? "none"}
+                      disabled={!canEdit}
+                      onValueChange={(v) =>
+                        patch.mutate({
+                          id: t.id,
+                          input: { assigneeIds: v === "none" ? [] : [v] },
+                        })
+                      }
+                    >
+                      <SelectTrigger className="h-7 w-[150px] text-[12px]">
+                        <SelectValue placeholder="Unassigned" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">Unassigned</SelectItem>
+                        {people.map((m) => (
+                          <SelectItem key={m.membershipId} value={m.membershipId}>
+                            {m.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </td>
+                  <td className="data-cell">
+                    <Input
+                      type="date"
+                      defaultValue={t.dueDate ?? ""}
+                      disabled={!canEdit}
+                      className="h-7 w-[140px] text-[12px]"
+                      onChange={(e) =>
+                        patch.mutate({ id: t.id, input: { dueDate: e.target.value || null } })
+                      }
+                    />
+                  </td>
+                  <td className="data-cell text-right">
+                    <Input
+                      type="number"
+                      min={0}
+                      step="0.25"
+                      disabled={!canEdit}
+                      defaultValue={t.estimatedMinutes ? t.estimatedMinutes / 60 : ""}
+                      className="h-7 w-[80px] text-right text-[12px]"
+                      onBlur={(e) => {
+                        const hours = Number(e.target.value);
+                        patch.mutate({
+                          id: t.id,
+                          input: {
+                            estimatedMinutes: e.target.value ? Math.round(hours * 60) : null,
+                          },
+                        });
+                      }}
+                    />
+                  </td>
+                  <td className="data-cell text-right">
+                    {canEdit ? (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="h-7"
+                        onClick={() => setConfirm(t)}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    ) : null}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
 
       <ConfirmDialog
-        open={!!confirm}
-        onOpenChange={(v) => !v && setConfirm(null)}
-        title="Delete task?"
-        description="Time already tracked on this task stays in reports but loses its task label."
+        open={Boolean(confirm)}
+        onOpenChange={(v) => (!v ? setConfirm(null) : null)}
+        title="Remove this task?"
+        description="Tracked time and history are kept."
+        confirmLabel="Remove"
         onConfirm={() => {
-          if (confirm) deleteTask(confirm);
+          if (confirm) remove.mutate(confirm.id);
           setConfirm(null);
-          toast.success("Task deleted");
         }}
       />
     </Panel>
   );
 }
 
-function TimeTab({ projectId }: { projectId: string }) {
-  const { db } = useWorkspace();
-  const entries = db.timeEntries
-    .filter((e) => e.projectId === projectId)
-    .sort((a, b) => b.date.localeCompare(a.date))
-    .slice(0, 60);
+/* ---------------- members ---------------- */
+
+function MembersTab({
+  project,
+  canManage,
+  canAdminister,
+  onChanged,
+}: {
+  project: ProjectRow;
+  canManage: boolean;
+  canAdminister: boolean;
+  onChanged: () => void;
+}) {
+  const queryClient = useQueryClient();
+  const [adding, setAdding] = useState(false);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [confirm, setConfirm] = useState<string | null>(null);
+
+  const membersQuery = useQuery({
+    queryKey: ["project-members", project.id],
+    queryFn: () => fetchProjectMembers(project.id),
+  });
+  const eligibleQuery = useQuery({
+    queryKey: ["eligible-project-members", project.organizationId, project.workspaceId],
+    queryFn: () => fetchEligibleProjectMembers(project.organizationId, project.workspaceId),
+  });
+
+  const refresh = () => {
+    void queryClient.invalidateQueries({ queryKey: ["project-members", project.id] });
+    onChanged();
+  };
+
+  const add = useMutation({
+    mutationFn: () => addProjectMembers(project.id, selected),
+    onSuccess: () => {
+      toast.success("Members added");
+      setSelected([]);
+      setAdding(false);
+      refresh();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const changeRole = useMutation({
+    mutationFn: ({ id, role }: { id: string; role: ProjectRole }) =>
+      changeProjectMemberRole(project.id, id, role),
+    onSuccess: refresh,
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const makeOwner = useMutation({
+    mutationFn: (id: string) => changeProjectOwner(project.id, id),
+    onSuccess: () => {
+      toast.success("Project owner changed");
+      refresh();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const remove = useMutation({
+    mutationFn: (id: string) => removeProjectMember(project.id, id),
+    onSuccess: () => {
+      toast.success("Member removed");
+      refresh();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const members = membersQuery.data ?? [];
+  const existing = new Set(members.map((m) => m.membershipId));
+  const candidates = (eligibleQuery.data ?? []).filter((m) => !existing.has(m.membershipId));
 
   return (
     <Panel
-      title="Recent time"
+      title={`Members · ${members.length}`}
       bodyClassName="p-0"
-      actions={<span className="num text-xs font-semibold">{formatDuration(sumSeconds(entries))}</span>}
+      actions={
+        canManage ? (
+          <Button size="sm" className="h-7" onClick={() => setAdding(true)}>
+            <Plus className="mr-1 h-3.5 w-3.5" /> Add member
+          </Button>
+        ) : null
+      }
     >
-      {entries.length === 0 ? (
-        <EmptyState title="No time tracked on this project yet" />
-      ) : (
-        <table className="w-full text-[13px]">
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[760px] text-[13px]">
+          <thead>
+            <tr className="border-b border-border text-[11px] tracking-wide text-muted-foreground uppercase">
+              <th className="data-cell text-left font-medium">Person</th>
+              <th className="data-cell text-left font-medium">Email</th>
+              <th className="data-cell text-left font-medium">Organization role</th>
+              <th className="data-cell text-left font-medium">Project role</th>
+              <th className="data-cell text-left font-medium">Status</th>
+              <th className="data-cell" />
+            </tr>
+          </thead>
           <tbody>
-            {entries.map((e) => {
-              const member = db.members.find((m) => m.id === e.memberId)!;
-              const task = db.tasks.find((t) => t.id === e.taskId);
-              return (
-                <tr key={e.id} className="border-b border-border last:border-0">
-                  <td className="data-cell w-[110px] text-muted-foreground">
-                    {format(new Date(`${e.date}T12:00`), "EEE, MMM d")}
-                  </td>
-                  <td className="data-cell w-[190px]">
-                    <div className="flex items-center gap-2">
-                      <UserAvatar name={member.name} color={member.color} size={20} />
-                      <span className="truncate">{member.name}</span>
-                    </div>
-                  </td>
-                  <td className="data-cell truncate">{task?.title ?? e.note ?? "—"}</td>
-                  <td className="data-cell w-[110px]">
-                    {e.invoiced ? <LockBadge reason="Invoiced" /> : null}
-                    {!e.billable ? <StatusBadge tone="neutral">Non-billable</StatusBadge> : null}
-                  </td>
-                  <td className="data-cell num w-[80px] text-right font-medium">
-                    {formatDuration(e.seconds)}
-                  </td>
-                </tr>
-              );
-            })}
+            {members.map((m) => (
+              <tr key={m.membershipId} className="border-b border-border last:border-0">
+                <td className="data-cell">
+                  <div className="flex items-center gap-2">
+                    <UserAvatar name={m.name} size={20} />
+                    {m.name}
+                  </div>
+                </td>
+                <td className="data-cell text-muted-foreground">{m.email ?? "—"}</td>
+                <td className="data-cell text-muted-foreground">{m.orgRole}</td>
+                <td className="data-cell">
+                  {canAdminister && m.projectRole !== "owner" ? (
+                    <Select
+                      value={m.projectRole}
+                      onValueChange={(v) =>
+                        changeRole.mutate({ id: m.membershipId, role: v as ProjectRole })
+                      }
+                    >
+                      <SelectTrigger className="h-7 w-[130px] text-[12px]">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="manager">Project manager</SelectItem>
+                        <SelectItem value="member">Project member</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                    <StatusBadge tone={m.projectRole === "owner" ? "primary" : "neutral"}>
+                      {m.projectRole === "owner"
+                        ? "Project owner"
+                        : m.projectRole === "manager"
+                          ? "Project manager"
+                          : "Project member"}
+                    </StatusBadge>
+                  )}
+                </td>
+                <td className="data-cell text-muted-foreground">{m.status}</td>
+                <td className="data-cell text-right whitespace-nowrap">
+                  {canAdminister && m.projectRole !== "owner" ? (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-7"
+                      onClick={() => makeOwner.mutate(m.membershipId)}
+                    >
+                      Make owner
+                    </Button>
+                  ) : null}
+                  {canManage && m.projectRole !== "owner" ? (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-7"
+                      onClick={() => setConfirm(m.membershipId)}
+                    >
+                      Remove
+                    </Button>
+                  ) : null}
+                </td>
+              </tr>
+            ))}
           </tbody>
         </table>
+      </div>
+      <p className="border-t border-border px-3 py-2 text-[11px] text-muted-foreground">
+        Only people who already belong to this workspace can be added. To invite someone new, go to
+        Team &gt; Members.
+      </p>
+
+      <Dialog open={adding} onOpenChange={setAdding}>
+        <DialogContent className="sm:max-w-[420px]">
+          <DialogHeader>
+            <DialogTitle>Add project members</DialogTitle>
+          </DialogHeader>
+          <div className="max-h-64 space-y-1 overflow-y-auto rounded border border-border p-2">
+            {candidates.map((m) => (
+              <label key={m.membershipId} className="flex items-center gap-2 text-[12px]">
+                <input
+                  type="checkbox"
+                  checked={selected.includes(m.membershipId)}
+                  onChange={(e) =>
+                    setSelected((prev) =>
+                      e.target.checked
+                        ? [...prev, m.membershipId]
+                        : prev.filter((id) => id !== m.membershipId),
+                    )
+                  }
+                />
+                {m.name}
+              </label>
+            ))}
+            {candidates.length === 0 ? (
+              <p className="text-[11px] text-muted-foreground">
+                Everyone with workspace access is already on this project.
+              </p>
+            ) : null}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" size="sm" onClick={() => setAdding(false)}>
+              Cancel
+            </Button>
+            <Button size="sm" disabled={!selected.length} onClick={() => add.mutate()}>
+              Add
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <ConfirmDialog
+        open={Boolean(confirm)}
+        onOpenChange={(v) => (!v ? setConfirm(null) : null)}
+        title="Remove this person from the project?"
+        description="Their tracked time and history stay on the project."
+        confirmLabel="Remove"
+        onConfirm={() => {
+          if (confirm) remove.mutate(confirm);
+          setConfirm(null);
+        }}
+      />
+    </Panel>
+  );
+}
+
+/* ---------------- activity ---------------- */
+
+const ACTION_LABEL: Record<string, string> = {
+  project_created: "created the project",
+  project_updated: "updated the project",
+  project_status_changed: "changed the status",
+  project_visibility_changed: "changed the visibility",
+  project_team_changed: "changed the team",
+  project_client_changed: "changed the client",
+  project_owner_changed: "changed the project owner",
+  project_member_added: "added a member",
+  project_member_removed: "removed a member",
+  project_member_role_changed: "changed a project role",
+  project_archived: "archived the project",
+  project_restored: "restored the project",
+  section_created: "created a section",
+  section_updated: "renamed a section",
+  section_reordered: "reordered sections",
+};
+
+function ActivityTab({ projectId }: { projectId: string }) {
+  const query = useQuery({
+    queryKey: ["project-activity", projectId],
+    queryFn: () => fetchProjectActivity(projectId),
+  });
+
+  const rows = query.data ?? [];
+
+  return (
+    <Panel title="Activity">
+      {query.isLoading ? (
+        <div className="flex items-center justify-center py-6 text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" />
+        </div>
+      ) : rows.length === 0 ? (
+        <p className="text-[12px] text-muted-foreground">No activity recorded yet.</p>
+      ) : (
+        <ul className="space-y-2 text-[12px]">
+          {rows.map((a) => (
+            <li key={a.id} className="flex items-start justify-between gap-3">
+              <span>
+                <span className="font-medium">{a.actorName ?? "Someone"}</span>{" "}
+                {ACTION_LABEL[a.action ?? ""] ?? a.action}
+              </span>
+              <span className="shrink-0 text-muted-foreground">
+                {new Date(a.createdAt).toLocaleString()}
+              </span>
+            </li>
+          ))}
+        </ul>
       )}
     </Panel>
   );
 }
 
-function TeamTab({ projectId }: { projectId: string }) {
-  const { db, currency, perms } = useWorkspace();
-  const assigned = db.projectMembers.filter((pm) => pm.projectId === projectId);
+/* ---------------- settings ---------------- */
 
-  return (
-    <Panel title="Project team" bodyClassName="p-0">
-      <table className="w-full text-[13px]">
-        <tbody>
-          {db.members.map((m) => {
-            const link = assigned.find((pm) => pm.memberId === m.id);
-            const entries = db.timeEntries.filter((e) => e.projectId === projectId && e.memberId === m.id);
-            return (
-              <tr key={m.id} className="border-b border-border last:border-0">
-                <td className="data-cell w-[36px]">
-                  <Checkbox
-                    checked={!!link}
-                    disabled={!perms.canManageProjects}
-                    onCheckedChange={(v) => {
-                      const ids = assigned.map((pm) => pm.memberId).filter((id) => id !== m.id);
-                      setProjectMembers(projectId, v ? [...ids, m.id] : ids);
-                    }}
-                  />
-                </td>
-                <td className="data-cell">
-                  <div className="flex items-center gap-2">
-                    <UserAvatar name={m.name} color={m.color} size={20} />
-                    <span>{m.name}</span>
-                  </div>
-                </td>
-                <td className="data-cell text-muted-foreground">{m.memberType}</td>
-                {perms.canSeeFinancials ? (
-                  <td className="data-cell num w-[150px] text-right text-muted-foreground">
-                    {formatMoney(link?.rate ?? m.billableRate, currency)}/h
-                  </td>
-                ) : null}
-                <td className="data-cell num w-[90px] text-right font-medium">
-                  {formatDuration(sumSeconds(entries))}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </Panel>
+function SettingsTab({
+  project,
+  canAdminister,
+  onChanged,
+}: {
+  project: ProjectRow;
+  canAdminister: boolean;
+  onChanged: () => void;
+}) {
+  const { activeOrganization } = useOrganization();
+  const orgId = activeOrganization?.id ?? project.organizationId;
+  const [name, setName] = useState(project.name);
+  const [description, setDescription] = useState(project.description ?? "");
+  const [status, setStatus] = useState<ProjectStatus>(project.status);
+  const [visibility, setVisibility] = useState<ProjectVisibility>(project.visibility);
+  const [teamId, setTeamId] = useState(project.teamId ?? "none");
+  const [clientId, setClientId] = useState(project.clientId ?? "none");
+  const [startDate, setStartDate] = useState(project.startDate ?? "");
+  const [dueDate, setDueDate] = useState(project.dueDate ?? "");
+  const [estimateHours, setEstimateHours] = useState(
+    project.estimatedMinutes ? String(project.estimatedMinutes / 60) : "",
   );
-}
+  const [billingMethod, setBillingMethod] = useState<BillingMethod>(project.billingMethod);
+  const [projectRate, setProjectRate] = useState(
+    project.projectRate !== null ? String(project.projectRate) : "",
+  );
+  const [fixedFee, setFixedFee] = useState(
+    project.fixedFee !== null ? String(project.fixedFee) : "",
+  );
+  const [budgetType, setBudgetType] = useState<BudgetType>(project.budgetType);
+  const [budgetLimit, setBudgetLimit] = useState(
+    project.budgetLimit !== null ? String(project.budgetLimit) : "",
+  );
+  const [sectionName, setSectionName] = useState("");
+  const [confirmArchive, setConfirmArchive] = useState(false);
 
-function SettingsTab({ projectId }: { projectId: string }) {
-  const { db } = useWorkspace();
-  const project = db.projects.find((p) => p.id === projectId)!;
-  const [confirm, setConfirm] = useState(false);
+  useEffect(() => {
+    setName(project.name);
+    setStatus(project.status);
+    setVisibility(project.visibility);
+  }, [project.name, project.status, project.visibility]);
+
+  const queryClient = useQueryClient();
+  const teamsQuery = useQuery({
+    queryKey: ["teams-lite", orgId, project.workspaceId],
+    queryFn: () =>
+      fetchTeams({ organizationId: orgId, workspaceId: project.workspaceId, status: "active" }),
+  });
+  const clientsQuery = useQuery({
+    queryKey: ["clients-lite", orgId, project.workspaceId],
+    queryFn: () =>
+      fetchClients({ organizationId: orgId, workspaceId: project.workspaceId, status: "active" }),
+  });
+  const sectionsQuery = useQuery({
+    queryKey: ["project-sections", project.id],
+    queryFn: () => fetchProjectSections(project.id),
+  });
+
+  const invalidDates = Boolean(startDate && dueDate && dueDate < startDate);
+
+  const save = useMutation({
+    mutationFn: () =>
+      updateProject(project.id, {
+        name,
+        description,
+        status,
+        visibility,
+        teamId: teamId === "none" ? null : teamId,
+        clientId: clientId === "none" ? null : clientId,
+        startDate: startDate || null,
+        dueDate: dueDate || null,
+        estimatedMinutes: estimateHours ? Math.round(Number(estimateHours) * 60) : null,
+        billingMethod,
+        projectRate: projectRate ? Number(projectRate) : null,
+        fixedFee: fixedFee ? Number(fixedFee) : null,
+        budgetType,
+        budgetLimit: budgetLimit ? Number(budgetLimit) : null,
+      }),
+    onSuccess: () => {
+      toast.success("Project saved");
+      onChanged();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const archive = useMutation({
+    mutationFn: (archived: boolean) => setProjectArchived(project.id, archived),
+    onSuccess: (_d, archived) => {
+      toast.success(archived ? "Project archived" : "Project restored");
+      onChanged();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const addSection = useMutation({
+    mutationFn: () => createProjectSection(project.id, sectionName),
+    onSuccess: () => {
+      setSectionName("");
+      void queryClient.invalidateQueries({ queryKey: ["project-sections", project.id] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
 
   return (
     <div className="grid gap-3 lg:grid-cols-2">
-      <Panel title="Billing" bodyClassName="space-y-3 p-3">
-        <div className="space-y-1.5">
-          <Label className="text-xs">Billing method</Label>
-          <Select
-            value={project.billingMethod}
-            onValueChange={(v) => updateProject(projectId, { billingMethod: v as BillingMethod })}
-          >
-            <SelectTrigger className="h-8">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="non_billable">Non-billable</SelectItem>
-              <SelectItem value="project_rate">Project rate</SelectItem>
-              <SelectItem value="member_rate">Member rates</SelectItem>
-              <SelectItem value="fixed_fee">Fixed fee</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        {project.billingMethod === "project_rate" ? (
-          <div className="space-y-1.5">
-            <Label className="text-xs">Hourly project rate</Label>
-            <Input
-              className="h-8"
-              defaultValue={project.projectRate ?? ""}
-              onBlur={(e) => updateProject(projectId, { projectRate: Number(e.target.value) || null })}
+      <Panel title="Project details">
+        <div className="grid gap-3">
+          <div className="grid gap-1.5">
+            <Label className="text-[12px]">Name</Label>
+            <Input value={name} onChange={(e) => setName(e.target.value)} className="h-8" />
+          </div>
+          <div className="grid gap-1.5">
+            <Label className="text-[12px]">Description</Label>
+            <Textarea
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              rows={3}
             />
           </div>
-        ) : null}
-        {project.billingMethod === "fixed_fee" ? (
-          <div className="space-y-1.5">
-            <Label className="text-xs">Fixed fee</Label>
-            <Input
-              className="h-8"
-              defaultValue={project.fixedFee ?? ""}
-              onBlur={(e) => updateProject(projectId, { fixedFee: Number(e.target.value) || null })}
-            />
+          <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-1.5">
+              <Label className="text-[12px]">Status</Label>
+              <Select value={status} onValueChange={(v) => setStatus(v as ProjectStatus)}>
+                <SelectTrigger className="h-8 text-[12px]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="planned">Planned</SelectItem>
+                  <SelectItem value="active">Active</SelectItem>
+                  <SelectItem value="on_hold">On hold</SelectItem>
+                  <SelectItem value="completed">Completed</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid gap-1.5">
+              <Label className="text-[12px]">Visibility</Label>
+              <Select
+                value={visibility}
+                disabled={!canAdminister}
+                onValueChange={(v) => setVisibility(v as ProjectVisibility)}
+              >
+                <SelectTrigger className="h-8 text-[12px]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="workspace">Workspace</SelectItem>
+                  <SelectItem value="private">Private</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
-        ) : null}
-        <div className="space-y-1.5">
-          <Label className="text-xs">Client</Label>
-          <Select
-            value={project.clientId ?? "internal"}
-            onValueChange={(v) => updateProject(projectId, { clientId: v === "internal" ? null : v })}
-          >
-            <SelectTrigger className="h-8">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="internal">Internal</SelectItem>
-              {db.clients.map((c) => (
-                <SelectItem key={c.id} value={c.id}>
-                  {c.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-      </Panel>
-
-      <Panel title="Budget & estimates" bodyClassName="space-y-3 p-3">
-        <div className="grid grid-cols-2 gap-3">
-          <div className="space-y-1.5">
-            <Label className="text-xs">Budget type</Label>
-            <Select
-              value={project.budgetType}
-              onValueChange={(v) => updateProject(projectId, { budgetType: v as BudgetType })}
+          <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-1.5">
+              <Label className="text-[12px]">Team</Label>
+              <Select value={teamId} onValueChange={setTeamId}>
+                <SelectTrigger className="h-8 text-[12px]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">No team</SelectItem>
+                  {(teamsQuery.data ?? []).map((t) => (
+                    <SelectItem key={t.id} value={t.id}>
+                      {t.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid gap-1.5">
+              <Label className="text-[12px]">Client</Label>
+              <Select value={clientId} onValueChange={setClientId}>
+                <SelectTrigger className="h-8 text-[12px]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">No client</SelectItem>
+                  {(clientsQuery.data ?? []).map((c) => (
+                    <SelectItem key={c.id} value={c.id}>
+                      {c.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <div className="grid grid-cols-3 gap-3">
+            <div className="grid gap-1.5">
+              <Label className="text-[12px]">Start</Label>
+              <Input
+                type="date"
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+                className="h-8"
+              />
+            </div>
+            <div className="grid gap-1.5">
+              <Label className="text-[12px]">Due</Label>
+              <Input
+                type="date"
+                value={dueDate}
+                onChange={(e) => setDueDate(e.target.value)}
+                className="h-8"
+              />
+            </div>
+            <div className="grid gap-1.5">
+              <Label className="text-[12px]">Estimate (h)</Label>
+              <Input
+                type="number"
+                min={0}
+                value={estimateHours}
+                onChange={(e) => setEstimateHours(e.target.value)}
+                className="h-8"
+              />
+            </div>
+          </div>
+          {invalidDates ? (
+            <p className="text-[11px] text-destructive">
+              The due date cannot be before the start date.
+            </p>
+          ) : null}
+          <div className="flex items-center gap-2">
+            <Button
+              size="sm"
+              disabled={!name.trim() || invalidDates || save.isPending}
+              onClick={() => save.mutate()}
             >
-              <SelectTrigger className="h-8">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="none">No budget</SelectItem>
-                <SelectItem value="hours">Hours</SelectItem>
-                <SelectItem value="money">Money</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-1.5">
-            <Label className="text-xs">Limit</Label>
-            <Input
-              className="h-8"
-              defaultValue={project.budgetLimit ?? ""}
-              onBlur={(e) => updateProject(projectId, { budgetLimit: Number(e.target.value) || null })}
-            />
+              {save.isPending ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : null}
+              Save changes
+            </Button>
+            {project.status === "archived" ? (
+              <Button size="sm" variant="outline" onClick={() => archive.mutate(false)}>
+                Restore project
+              </Button>
+            ) : canAdminister ? (
+              <Button size="sm" variant="outline" onClick={() => setConfirmArchive(true)}>
+                Archive project
+              </Button>
+            ) : null}
           </div>
         </div>
-        <div className="space-y-1.5">
-          <Label className="text-xs">Total estimate (hours)</Label>
-          <Input
-            className="h-8"
-            defaultValue={project.estimateHours ?? ""}
-            onBlur={(e) => updateProject(projectId, { estimateHours: Number(e.target.value) || null })}
-          />
-        </div>
-        <label className="flex items-center justify-between text-xs">
-          Include expenses in budget
-          <Switch
-            checked={project.budgetIncludesExpenses}
-            onCheckedChange={(v) => updateProject(projectId, { budgetIncludesExpenses: v })}
-          />
-        </label>
-        <label className="flex items-center justify-between text-xs">
-          Visible to members
-          <Switch
-            checked={project.budgetVisibleToMembers}
-            onCheckedChange={(v) => updateProject(projectId, { budgetVisibleToMembers: v })}
-          />
-        </label>
-        <label className="flex items-center justify-between text-xs">
-          Stop tracking when budget is reached
-          <Switch
-            checked={project.budgetPreventTracking}
-            onCheckedChange={(v) => updateProject(projectId, { budgetPreventTracking: v })}
-          />
-        </label>
       </Panel>
 
-      <Panel title="Danger zone" bodyClassName="flex items-center justify-between gap-3 p-3">
-        <p className="text-xs text-muted-foreground">
-          Deleting a project removes its tasks and unlinks tracked time.
-        </p>
-        <Button variant="destructive" size="sm" className="h-7 text-xs" onClick={() => setConfirm(true)}>
-          Delete project
-        </Button>
-      </Panel>
+      <div className="space-y-3">
+        <Panel title="Budget & billing">
+          <div className="grid gap-3">
+            <div className="grid gap-1.5">
+              <Label className="text-[12px]">Billing method</Label>
+              <Select
+                value={billingMethod}
+                onValueChange={(v) => setBillingMethod(v as BillingMethod)}
+              >
+                <SelectTrigger className="h-8 text-[12px]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="non_billable">Non-billable</SelectItem>
+                  <SelectItem value="project_rate">Project rate</SelectItem>
+                  <SelectItem value="member_rate">Member rate</SelectItem>
+                  <SelectItem value="fixed_fee">Fixed fee</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="grid gap-1.5">
+                <Label className="text-[12px]">Project rate</Label>
+                <Input
+                  type="number"
+                  min={0}
+                  value={projectRate}
+                  onChange={(e) => setProjectRate(e.target.value)}
+                  className="h-8"
+                />
+              </div>
+              <div className="grid gap-1.5">
+                <Label className="text-[12px]">Fixed fee</Label>
+                <Input
+                  type="number"
+                  min={0}
+                  value={fixedFee}
+                  onChange={(e) => setFixedFee(e.target.value)}
+                  className="h-8"
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="grid gap-1.5">
+                <Label className="text-[12px]">Budget type</Label>
+                <Select value={budgetType} onValueChange={(v) => setBudgetType(v as BudgetType)}>
+                  <SelectTrigger className="h-8 text-[12px]">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">No budget</SelectItem>
+                    <SelectItem value="hours">Hours</SelectItem>
+                    <SelectItem value="money">Money</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="grid gap-1.5">
+                <Label className="text-[12px]">Budget limit</Label>
+                <Input
+                  type="number"
+                  min={0}
+                  value={budgetLimit}
+                  onChange={(e) => setBudgetLimit(e.target.value)}
+                  className="h-8"
+                />
+              </div>
+            </div>
+            <p className="text-[11px] text-muted-foreground">
+              Budget and rates are saved together with the project details.
+            </p>
+          </div>
+        </Panel>
+
+        <Panel title="Sections">
+          <ul className="space-y-1 text-[12px]">
+            {(sectionsQuery.data ?? []).map((s) => (
+              <li key={s.id} className="flex items-center justify-between">
+                <span>{s.name}</span>
+                <span className="text-muted-foreground">#{s.position + 1}</span>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-3 flex items-center gap-2">
+            <Input
+              value={sectionName}
+              onChange={(e) => setSectionName(e.target.value)}
+              placeholder="New section"
+              className="h-8 text-[13px]"
+            />
+            <Button
+              size="sm"
+              className="h-8"
+              disabled={!sectionName.trim()}
+              onClick={() => addSection.mutate()}
+            >
+              Add
+            </Button>
+          </div>
+        </Panel>
+      </div>
 
       <ConfirmDialog
-        open={confirm}
-        onOpenChange={setConfirm}
-        title="Delete this project?"
-        description="This cannot be undone."
-        onConfirm={() => {
-          deleteProject(projectId);
-          toast.success("Project deleted");
-          window.history.back();
-        }}
+        open={confirmArchive}
+        onOpenChange={setConfirmArchive}
+        title="Archive this project?"
+        description="Tasks, members, tracked time and history are kept. You can restore it any time."
+        confirmLabel="Archive"
+        onConfirm={() => archive.mutate(true)}
       />
     </div>
   );
 }
+
+export const _unused = { useMemo, cn };
