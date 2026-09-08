@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Download } from "lucide-react";
@@ -81,8 +81,8 @@ const monthStartISO = () => {
 };
 const todayISO = () => toISODate(new Date());
 
-const TASK_STATUSES = ["todo", "in_progress", "in_review", "done", "blocked"];
-const TASK_PRIORITIES = ["low", "medium", "high", "urgent"];
+const TASK_STATUSES = ["todo", "in_progress", "blocked", "completed", "cancelled"];
+const TASK_PRIORITIES = ["low", "normal", "high", "urgent"];
 
 function ReportsPage() {
   const { activeOrganization, activeWorkspace } = useOrganization();
@@ -340,8 +340,8 @@ function ReportsPage() {
                     </thead>
                     <tbody>
                       {projectRows.map((p) => (
-                        <>
-                          <tr key={p.projectId ?? "none"} className="border-b border-border">
+                        <Fragment key={p.projectId ?? "none"}>
+                          <tr className="border-b border-border">
                             <td className="data-cell font-medium">
                               {p.projectName}
                               {p.archived ? (
@@ -367,7 +367,7 @@ function ReportsPage() {
                               </td>
                             </tr>
                           ))}
-                        </>
+                        </Fragment>
                       ))}
                     </tbody>
                   </table>
