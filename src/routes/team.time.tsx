@@ -51,6 +51,7 @@ import {
   groupByProject,
   summarizeByMember,
   type MemberSummary,
+  type RunningTimerInfo,
   type TeamTimeEntry,
 } from "@/lib/team-time/api";
 import { cn } from "@/lib/utils";
@@ -229,7 +230,7 @@ function TeamTimePage() {
   const avgSeconds = activeMembers ? totalSeconds / activeMembers : 0;
 
   const timersBy = useMemo(() => {
-    const m = new Map<string, (typeof timersQuery.data extends (infer T)[] ? T : never)>();
+    const m = new Map<string, RunningTimerInfo>();
     for (const t of timersQuery.data ?? []) m.set(t.membershipId, t);
     return m;
   }, [timersQuery.data]);
@@ -594,7 +595,7 @@ function FilterSelect({
   return (
     <div>
       <Label className="text-[11px] text-muted-foreground">{label}</Label>
-      <Select value={value} onValueChange={onChange} disabled={disabled}>
+      <Select value={value} onValueChange={onChange} disabled={disabled ?? false}>
         <SelectTrigger className="h-7 w-[150px] text-xs">
           <SelectValue />
         </SelectTrigger>
