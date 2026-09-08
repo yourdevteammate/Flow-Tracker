@@ -374,7 +374,7 @@ function MyTimePage() {
             </div>
           </div>
           {timesheet?.status === "rejected" && timesheet.rejectionReason ? (
-            <p className="mt-2 rounded-md border border-danger/40 bg-danger/10 px-3 py-2 text-[12px] text-foreground">
+            <p className="mt-2 rounded-md border border-border bg-danger-soft px-3 py-2 text-[12px] text-foreground">
               <span className="font-medium">Timesheet rejected:</span> {timesheet.rejectionReason}
             </p>
           ) : null}
