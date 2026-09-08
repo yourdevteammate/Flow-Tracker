@@ -51,6 +51,7 @@ export const CAPABILITIES = [
   "planner.view",
   "planner.manage",
   "reports.view",
+  "reports.view_team",
   "expenses.view",
   "invoices.view",
   "integrations.manage",

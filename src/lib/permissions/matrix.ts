@@ -44,6 +44,7 @@ export const ROLE_CAPABILITIES: Record<OrganizationRole, readonly Capability[]> 
     "planner.view",
     "planner.manage",
     "reports.view",
+    "reports.view_team",
     "expenses.view",
     "invoices.view",
     "integrations.manage",
@@ -87,6 +88,7 @@ export const ROLE_CAPABILITIES: Record<OrganizationRole, readonly Capability[]> 
     "planner.view",
     "planner.manage",
     "reports.view",
+    "reports.view_team",
     "expenses.view",
     "invoices.view",
     "integrations.manage",
@@ -122,16 +124,18 @@ export const ROLE_CAPABILITIES: Record<OrganizationRole, readonly Capability[]> 
     "planner.view",
     "planner.manage",
     "reports.view",
+    "reports.view_team",
   ],
   member: [
     "members.view",
+    "reports.view",
     "teams.view",
     "projects.view",
     "tasks.create",
     "time.view_own",
     "time.edit_own",
   ],
-  guest: ["projects.view", "time.view_own", "time.edit_own"],
+  guest: ["projects.view", "reports.view", "time.view_own", "time.edit_own"],
 };
 
 export function hasCapability(
