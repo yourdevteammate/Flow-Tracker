@@ -130,7 +130,19 @@ function MyTimePage() {
     enabled: Boolean(membershipId),
   });
 
+  const timesheetQuery = useQuery({
+    queryKey: ["my-timesheet", membershipId, workspaceId, anchor],
+    queryFn: () =>
+      fetchMyTimesheet({
+        membershipId: membershipId!,
+        workspaceId: workspaceId!,
+        periodStart: anchor,
+      }),
+    enabled: Boolean(membershipId && workspaceId),
+  });
+
   const entries = entriesQuery.data ?? [];
+
 
   /* --------------------------- local ui state -------------------------- */
   const [extraRows, setExtraRows] = useState<TimesheetRow[]>([]);
@@ -165,8 +177,19 @@ function MyTimePage() {
 
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: ["my-time"] });
+    void qc.invalidateQueries({ queryKey: ["my-timesheet"] });
     void qc.invalidateQueries({ queryKey: ["active-timer"] });
   };
+
+  const submit = useMutation({
+    mutationFn: () => submitTimesheet(workspaceId!, anchor),
+    onSuccess: () => {
+      toast.success("Timesheet submitted for approval");
+      refresh();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
 
   const stop = useMutation({
     mutationFn: () => stopTimer(timerQuery.data!.id),
@@ -254,7 +277,10 @@ function MyTimePage() {
     );
   }
 
-  const canAdd = perms.canAddManualTime;
+  const timesheet = timesheetQuery.data ?? null;
+  const periodLocked = isPeriodLocked(timesheet);
+  const canAdd = perms.canAddManualTime && !periodLocked;
+
 
   /* ------------------------------- render ------------------------------ */
   const listGroups = days
