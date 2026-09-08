@@ -344,6 +344,43 @@ function MyTimePage() {
       />
 
       <div className="min-h-0 flex-1 overflow-auto p-4">
+        <Panel className="mb-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="leading-tight">
+                <div className="text-[11px] text-muted-foreground">Week total</div>
+                <div className="font-mono text-sm tabular-nums">{formatDuration(total)}</div>
+              </div>
+              <StatusBadge tone={timesheetTone(timesheet?.status ?? "draft")}>
+                {TIMESHEET_STATUS_LABEL[timesheet?.status ?? "draft"]}
+              </StatusBadge>
+              {periodLocked ? <LockBadge reason="Locked for editing" /> : null}
+            </div>
+            <div className="flex items-center gap-2">
+              {timesheet?.status === "submitted" ? (
+                <span className="text-xs text-muted-foreground">Awaiting approval</span>
+              ) : timesheet?.status === "approved" ? (
+                <span className="text-xs text-muted-foreground">Approved</span>
+              ) : (
+                <Button
+                  size="sm"
+                  className="h-7 text-xs"
+                  disabled={submit.isPending || total === 0}
+                  onClick={() => submit.mutate()}
+                >
+                  {timesheet?.status === "rejected" ? "Resubmit timesheet" : "Submit timesheet"}
+                </Button>
+              )}
+            </div>
+          </div>
+          {timesheet?.status === "rejected" && timesheet.rejectionReason ? (
+            <p className="mt-2 rounded-md border border-danger/40 bg-danger/10 px-3 py-2 text-[12px] text-foreground">
+              <span className="font-medium">Timesheet rejected:</span> {timesheet.rejectionReason}
+            </p>
+          ) : null}
+        </Panel>
+
+
         {timerQuery.data ? (
           <Panel className="mb-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
