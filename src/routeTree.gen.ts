@@ -24,11 +24,11 @@ import { Route as ReportsRouteImport } from './routes/reports'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SignupRouteImport } from './routes/signup'
-import { Route as TeamRouteImport } from './routes/team'
 import { Route as TimeRouteImport } from './routes/time'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as ProjectsIndexRouteImport } from './routes/projects.index'
 import { Route as ProjectsIdRouteImport } from './routes/projects.$id'
+import { Route as TeamIndexRouteImport } from './routes/team.index'
 import { Route as TeamsIndexRouteImport } from './routes/teams.index'
 import { Route as TeamsIdRouteImport } from './routes/teams.$id'
 
@@ -107,11 +107,6 @@ const SignupRoute = SignupRouteImport.update({
   path: '/signup',
   getParentRoute: () => rootRouteImport,
 } as any)
-const TeamRoute = TeamRouteImport.update({
-  id: '/team',
-  path: '/team',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const TimeRoute = TimeRouteImport.update({
   id: '/time',
   path: '/time',
@@ -130,6 +125,11 @@ const ProjectsIndexRoute = ProjectsIndexRouteImport.update({
 const ProjectsIdRoute = ProjectsIdRouteImport.update({
   id: '/projects/$id',
   path: '/projects/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TeamIndexRoute = TeamIndexRouteImport.update({
+  id: '/team/',
+  path: '/team/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TeamsIndexRoute = TeamsIndexRouteImport.update({
@@ -159,12 +159,12 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/settings': typeof SettingsRoute
   '/signup': typeof SignupRoute
-  '/team': typeof TeamRoute
   '/time': typeof TimeRoute
   '/invite/$token': typeof InviteTokenRoute
   '/projects/$id': typeof ProjectsIdRoute
   '/teams/$id': typeof TeamsIdRoute
   '/projects/': typeof ProjectsIndexRoute
+  '/team/': typeof TeamIndexRoute
   '/teams/': typeof TeamsIndexRoute
 }
 export interface FileRoutesByTo {
@@ -183,12 +183,12 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/settings': typeof SettingsRoute
   '/signup': typeof SignupRoute
-  '/team': typeof TeamRoute
   '/time': typeof TimeRoute
   '/invite/$token': typeof InviteTokenRoute
   '/projects/$id': typeof ProjectsIdRoute
   '/teams/$id': typeof TeamsIdRoute
   '/projects': typeof ProjectsIndexRoute
+  '/team': typeof TeamIndexRoute
   '/teams': typeof TeamsIndexRoute
 }
 export interface FileRoutesById {
@@ -208,12 +208,12 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/settings': typeof SettingsRoute
   '/signup': typeof SignupRoute
-  '/team': typeof TeamRoute
   '/time': typeof TimeRoute
   '/invite/$token': typeof InviteTokenRoute
   '/projects/$id': typeof ProjectsIdRoute
   '/teams/$id': typeof TeamsIdRoute
   '/projects/': typeof ProjectsIndexRoute
+  '/team/': typeof TeamIndexRoute
   '/teams/': typeof TeamsIndexRoute
 }
 export interface FileRouteTypes {
@@ -234,12 +234,12 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/settings'
     | '/signup'
-    | '/team'
     | '/time'
     | '/invite/$token'
     | '/projects/$id'
     | '/teams/$id'
     | '/projects/'
+    | '/team/'
     | '/teams/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -258,12 +258,12 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/settings'
     | '/signup'
-    | '/team'
     | '/time'
     | '/invite/$token'
     | '/projects/$id'
     | '/teams/$id'
     | '/projects'
+    | '/team'
     | '/teams'
   id:
     | '__root__'
@@ -282,12 +282,12 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/settings'
     | '/signup'
-    | '/team'
     | '/time'
     | '/invite/$token'
     | '/projects/$id'
     | '/teams/$id'
     | '/projects/'
+    | '/team/'
     | '/teams/'
   fileRoutesById: FileRoutesById
 }
@@ -307,12 +307,12 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   SettingsRoute: typeof SettingsRoute
   SignupRoute: typeof SignupRoute
-  TeamRoute: typeof TeamRoute
   TimeRoute: typeof TimeRoute
   InviteTokenRoute: typeof InviteTokenRoute
   ProjectsIdRoute: typeof ProjectsIdRoute
   TeamsIdRoute: typeof TeamsIdRoute
   ProjectsIndexRoute: typeof ProjectsIndexRoute
+  TeamIndexRoute: typeof TeamIndexRoute
   TeamsIndexRoute: typeof TeamsIndexRoute
 }
 
@@ -423,13 +423,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignupRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/team': {
-      id: '/team'
-      path: '/team'
-      fullPath: '/team'
-      preLoaderRoute: typeof TeamRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/time': {
       id: '/time'
       path: '/time'
@@ -456,6 +449,13 @@ declare module '@tanstack/react-router' {
       path: '/projects/$id'
       fullPath: '/projects/$id'
       preLoaderRoute: typeof ProjectsIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/team/': {
+      id: '/team/'
+      path: '/team'
+      fullPath: '/team/'
+      preLoaderRoute: typeof TeamIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/teams/': {
@@ -491,12 +491,12 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   SettingsRoute: SettingsRoute,
   SignupRoute: SignupRoute,
-  TeamRoute: TeamRoute,
   TimeRoute: TimeRoute,
   InviteTokenRoute: InviteTokenRoute,
   ProjectsIdRoute: ProjectsIdRoute,
   TeamsIdRoute: TeamsIdRoute,
   ProjectsIndexRoute: ProjectsIndexRoute,
+  TeamIndexRoute: TeamIndexRoute,
   TeamsIndexRoute: TeamsIndexRoute,
 }
 export const routeTree = rootRouteImport

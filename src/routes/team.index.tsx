@@ -39,7 +39,7 @@ import { LOCAL_ROLE_LABEL, usePermissions } from "@/lib/permissions";
 import { OrganizationMembersPanel } from "@/components/app/org-members";
 import type { Member, Role } from "@/lib/data/types";
 
-export const Route = createFileRoute("/team")({
+export const Route = createFileRoute("/team/")({
   head: () => ({
     meta: [
       { title: "Team — capacity, approvals and time off" },
