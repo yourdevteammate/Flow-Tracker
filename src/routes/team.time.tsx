@@ -1,6 +1,8 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+
 import { ChevronDown, ChevronRight, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -54,7 +56,31 @@ import {
   type RunningTimerInfo,
   type TeamTimeEntry,
 } from "@/lib/team-time/api";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
+import { useIdentity } from "@/components/app/workspace";
+import { usePermissions } from "@/lib/permissions";
+import {
+  TIMESHEET_STATUS_LABEL,
+  approveTimesheet,
+  canApproveTimesheetFor,
+  canReopenTimesheet,
+  fetchWorkspaceTimesheets,
+  rejectTimesheet,
+  reopenTimesheet,
+  timesheetTone,
+  type TimesheetRecord,
+  type TimesheetStatus,
+} from "@/lib/timesheets/api";
 import { cn } from "@/lib/utils";
+
 
 export const Route = createFileRoute("/team/time")({
   component: TeamTimeRoute,
