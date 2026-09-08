@@ -1685,6 +1685,106 @@ export type Database = {
           },
         ]
       }
+      timesheets: {
+        Row: {
+          approved_at: string | null
+          approved_by_membership_id: string | null
+          created_at: string
+          id: string
+          organization_id: string
+          organization_membership_id: string
+          period_end: string
+          period_start: string
+          rejected_at: string | null
+          rejected_by_membership_id: string | null
+          rejection_reason: string | null
+          status: string
+          submitted_at: string | null
+          submitted_by_membership_id: string | null
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          approved_at?: string | null
+          approved_by_membership_id?: string | null
+          created_at?: string
+          id?: string
+          organization_id: string
+          organization_membership_id: string
+          period_end: string
+          period_start: string
+          rejected_at?: string | null
+          rejected_by_membership_id?: string | null
+          rejection_reason?: string | null
+          status?: string
+          submitted_at?: string | null
+          submitted_by_membership_id?: string | null
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by_membership_id?: string | null
+          created_at?: string
+          id?: string
+          organization_id?: string
+          organization_membership_id?: string
+          period_end?: string
+          period_start?: string
+          rejected_at?: string | null
+          rejected_by_membership_id?: string | null
+          rejection_reason?: string | null
+          status?: string
+          submitted_at?: string | null
+          submitted_by_membership_id?: string | null
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "timesheets_approved_by_membership_id_fkey"
+            columns: ["approved_by_membership_id"]
+            isOneToOne: false
+            referencedRelation: "organization_memberships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "timesheets_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "timesheets_organization_membership_id_fkey"
+            columns: ["organization_membership_id"]
+            isOneToOne: false
+            referencedRelation: "organization_memberships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "timesheets_rejected_by_membership_id_fkey"
+            columns: ["rejected_by_membership_id"]
+            isOneToOne: false
+            referencedRelation: "organization_memberships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "timesheets_submitted_by_membership_id_fkey"
+            columns: ["submitted_by_membership_id"]
+            isOneToOne: false
+            referencedRelation: "organization_memberships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "timesheets_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       workspace_memberships: {
         Row: {
           created_at: string
@@ -1831,6 +1931,7 @@ export type Database = {
         }
         Returns: Json
       }
+      approve_timesheet: { Args: { p_timesheet_id: string }; Returns: Json }
       change_organization_member_role: {
         Args: {
           membership_id: string
@@ -1996,6 +2097,10 @@ export type Database = {
         }
         Returns: Json
       }
+      reject_timesheet: {
+        Args: { p_reason: string; p_timesheet_id: string }
+        Returns: Json
+      }
       remove_project_member: {
         Args: { p_membership_id: string; p_project_id: string }
         Returns: Json
@@ -2010,6 +2115,10 @@ export type Database = {
       }
       remove_team_member: {
         Args: { p_membership_id: string; p_team_id: string }
+        Returns: Json
+      }
+      reopen_timesheet: {
+        Args: { p_reason: string; p_timesheet_id: string }
         Returns: Json
       }
       reorder_project_sections: {
@@ -2084,6 +2193,10 @@ export type Database = {
       }
       stop_timer: {
         Args: { p_billable?: boolean; p_timer_id: string }
+        Returns: Json
+      }
+      submit_timesheet: {
+        Args: { p_period_start: string; p_workspace_id: string }
         Returns: Json
       }
       toggle_project_favorite: {
