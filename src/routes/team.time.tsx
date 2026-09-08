@@ -349,7 +349,9 @@ function TeamTimePage() {
         <TabsList>
           <TabsTrigger value="member">By member</TabsTrigger>
           <TabsTrigger value="project">By project</TabsTrigger>
+          <TabsTrigger value="approvals">Approvals</TabsTrigger>
         </TabsList>
+
 
         <TabsContent value="member" className="mt-3">
           <Panel bodyClassName="p-0">
@@ -545,7 +547,18 @@ function TeamTimePage() {
             )}
           </Panel>
         </TabsContent>
+        <TabsContent value="approvals" className="mt-3">
+          <ApprovalsTab
+            workspaceId={workspaceId}
+            periodStart={rangeStart}
+            weekStart={weekStart}
+            rows={rows}
+            entries={entries}
+            days={days}
+          />
+        </TabsContent>
       </Tabs>
+
 
       <Sheet open={!!drill} onOpenChange={(o) => !o && setDrill(null)}>
         <SheetContent className="w-full sm:max-w-md">
