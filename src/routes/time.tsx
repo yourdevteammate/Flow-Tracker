@@ -45,6 +45,14 @@ import {
   type TimeEntryRow,
   type TimesheetRow,
 } from "@/lib/time/api";
+import {
+  TIMESHEET_STATUS_LABEL,
+  fetchMyTimesheet,
+  isPeriodLocked,
+  submitTimesheet,
+  timesheetTone,
+} from "@/lib/timesheets/api";
+
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/time")({
@@ -130,7 +138,19 @@ function MyTimePage() {
     enabled: Boolean(membershipId),
   });
 
+  const timesheetQuery = useQuery({
+    queryKey: ["my-timesheet", membershipId, workspaceId, anchor],
+    queryFn: () =>
+      fetchMyTimesheet({
+        membershipId: membershipId!,
+        workspaceId: workspaceId!,
+        periodStart: anchor,
+      }),
+    enabled: Boolean(membershipId && workspaceId),
+  });
+
   const entries = entriesQuery.data ?? [];
+
 
   /* --------------------------- local ui state -------------------------- */
   const [extraRows, setExtraRows] = useState<TimesheetRow[]>([]);
@@ -165,8 +185,19 @@ function MyTimePage() {
 
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: ["my-time"] });
+    void qc.invalidateQueries({ queryKey: ["my-timesheet"] });
     void qc.invalidateQueries({ queryKey: ["active-timer"] });
   };
+
+  const submit = useMutation({
+    mutationFn: () => submitTimesheet(workspaceId!, anchor),
+    onSuccess: () => {
+      toast.success("Timesheet submitted for approval");
+      refresh();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
 
   const stop = useMutation({
     mutationFn: () => stopTimer(timerQuery.data!.id),
@@ -254,7 +285,10 @@ function MyTimePage() {
     );
   }
 
-  const canAdd = perms.canAddManualTime;
+  const timesheet = timesheetQuery.data ?? null;
+  const periodLocked = isPeriodLocked(timesheet);
+  const canAdd = perms.canAddManualTime && !periodLocked;
+
 
   /* ------------------------------- render ------------------------------ */
   const listGroups = days
@@ -310,6 +344,43 @@ function MyTimePage() {
       />
 
       <div className="min-h-0 flex-1 overflow-auto p-4">
+        <Panel className="mb-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="leading-tight">
+                <div className="text-[11px] text-muted-foreground">Week total</div>
+                <div className="font-mono text-sm tabular-nums">{formatDuration(total)}</div>
+              </div>
+              <StatusBadge tone={timesheetTone(timesheet?.status ?? "draft")}>
+                {TIMESHEET_STATUS_LABEL[timesheet?.status ?? "draft"]}
+              </StatusBadge>
+              {periodLocked ? <LockBadge reason="Locked for editing" /> : null}
+            </div>
+            <div className="flex items-center gap-2">
+              {timesheet?.status === "submitted" ? (
+                <span className="text-xs text-muted-foreground">Awaiting approval</span>
+              ) : timesheet?.status === "approved" ? (
+                <span className="text-xs text-muted-foreground">Approved</span>
+              ) : (
+                <Button
+                  size="sm"
+                  className="h-7 text-xs"
+                  disabled={submit.isPending || total === 0}
+                  onClick={() => submit.mutate()}
+                >
+                  {timesheet?.status === "rejected" ? "Resubmit timesheet" : "Submit timesheet"}
+                </Button>
+              )}
+            </div>
+          </div>
+          {timesheet?.status === "rejected" && timesheet.rejectionReason ? (
+            <p className="mt-2 rounded-md border border-border bg-danger-soft px-3 py-2 text-[12px] text-foreground">
+              <span className="font-medium">Timesheet rejected:</span> {timesheet.rejectionReason}
+            </p>
+          ) : null}
+        </Panel>
+
+
         {timerQuery.data ? (
           <Panel className="mb-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
