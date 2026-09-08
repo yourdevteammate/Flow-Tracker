@@ -1975,6 +1975,13 @@ export type Database = {
       delete_time_entry: { Args: { p_entry_id: string }; Returns: Json }
       discard_timer: { Args: { p_timer_id: string }; Returns: Json }
       get_invitation_preview: { Args: { p_token: string }; Returns: Json }
+      get_team_capacity: {
+        Args: { p_workspace_id: string }
+        Returns: {
+          organization_membership_id: string
+          weekly_capacity_minutes: number
+        }[]
+      }
       move_task: {
         Args: { p_position?: number; p_section_id?: string; p_task_id: string }
         Returns: Json
