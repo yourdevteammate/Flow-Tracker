@@ -36,7 +36,6 @@ import {
   SOURCE_LABEL,
   addDaysISO,
   fromISODate,
-  toISODate,
   weekDays,
   weekStartISO,
   type ApprovalStatus,
@@ -91,7 +90,7 @@ function TeamTimeRoute() {
 const STATUSES: ApprovalStatus[] = ["draft", "submitted", "approved", "rejected"];
 
 const statusTone = (s: ApprovalStatus) =>
-  s === "approved" ? "success" : s === "rejected" ? "danger" : s === "submitted" ? "info" : "neutral";
+  s === "approved" ? "success" : s === "rejected" ? "danger" : s === "submitted" ? "primary" : "neutral";
 
 function TeamTimePage() {
   const { activeOrganization, activeWorkspace } = useOrganization();
@@ -260,7 +259,7 @@ function TeamTimePage() {
     <div className="space-y-4">
       <PageHeader
         title="Team Time"
-        description="Review tracked time across your team. Read-only — nobody else's time can be changed here."
+        subtitle="Review tracked time across your team. Read-only — nobody else's time can be changed here."
         actions={
           <Button size="sm" variant="outline" onClick={exportCsv} disabled={entries.length === 0}>
             <Download className="mr-1.5 h-3.5 w-3.5" /> Export CSV
@@ -269,7 +268,7 @@ function TeamTimePage() {
       />
 
       <Panel>
-        <div className="flex flex-wrap items-end gap-2 p-3">
+        <div className="flex flex-wrap items-end gap-2">
           <div className="flex items-center rounded-md border border-border bg-surface">
             <Button variant="ghost" size="sm" className="h-7 rounded-r-none px-2 text-xs" onClick={() => shiftWeek(-1)}>
               Previous
@@ -352,7 +351,7 @@ function TeamTimePage() {
         </TabsList>
 
         <TabsContent value="member" className="mt-3">
-          <Panel>
+          <Panel bodyClassName="p-0">
             {entriesQuery.isLoading ? (
               <div className="p-6 text-center text-[13px] text-muted-foreground">Loading team time…</div>
             ) : rows.length === 0 ? (
@@ -486,7 +485,7 @@ function TeamTimePage() {
         </TabsContent>
 
         <TabsContent value="project" className="mt-3">
-          <Panel>
+          <Panel bodyClassName="p-0">
             {projectGroups.length === 0 ? (
               <EmptyState title="No tracked time" description="Nothing matches the current filters." />
             ) : (
@@ -614,7 +613,7 @@ function FilterSelect({
 function Metric({ label, value }: { label: string; value: string }) {
   return (
     <Panel>
-      <div className="p-3">
+      <div>
         <p className="text-[11px] uppercase text-muted-foreground">{label}</p>
         <p className="mt-1 text-[18px] font-semibold tabular-nums">{value}</p>
       </div>
