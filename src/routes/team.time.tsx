@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, ChevronRight, Download } from "lucide-react";
@@ -379,9 +379,8 @@ function TeamTimePage() {
                       const pct = capacitySeconds ? (row.total / capacitySeconds) * 100 : null;
                       const isOpen = expanded === row.member.membershipId;
                       return (
-                        <>
+                        <Fragment key={row.member.membershipId}>
                           <tr
-                            key={row.member.membershipId}
                             className={cn(
                               "border-b border-border/60 hover:bg-muted/40",
                               row.total === 0 && "bg-muted/20",
@@ -465,7 +464,7 @@ function TeamTimePage() {
                             </td>
                           </tr>
                           {isOpen && (
-                            <tr key={`${row.member.membershipId}-detail`} className="border-b border-border/60 bg-muted/20">
+                            <tr className="border-b border-border/60 bg-muted/20">
                               <td colSpan={days.length + 3} className="px-3 py-3">
                                 <MemberBreakdown
                                   entries={entries.filter(
@@ -475,7 +474,7 @@ function TeamTimePage() {
                               </td>
                             </tr>
                           )}
-                        </>
+                        </Fragment>
                       );
                     })}
                   </tbody>
