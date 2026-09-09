@@ -13,7 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useAuth } from "@/lib/auth/auth-context";
+import { useOptionalAuth } from "@/lib/auth/auth-context";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -61,7 +61,7 @@ const WORKFLOW = [
 ];
 
 function LandingPage() {
-  const { isAuthenticated } = useAuth();
+  const isAuthenticated = useOptionalAuth()?.isAuthenticated ?? false;
   const [menuOpen, setMenuOpen] = useState(false);
   const appTarget = isAuthenticated ? "/dashboard" : "/signup";
   const appLabel = isAuthenticated ? "Open workspace" : "Get started";
