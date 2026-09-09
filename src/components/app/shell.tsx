@@ -4,14 +4,17 @@ import {
   Clock,
   FolderKanban,
   Home,
+  Moon,
   PanelLeftClose,
   PanelLeftOpen,
   Settings,
+  Sun,
   Users,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { useTheme } from "@/lib/theme";
 import { useHydrated, useWorkspace } from "./workspace";
 import { GlobalTimer } from "./global-timer";
 import { usePermissions, type Capability } from "@/lib/permissions";
@@ -133,11 +136,30 @@ export function AppShell({ children }: { children: ReactNode }) {
             )}
           </Button>
           <GlobalTimer className="max-w-[620px] flex-1" />
+          <ThemeToggle />
         </header>
         <main className="min-h-0 flex-1 overflow-y-auto pb-16 md:pb-0">{children}</main>
         <MobileNav />
       </div>
     </div>
+  );
+}
+
+/** Sun/moon button that flips the whole app between light and dark. */
+function ThemeToggle() {
+  const { theme, toggle } = useTheme();
+  const dark = theme === "dark";
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      className="h-7 w-7 shrink-0 p-0"
+      aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+      title={dark ? "Switch to light mode" : "Switch to dark mode"}
+      onClick={toggle}
+    >
+      {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+    </Button>
   );
 }
 
