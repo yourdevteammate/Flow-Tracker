@@ -15,6 +15,7 @@ import { Route as ClientsRouteImport } from './routes/clients'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as ExpensesRouteImport } from './routes/expenses'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
+import { Route as IntegrationsRouteImport } from './routes/integrations'
 import { Route as InvoicesRouteImport } from './routes/invoices'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MyTasksRouteImport } from './routes/my-tasks'
@@ -61,6 +62,11 @@ const ExpensesRoute = ExpensesRouteImport.update({
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
   id: '/forgot-password',
   path: '/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const IntegrationsRoute = IntegrationsRouteImport.update({
+  id: '/integrations',
+  path: '/integrations',
   getParentRoute: () => rootRouteImport,
 } as any)
 const InvoicesRoute = InvoicesRouteImport.update({
@@ -156,6 +162,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof DashboardRoute
   '/expenses': typeof ExpensesRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/integrations': typeof IntegrationsRoute
   '/invoices': typeof InvoicesRoute
   '/login': typeof LoginRoute
   '/my-tasks': typeof MyTasksRoute
@@ -181,6 +188,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof DashboardRoute
   '/expenses': typeof ExpensesRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/integrations': typeof IntegrationsRoute
   '/invoices': typeof InvoicesRoute
   '/login': typeof LoginRoute
   '/my-tasks': typeof MyTasksRoute
@@ -207,6 +215,7 @@ export interface FileRoutesById {
   '/dashboard': typeof DashboardRoute
   '/expenses': typeof ExpensesRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/integrations': typeof IntegrationsRoute
   '/invoices': typeof InvoicesRoute
   '/login': typeof LoginRoute
   '/my-tasks': typeof MyTasksRoute
@@ -234,6 +243,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/expenses'
     | '/forgot-password'
+    | '/integrations'
     | '/invoices'
     | '/login'
     | '/my-tasks'
@@ -259,6 +269,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/expenses'
     | '/forgot-password'
+    | '/integrations'
     | '/invoices'
     | '/login'
     | '/my-tasks'
@@ -284,6 +295,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/expenses'
     | '/forgot-password'
+    | '/integrations'
     | '/invoices'
     | '/login'
     | '/my-tasks'
@@ -310,6 +322,7 @@ export interface RootRouteChildren {
   DashboardRoute: typeof DashboardRoute
   ExpensesRoute: typeof ExpensesRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
+  IntegrationsRoute: typeof IntegrationsRoute
   InvoicesRoute: typeof InvoicesRoute
   LoginRoute: typeof LoginRoute
   MyTasksRoute: typeof MyTasksRoute
@@ -371,6 +384,13 @@ declare module '@tanstack/react-router' {
       path: '/forgot-password'
       fullPath: '/forgot-password'
       preLoaderRoute: typeof ForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/integrations': {
+      id: '/integrations'
+      path: '/integrations'
+      fullPath: '/integrations'
+      preLoaderRoute: typeof IntegrationsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/invoices': {
@@ -502,6 +522,7 @@ const rootRouteChildren: RootRouteChildren = {
   DashboardRoute: DashboardRoute,
   ExpensesRoute: ExpensesRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
+  IntegrationsRoute: IntegrationsRoute,
   InvoicesRoute: InvoicesRoute,
   LoginRoute: LoginRoute,
   MyTasksRoute: MyTasksRoute,

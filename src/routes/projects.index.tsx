@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/select";
 import { EmptyState, PageHeader, Panel, StatusBadge } from "@/components/app/common";
 import { RequirePermission } from "@/components/app/permission";
+import { providerLabel } from "@/lib/integrations/registry";
 import { useOrganization } from "@/lib/auth/organization-context";
 import { useIdentity } from "@/components/app/workspace";
 import { usePermissions } from "@/lib/permissions";
@@ -487,7 +488,7 @@ function ProjectRowView({
         {p.visibility === "private" ? "Private" : "Workspace"}
       </td>
       <td className="data-cell text-muted-foreground">
-        {p.sourceType === "internal" ? "Internal" : p.sourceType}
+        {p.sourceType === "internal" ? "Internal" : `Synced from ${providerLabel(p.sourceType)}`}
       </td>
     </tr>
   );
