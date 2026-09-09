@@ -221,6 +221,11 @@ export async function listProjectTasks(token: string, projectGid: string): Promi
   return all;
 }
 
+/**
+ * The ONLY outbound write this integration performs: a narrow PUT that toggles
+ * the `completed` field on an already-synced Asana task. Un-completing maps to
+ * the same update — never a delete-then-recreate.
+ */
 export async function setTaskCompleted(
   token: string,
   taskGid: string,

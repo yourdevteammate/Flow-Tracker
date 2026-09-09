@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { withPolicyFlags } from "@/lib/integrations/policy";
 
 /**
  * Asana redirects the admin back here after they approve the app. The tenant
