@@ -17,6 +17,20 @@ export interface AsanaCredentials {
 
 export class AsanaAuthError extends Error {}
 
+export const CALLBACK_PATH = "/api/public/integrations/asana/callback";
+
+/**
+ * Asana only accepts redirect URLs registered on the developer app, so the
+ * value must be identical when starting the flow and when exchanging the code.
+ * It never depends on which host (preview, local, production) started it.
+ */
+export function resolveRedirectUri(): string {
+  const configured = process.env["ASANA_REDIRECT_URI"];
+  if (configured) return configured.trim();
+  const origin = process.env["APP_PUBLIC_URL"] ?? "https://time-weave-ops.lovable.app";
+  return new URL(CALLBACK_PATH, origin).toString();
+}
+
 export function asanaClientId(): string {
   const value = process.env["ASANA_CLIENT_ID"];
   if (!value) throw new Error("ASANA_CLIENT_ID is not configured");
