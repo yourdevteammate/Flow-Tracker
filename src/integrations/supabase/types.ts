@@ -1067,6 +1067,166 @@ export type Database = {
           },
         ]
       }
+      sync_conflicts: {
+        Row: {
+          created_at: string
+          entity_type: string
+          external_id: string
+          id: string
+          integration_connection_id: string
+          internal_entity_id: string | null
+          local_snapshot: Json
+          organization_id: string
+          remote_snapshot: Json
+          resolution: string
+          resolved_at: string | null
+          resolved_by_membership_id: string | null
+          sync_job_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          entity_type: string
+          external_id: string
+          id?: string
+          integration_connection_id: string
+          internal_entity_id?: string | null
+          local_snapshot?: Json
+          organization_id: string
+          remote_snapshot?: Json
+          resolution?: string
+          resolved_at?: string | null
+          resolved_by_membership_id?: string | null
+          sync_job_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          entity_type?: string
+          external_id?: string
+          id?: string
+          integration_connection_id?: string
+          internal_entity_id?: string | null
+          local_snapshot?: Json
+          organization_id?: string
+          remote_snapshot?: Json
+          resolution?: string
+          resolved_at?: string | null
+          resolved_by_membership_id?: string | null
+          sync_job_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sync_conflicts_integration_connection_id_fkey"
+            columns: ["integration_connection_id"]
+            isOneToOne: false
+            referencedRelation: "integration_connections"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sync_conflicts_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sync_conflicts_resolved_by_membership_id_fkey"
+            columns: ["resolved_by_membership_id"]
+            isOneToOne: false
+            referencedRelation: "organization_memberships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sync_conflicts_sync_job_id_fkey"
+            columns: ["sync_job_id"]
+            isOneToOne: false
+            referencedRelation: "sync_jobs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sync_jobs: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          direction: string
+          error_message: string | null
+          id: string
+          integration_connection_id: string
+          items_failed: number
+          items_processed: number
+          organization_id: string
+          started_at: string
+          status: string
+          triggered_by_membership_id: string | null
+          updated_at: string
+          workspace_id: string | null
+        }
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          direction: string
+          error_message?: string | null
+          id?: string
+          integration_connection_id: string
+          items_failed?: number
+          items_processed?: number
+          organization_id: string
+          started_at?: string
+          status?: string
+          triggered_by_membership_id?: string | null
+          updated_at?: string
+          workspace_id?: string | null
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          direction?: string
+          error_message?: string | null
+          id?: string
+          integration_connection_id?: string
+          items_failed?: number
+          items_processed?: number
+          organization_id?: string
+          started_at?: string
+          status?: string
+          triggered_by_membership_id?: string | null
+          updated_at?: string
+          workspace_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sync_jobs_integration_connection_id_fkey"
+            columns: ["integration_connection_id"]
+            isOneToOne: false
+            referencedRelation: "integration_connections"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sync_jobs_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sync_jobs_triggered_by_membership_id_fkey"
+            columns: ["triggered_by_membership_id"]
+            isOneToOne: false
+            referencedRelation: "organization_memberships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sync_jobs_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tags: {
         Row: {
           color: string | null
@@ -1971,6 +2131,10 @@ export type Database = {
         }
         Returns: Json
       }
+      complete_sync_job: {
+        Args: { p_error_message?: string; p_job_id: string; p_status: string }
+        Returns: Json
+      }
       create_initial_organization: {
         Args: {
           org_currency?: string
@@ -1979,6 +2143,10 @@ export type Database = {
           week_start?: number
           workspace_name?: string
         }
+        Returns: Json
+      }
+      create_integration_connection: {
+        Args: { p_config?: Json; p_provider: string; p_workspace_id: string }
         Returns: Json
       }
       create_organization_invitation: {
@@ -2087,6 +2255,10 @@ export type Database = {
       delete_task_comment: { Args: { p_comment_id: string }; Returns: Json }
       delete_time_entry: { Args: { p_entry_id: string }; Returns: Json }
       discard_timer: { Args: { p_timer_id: string }; Returns: Json }
+      disconnect_integration: {
+        Args: { p_connection_id: string }
+        Returns: Json
+      }
       get_invitation_preview: { Args: { p_token: string }; Returns: Json }
       get_team_capacity: {
         Args: { p_workspace_id: string }
@@ -2097,6 +2269,27 @@ export type Database = {
       }
       move_task: {
         Args: { p_position?: number; p_section_id?: string; p_task_id: string }
+        Returns: Json
+      }
+      record_sync_conflict: {
+        Args: {
+          p_connection_id: string
+          p_entity_type: string
+          p_external_id: string
+          p_internal_entity_id: string
+          p_job_id: string
+          p_local: Json
+          p_remote: Json
+        }
+        Returns: Json
+      }
+      record_sync_progress: {
+        Args: {
+          p_error_message?: string
+          p_items_failed?: number
+          p_items_processed?: number
+          p_job_id: string
+        }
         Returns: Json
       }
       register_task_attachment: {
@@ -2149,8 +2342,16 @@ export type Database = {
         Args: { p_invitation_id: string }
         Returns: Json
       }
+      resolve_sync_conflict: {
+        Args: { p_conflict_id: string; p_resolution: string }
+        Returns: Json
+      }
       revoke_organization_invitation: {
         Args: { p_invitation_id: string }
+        Returns: Json
+      }
+      set_integration_credentials: {
+        Args: { p_connection_id: string; p_credentials: Json }
         Returns: Json
       }
       set_member_status: {
@@ -2194,6 +2395,10 @@ export type Database = {
         }
         Returns: Json
       }
+      start_sync_job: {
+        Args: { p_connection_id: string; p_direction: string }
+        Returns: Json
+      }
       start_timer: {
         Args: {
           p_description?: string
@@ -2222,6 +2427,10 @@ export type Database = {
           p_task_id?: string
           p_timer_id: string
         }
+        Returns: Json
+      }
+      update_integration_config: {
+        Args: { p_config: Json; p_connection_id: string }
         Returns: Json
       }
       update_member_details: {
@@ -2303,6 +2512,17 @@ export type Database = {
           p_project_id?: string
           p_started_at?: string
           p_task_id?: string
+        }
+        Returns: Json
+      }
+      upsert_external_mapping: {
+        Args: {
+          p_connection_id: string
+          p_entity_type: string
+          p_external_id: string
+          p_external_url?: string
+          p_internal_entity_id: string
+          p_sync_hash?: string
         }
         Returns: Json
       }
