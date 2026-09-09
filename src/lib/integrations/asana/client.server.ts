@@ -116,13 +116,20 @@ export async function refreshCredentials(
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** Single Asana API call with rate-limit backoff. */
+/**
+ * Single Asana API call with rate-limit backoff.
+ *
+ * Policy gate: outbound_delete_forbidden. Every call passes through
+ * assertOutboundCallAllowed, so no DELETE verb and no removal-style endpoint
+ * can ever reach Asana, whatever a future caller asks for.
+ */
 export async function asanaFetch<T>(
   accessToken: string,
   path: string,
   init: RequestInit = {},
   attempt = 0,
 ): Promise<T> {
+  assertOutboundCallAllowed(String(init.method ?? "GET"), path);
   const response = await fetch(`${ASANA_API}${path}`, {
     ...init,
     headers: {
