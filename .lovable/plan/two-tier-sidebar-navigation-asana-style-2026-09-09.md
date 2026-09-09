@@ -4,16 +4,18 @@ Replace the single sidebar with a slim icon rail plus an expandable panel. Every
 
 ## Rail sections and where today's pages land
 
-| Rail icon | Panel contents (existing pages) |
-| --- | --- |
-| Home | Dashboard, Favorites, recent projects |
-| My Work | My Tasks, My Time (List / Weekly timesheet), running-timer indicator |
-| Time | Team Time, Timesheet Approvals (Team Time's approvals tab), Reports shortcut |
-| Projects | Project list grouped by team with search, Teams, Clients, "+ New project" |
-| Reports | Reports, plus Expenses and Invoices where the plan/role allows them |
-| Integrations | Connected providers with sync status, Manage integrations |
-| People | Members, Invitations, Teams management |
-| More | Organization settings, workspace switcher, Planner, Apps, Billing (placeholder), Profile, Log out |
+
+| Rail icon | Panel contents (existing pages)                                                                   |
+| --------- | ------------------------------------------------------------------------------------------------- |
+| Home      | Dashboard, Favorites, recent projects                                                             |
+| Time      | My Tasks, My Time (List / Weekly timesheet), running-timer indicator                              |
+| Team      | Team Time, Timesheet Approvals (Team Time's approvals tab), Reports shortcut                      |
+| Work      | Project list grouped by team with search, Teams, Clients, "+ New project"                         |
+| Analyze   | Reports, plus Expenses and Invoices where the plan/role allows them                               |
+| Workspace | Connected providers with sync status, Manage integrations                                         |
+| People    | Members, Invitations, Teams management                                                            |
+| More      | Organization settings, workspace switcher, Planner, Apps, Billing (placeholder), Profile, Log out |
+
 
 Pages not named in the brief (Clients, Planner, Apps, Expenses, Invoices) are folded in above so nothing becomes unreachable.
 
