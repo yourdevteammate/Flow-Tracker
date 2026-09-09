@@ -4,14 +4,17 @@ import {
   Clock,
   FolderKanban,
   Home,
+  Moon,
   PanelLeftClose,
   PanelLeftOpen,
   Settings,
+  Sun,
   Users,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { useTheme } from "@/lib/theme";
 import { useHydrated, useWorkspace } from "./workspace";
 import { GlobalTimer } from "./global-timer";
 import { usePermissions, type Capability } from "@/lib/permissions";
