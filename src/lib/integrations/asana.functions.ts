@@ -1,5 +1,4 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getRequest } from "@tanstack/react-start/server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 /**
@@ -8,13 +7,6 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
  */
 
 export const CALLBACK_PATH = "/api/public/integrations/asana/callback";
-
-function redirectUri(): string {
-  const configured = process.env["ASANA_REDIRECT_URI"];
-  if (configured) return configured;
-  const request = getRequest();
-  return new URL(CALLBACK_PATH, request.url).toString();
-}
 
 /** Owner/Admin of the connection's organization, verified with the user's own RLS session. */
 async function requireOrgAdmin(
