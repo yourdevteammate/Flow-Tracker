@@ -22,7 +22,7 @@ function RowLink({ row, pathname }: { row: NavRow; pathname: string }) {
   return (
     <Link
       to={row.to}
-      hash={row.hash}
+      {...(row.hash ? { hash: row.hash } : {})}
       className={cn(
         "mb-0.5 flex items-center gap-2.5 rounded px-2 py-1.5 text-[13px] transition-colors",
         active
@@ -60,7 +60,7 @@ function ProjectLinks({ search, limit }: { search?: string; limit: number }) {
         membershipId: identity.membershipId,
         status: "open",
         sort: "updated",
-        search: search || undefined,
+        search: search ?? "",
       }),
     enabled: Boolean(orgId),
   });
