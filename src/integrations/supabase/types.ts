@@ -224,6 +224,7 @@ export type Database = {
           internal_entity_id: string
           last_synced_at: string | null
           organization_id: string
+          sync_hash: string | null
           sync_metadata: Json | null
           updated_at: string
         }
@@ -238,6 +239,7 @@ export type Database = {
           internal_entity_id: string
           last_synced_at?: string | null
           organization_id: string
+          sync_hash?: string | null
           sync_metadata?: Json | null
           updated_at?: string
         }
@@ -252,6 +254,7 @@ export type Database = {
           internal_entity_id?: string
           last_synced_at?: string | null
           organization_id?: string
+          sync_hash?: string | null
           sync_metadata?: Json | null
           updated_at?: string
         }
@@ -274,8 +277,11 @@ export type Database = {
       }
       integration_connections: {
         Row: {
+          config: Json
+          connected_at: string | null
           connected_by_membership_id: string | null
           created_at: string
+          deleted_at: string | null
           external_workspace_id: string | null
           external_workspace_name: string | null
           id: string
@@ -288,8 +294,11 @@ export type Database = {
           workspace_id: string | null
         }
         Insert: {
+          config?: Json
+          connected_at?: string | null
           connected_by_membership_id?: string | null
           created_at?: string
+          deleted_at?: string | null
           external_workspace_id?: string | null
           external_workspace_name?: string | null
           id?: string
@@ -302,8 +311,11 @@ export type Database = {
           workspace_id?: string | null
         }
         Update: {
+          config?: Json
+          connected_at?: string | null
           connected_by_membership_id?: string | null
           created_at?: string
+          deleted_at?: string | null
           external_workspace_id?: string | null
           external_workspace_name?: string | null
           id?: string
@@ -2317,6 +2329,7 @@ export type Database = {
         | "connected"
         | "error"
         | "disconnected"
+        | "expired"
       invitation_status: "pending" | "accepted" | "expired" | "revoked"
       membership_status: "invited" | "active" | "suspended" | "removed"
       org_role: "owner" | "admin" | "manager" | "member" | "guest"
@@ -2505,6 +2518,7 @@ export const Constants = {
         "connected",
         "error",
         "disconnected",
+        "expired",
       ],
       invitation_status: ["pending", "accepted", "expired", "revoked"],
       membership_status: ["invited", "active", "suspended", "removed"],
