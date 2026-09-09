@@ -1,13 +1,37 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Blocks, Loader2, PlugZap, RefreshCw, Unplug } from "lucide-react";
+import { Blocks, Loader2, PlugZap, RefreshCw, Settings2, Unplug } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader, Panel, EmptyState } from "@/components/app/common";
 import { RequirePermission } from "@/components/app/permission";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  listAsanaResources,
+  saveAsanaSelection,
+  startAsanaOAuth,
+  syncAsanaNow,
+} from "@/lib/integrations/asana.functions";
 import { useOrganization } from "@/lib/auth/organization-context";
 import { usePermissions } from "@/lib/permissions";
 import {
@@ -68,6 +92,7 @@ function IntegrationsPage() {
   const orgId = activeOrganization?.id ?? null;
   const workspaceId = activeWorkspace?.id ?? null;
   const [busy, setBusy] = useState<string | null>(null);
+  const [configureId, setConfigureId] = useState<string | null>(null);
 
   const connectionsQuery = useQuery({
     queryKey: ["integration-connections", orgId],
@@ -117,7 +142,63 @@ function IntegrationsPage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  // Asana comes back from its approval screen with a status in the URL.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const result = params.get("asana");
+    if (!result) return;
+    const message = params.get("message");
+    if (result === "connected") {
+      toast.success("Asana connected — now choose which projects to sync");
+      setConfigureId("pending");
+    } else {
+      toast.error(message || "Could not connect Asana");
+    }
+    window.history.replaceState({}, "", window.location.pathname);
+    refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const asanaConnection = connections.find(
+    (c) => c.provider === "asana" && c.status !== "disconnected",
+  );
+
+  useEffect(() => {
+    if (configureId === "pending" && asanaConnection) setConfigureId(asanaConnection.id);
+  }, [configureId, asanaConnection]);
+
+  async function connectAsana() {
+    if (!orgId || !workspaceId) return;
+    setBusy("asana");
+    try {
+      const { url } = await startAsanaOAuth({
+        data: { organizationId: orgId, workspaceId },
+      });
+      window.location.href = url;
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not start Asana sign-in");
+      setBusy(null);
+    }
+  }
+
   async function sync(connection: ConnectionRow) {
+    if (connection.provider === "asana") {
+      setBusy(connection.id);
+      try {
+        const result = await syncAsanaNow({ data: { connectionId: connection.id } });
+        if (result.status === "failed") toast.error(result.error ?? "Asana sync failed");
+        else
+          toast.success(
+            `Sync ${result.status}: ${result.processed} items updated${result.failed ? `, ${result.failed} failed` : ""}`,
+          );
+      } catch (e) {
+        toast.error(e instanceof Error ? e.message : "Sync failed");
+      } finally {
+        setBusy(null);
+        refresh();
+      }
+      return;
+    }
     const provider = getProvider(connection.provider);
     if (!provider?.available) {
       toast.error(`${providerLabel(connection.provider)} is not available yet`);
@@ -231,6 +312,18 @@ function IntegrationsPage() {
                             )}
                             Run sync
                           </Button>
+                          {provider.key === "asana" ? (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="h-8"
+                              disabled={!canManage}
+                              onClick={() => setConfigureId(connection.id)}
+                            >
+                              <Settings2 className="mr-1.5 h-3.5 w-3.5" />
+                              Choose projects
+                            </Button>
+                          ) : null}
                           <Button
                             size="sm"
                             variant="outline"
@@ -246,8 +339,17 @@ function IntegrationsPage() {
                         <Button
                           size="sm"
                           className="h-8"
-                          disabled={!canManage || !workspaceId || connect.isPending}
-                          onClick={() => connect.mutate(provider.key)}
+                          disabled={
+                            !canManage ||
+                            !workspaceId ||
+                            connect.isPending ||
+                            busy === provider.key
+                          }
+                          onClick={() =>
+                            provider.key === "asana"
+                              ? void connectAsana()
+                              : connect.mutate(provider.key)
+                          }
                         >
                           <PlugZap className="mr-1.5 h-3.5 w-3.5" />
                           Connect
@@ -365,6 +467,171 @@ function IntegrationsPage() {
           ) : null}
         </Tabs>
       </div>
+
+      {configureId && configureId !== "pending" ? (
+        <AsanaConfigureDialog
+          connectionId={configureId}
+          onClose={() => setConfigureId(null)}
+          onSaved={() => {
+            setConfigureId(null);
+            refresh();
+          }}
+        />
+      ) : null}
     </div>
+  );
+}
+
+function AsanaConfigureDialog({
+  connectionId,
+  onClose,
+  onSaved,
+}: {
+  connectionId: string;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const [workspaceGid, setWorkspaceGid] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [pushCompletion, setPushCompletion] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const resources = useQuery({
+    queryKey: ["asana-resources", connectionId, workspaceGid],
+    queryFn: () =>
+      listAsanaResources({
+        data: { connectionId, ...(workspaceGid ? { workspaceGid } : {}) },
+      }),
+  });
+
+  useEffect(() => {
+    if (!workspaceGid && resources.data?.selectedWorkspaceGid) {
+      setWorkspaceGid(resources.data.selectedWorkspaceGid);
+    }
+  }, [resources.data, workspaceGid]);
+
+  const workspaceName =
+    resources.data?.workspaces.find((w) => w.gid === workspaceGid)?.name ?? undefined;
+
+  async function save() {
+    if (!workspaceGid) return;
+    setSaving(true);
+    try {
+      await saveAsanaSelection({
+        data: {
+          connectionId,
+          asanaWorkspaceGid: workspaceGid,
+          ...(workspaceName ? { asanaWorkspaceName: workspaceName } : {}),
+          projectGids: selected,
+          pushCompletion,
+        },
+      });
+      toast.success("Saved — run a sync to bring the work across");
+      onSaved();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not save your choices");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Dialog open onOpenChange={(open) => (!open ? onClose() : undefined)}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Choose what to sync from Asana</DialogTitle>
+          <DialogDescription>
+            Pick an Asana workspace, then the projects you want mirrored here.
+          </DialogDescription>
+        </DialogHeader>
+
+        {resources.isLoading ? (
+          <div className="py-8 text-center text-[12px] text-muted-foreground">
+            <Loader2 className="mx-auto mb-2 h-4 w-4 animate-spin" />
+            Loading your Asana workspaces…
+          </div>
+        ) : resources.isError ? (
+          <p className="py-6 text-center text-[12px] text-destructive">
+            {(resources.error as Error).message}
+          </p>
+        ) : (
+          <div className="space-y-4">
+            <div className="space-y-1.5">
+              <Label className="text-[12px]">Asana workspace</Label>
+              <Select
+                {...(workspaceGid ? { value: workspaceGid } : {})}
+                onValueChange={(value) => setWorkspaceGid(value)}
+              >
+                <SelectTrigger className="h-9">
+                  <SelectValue placeholder="Select a workspace" />
+                </SelectTrigger>
+                <SelectContent>
+                  {(resources.data?.workspaces ?? []).map((w) => (
+                    <SelectItem key={w.gid} value={w.gid}>
+                      {w.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label className="text-[12px]">Projects</Label>
+              <div className="max-h-56 space-y-1.5 overflow-y-auto rounded-md border border-border p-2">
+                {(resources.data?.projects ?? []).length === 0 ? (
+                  <p className="p-2 text-[12px] text-muted-foreground">
+                    No projects in this workspace.
+                  </p>
+                ) : (
+                  (resources.data?.projects ?? []).map((p) => (
+                    <label key={p.gid} className="flex items-center gap-2 text-[12px]">
+                      <Checkbox
+                        checked={selected.includes(p.gid)}
+                        onCheckedChange={(checked) =>
+                          setSelected((prev) =>
+                            checked ? [...prev, p.gid] : prev.filter((g) => g !== p.gid),
+                          )
+                        }
+                      />
+                      <span>{p.name}</span>
+                      {p.archived ? (
+                        <Badge variant="secondary" className="h-4 text-[10px]">
+                          archived
+                        </Badge>
+                      ) : null}
+                    </label>
+                  ))
+                )}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between rounded-md border border-border p-3">
+              <div>
+                <p className="text-[12px] font-medium">Send completions back to Asana</p>
+                <p className="text-[11px] text-muted-foreground">
+                  When you tick a task off here, it is ticked off in Asana too.
+                </p>
+              </div>
+              <Switch checked={pushCompletion} onCheckedChange={setPushCompletion} />
+            </div>
+          </div>
+        )}
+
+        <DialogFooter>
+          <Button variant="outline" size="sm" className="h-8" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            size="sm"
+            className="h-8"
+            disabled={!workspaceGid || selected.length === 0 || saving}
+            onClick={() => void save()}
+          >
+            {saving ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : null}
+            Save selection
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -2350,6 +2350,74 @@ export type Database = {
         Args: { p_invitation_id: string }
         Returns: Json
       }
+      service_complete_sync_job: {
+        Args: { p_error_message?: string; p_job_id: string; p_status: string }
+        Returns: Json
+      }
+      service_connect_integration: {
+        Args: {
+          p_config?: Json
+          p_credentials?: Json
+          p_membership_id: string
+          p_organization_id: string
+          p_provider: string
+          p_workspace_id: string
+        }
+        Returns: Json
+      }
+      service_read_integration_credentials: {
+        Args: { p_connection_id: string }
+        Returns: Json
+      }
+      service_record_sync_conflict: {
+        Args: {
+          p_connection_id: string
+          p_entity_type: string
+          p_external_id: string
+          p_internal_entity_id: string
+          p_job_id: string
+          p_local: Json
+          p_remote: Json
+        }
+        Returns: Json
+      }
+      service_record_sync_progress: {
+        Args: {
+          p_error_message?: string
+          p_items_failed?: number
+          p_items_processed?: number
+          p_job_id: string
+        }
+        Returns: Json
+      }
+      service_set_connection_state: {
+        Args: { p_config?: Json; p_connection_id: string; p_status?: string }
+        Returns: Json
+      }
+      service_start_sync_job: {
+        Args: {
+          p_connection_id: string
+          p_direction: string
+          p_membership_id?: string
+        }
+        Returns: Json
+      }
+      service_upsert_external_mapping: {
+        Args: {
+          p_connection_id: string
+          p_entity_type: string
+          p_external_id: string
+          p_external_parent_id?: string
+          p_external_url?: string
+          p_internal_entity_id: string
+          p_sync_hash?: string
+        }
+        Returns: Json
+      }
+      service_write_integration_credentials: {
+        Args: { p_connection_id: string; p_credentials: Json }
+        Returns: Json
+      }
       set_integration_credentials: {
         Args: { p_connection_id: string; p_credentials: Json }
         Returns: Json
