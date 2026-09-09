@@ -117,6 +117,12 @@ const NAV: { section: string; items: NavItem[] }[] = [
     items: [
       { to: "/apps", label: "Apps", icon: Blocks, capability: "apps.manage" },
       {
+        to: "/integrations",
+        label: "Integrations",
+        icon: Blocks,
+        capability: "projects.view",
+      },
+      {
         to: "/settings",
         label: "Settings",
         icon: Settings,

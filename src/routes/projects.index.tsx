@@ -487,7 +487,7 @@ function ProjectRowView({
         {p.visibility === "private" ? "Private" : "Workspace"}
       </td>
       <td className="data-cell text-muted-foreground">
-        {p.sourceType === "internal" ? "Internal" : p.sourceType}
+        {p.sourceType === "internal" ? "Internal" : `Synced from ${providerLabel(p.sourceType)}`}
       </td>
     </tr>
   );
