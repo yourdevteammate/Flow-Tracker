@@ -190,7 +190,7 @@ export async function recordSyncProgress(
       p_job_id: jobId,
       p_items_processed: processed,
       p_items_failed: failed,
-      p_error_message: errorMessage ?? undefined,
+      ...(errorMessage ? { p_error_message: errorMessage } : {}),
     }),
   );
 }
@@ -204,7 +204,7 @@ export async function completeSyncJob(
     await supabase.rpc("complete_sync_job", {
       p_job_id: jobId,
       p_status: status,
-      p_error_message: errorMessage ?? undefined,
+      ...(errorMessage ? { p_error_message: errorMessage } : {}),
     }),
   );
 }
@@ -221,10 +221,10 @@ export async function upsertMapping(input: {
     await supabase.rpc("upsert_external_mapping", {
       p_connection_id: input.connectionId,
       p_entity_type: input.entityType,
-      p_internal_entity_id: input.internalEntityId ?? undefined,
+      ...(input.internalEntityId ? { p_internal_entity_id: input.internalEntityId } : {}),
       p_external_id: input.externalId,
-      p_external_url: input.externalUrl ?? undefined,
-      p_sync_hash: input.syncHash ?? undefined,
+      ...(input.externalUrl ? { p_external_url: input.externalUrl } : {}),
+      ...(input.syncHash ? { p_sync_hash: input.syncHash } : {}),
     }),
   );
 }
@@ -241,9 +241,9 @@ export async function recordConflict(input: {
   unwrap(
     await supabase.rpc("record_sync_conflict", {
       p_connection_id: input.connectionId,
-      p_job_id: input.jobId ?? undefined,
+      ...(input.jobId ? { p_job_id: input.jobId } : {}),
       p_entity_type: input.entityType,
-      p_internal_entity_id: input.internalEntityId ?? undefined,
+      ...(input.internalEntityId ? { p_internal_entity_id: input.internalEntityId } : {}),
       p_external_id: input.externalId,
       p_local: input.local as Json,
       p_remote: input.remote as Json,
