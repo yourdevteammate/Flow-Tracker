@@ -231,3 +231,12 @@ export function useAuth(): AuthContextValue {
   if (!ctx) throw new Error("useAuth must be used inside <AuthProvider>");
   return ctx;
 }
+
+/**
+ * Same as useAuth, but returns null instead of throwing when no provider is
+ * mounted. Public pages use this so a missing/late provider can never blank
+ * the screen.
+ */
+export function useOptionalAuth(): AuthContextValue | null {
+  return useContext(AuthContext);
+}
