@@ -145,6 +145,24 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 }
 
+/** Sun/moon button that flips the whole app between light and dark. */
+function ThemeToggle() {
+  const { theme, toggle } = useTheme();
+  const dark = theme === "dark";
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      className="h-7 w-7 shrink-0 p-0"
+      aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+      title={dark ? "Switch to light mode" : "Switch to dark mode"}
+      onClick={toggle}
+    >
+      {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+    </Button>
+  );
+}
+
 function MobileNav() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const perms = usePermissions();
