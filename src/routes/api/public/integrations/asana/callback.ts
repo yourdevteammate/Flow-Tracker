@@ -28,11 +28,10 @@ export const Route = createFileRoute("/api/public/integrations/asana/callback")(
         if (!code) return back("Asana did not return an authorization code.");
 
         try {
-          const { exchangeCode } = await import("@/lib/integrations/asana/client.server");
-          const redirect =
-            process.env["ASANA_REDIRECT_URI"] ??
-            new URL("/api/public/integrations/asana/callback", request.url).toString();
-          const credentials = await exchangeCode(code, redirect);
+          const { exchangeCode, resolveRedirectUri } = await import(
+            "@/lib/integrations/asana/client.server"
+          );
+          const credentials = await exchangeCode(code, resolveRedirectUri());
 
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
           const { error: rpcError } = await supabaseAdmin.rpc("service_connect_integration", {

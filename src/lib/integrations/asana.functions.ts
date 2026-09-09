@@ -53,7 +53,7 @@ export const startAsanaOAuth = createServerFn({ method: "POST" })
       context.userId,
     );
     const { encodeState } = await import("./asana/state.server");
-    const { authorizeUrl } = await import("./asana/client.server");
+    const { authorizeUrl, resolveRedirectUri } = await import("./asana/client.server");
     const state = encodeState({
       organizationId: data.organizationId,
       workspaceId: data.workspaceId,
@@ -61,7 +61,7 @@ export const startAsanaOAuth = createServerFn({ method: "POST" })
       returnTo: "/integrations",
       issuedAt: Date.now(),
     });
-    return { url: authorizeUrl(redirectUri(), state) };
+    return { url: authorizeUrl(resolveRedirectUri(), state) };
   });
 
 export const listAsanaResources = createServerFn({ method: "POST" })
