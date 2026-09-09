@@ -121,6 +121,35 @@ function taskHash(task: AsanaTask) {
   });
 }
 
+interface LocalTaskShape {
+  title?: string | null;
+  status?: string | null;
+  due_date?: string | null;
+  description?: string | null;
+}
+
+/**
+ * A fingerprint of the Chronoly-side task. Comparing fingerprints — rather than
+ * timestamps — is what makes "did this side change since the last sync?"
+ * reliable; the sync itself touches updated_at, so timestamps always look newer.
+ */
+function localTaskHash(task: LocalTaskShape) {
+  return hash({
+    title: task.title ?? "",
+    completed: task.status === "completed",
+    due: task.due_date ?? null,
+    notes: task.description ?? "",
+  });
+}
+
+/** Mappings store both fingerprints in one column: `remote|local`. */
+function splitHashes(value: string | null) {
+  const [remote = null, local = null] = (value ?? "").split("|");
+  return { remote, local };
+}
+
+const combineHashes = (remote: string, local: string) => `${remote}|${local}`;
+
 interface SyncResult {
   jobId: string;
   status: "succeeded" | "partial" | "failed";
