@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, afterEach } from "vitest";
+import { describe, expect, it, vi, afterEach } from "bun:test";
 import {
   OUTBOUND_DELETE_FORBIDDEN,
   OutboundDeleteForbiddenError,
