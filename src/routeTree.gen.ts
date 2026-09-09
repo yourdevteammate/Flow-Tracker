@@ -33,6 +33,8 @@ import { Route as TeamIndexRouteImport } from './routes/team.index'
 import { Route as TeamTimeRouteImport } from './routes/team.time'
 import { Route as TeamsIndexRouteImport } from './routes/teams.index'
 import { Route as TeamsIdRouteImport } from './routes/teams.$id'
+import { Route as ApiPublicIntegrationsAsanaCallbackRouteImport } from './routes/api/public/integrations/asana/callback'
+import { Route as ApiPublicIntegrationsAsanaCronRouteImport } from './routes/api/public/integrations/asana/cron'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -154,6 +156,18 @@ const TeamsIdRoute = TeamsIdRouteImport.update({
   path: '/teams/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicIntegrationsAsanaCallbackRoute =
+  ApiPublicIntegrationsAsanaCallbackRouteImport.update({
+    id: '/api/public/integrations/asana/callback',
+    path: '/api/public/integrations/asana/callback',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicIntegrationsAsanaCronRoute =
+  ApiPublicIntegrationsAsanaCronRouteImport.update({
+    id: '/api/public/integrations/asana/cron',
+    path: '/api/public/integrations/asana/cron',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -180,6 +194,8 @@ export interface FileRoutesByFullPath {
   '/projects/': typeof ProjectsIndexRoute
   '/team/': typeof TeamIndexRoute
   '/teams/': typeof TeamsIndexRoute
+  '/api/public/integrations/asana/callback': typeof ApiPublicIntegrationsAsanaCallbackRoute
+  '/api/public/integrations/asana/cron': typeof ApiPublicIntegrationsAsanaCronRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -206,6 +222,8 @@ export interface FileRoutesByTo {
   '/projects': typeof ProjectsIndexRoute
   '/team': typeof TeamIndexRoute
   '/teams': typeof TeamsIndexRoute
+  '/api/public/integrations/asana/callback': typeof ApiPublicIntegrationsAsanaCallbackRoute
+  '/api/public/integrations/asana/cron': typeof ApiPublicIntegrationsAsanaCronRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -233,6 +251,8 @@ export interface FileRoutesById {
   '/projects/': typeof ProjectsIndexRoute
   '/team/': typeof TeamIndexRoute
   '/teams/': typeof TeamsIndexRoute
+  '/api/public/integrations/asana/callback': typeof ApiPublicIntegrationsAsanaCallbackRoute
+  '/api/public/integrations/asana/cron': typeof ApiPublicIntegrationsAsanaCronRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -261,6 +281,8 @@ export interface FileRouteTypes {
     | '/projects/'
     | '/team/'
     | '/teams/'
+    | '/api/public/integrations/asana/callback'
+    | '/api/public/integrations/asana/cron'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -287,6 +309,8 @@ export interface FileRouteTypes {
     | '/projects'
     | '/team'
     | '/teams'
+    | '/api/public/integrations/asana/callback'
+    | '/api/public/integrations/asana/cron'
   id:
     | '__root__'
     | '/'
@@ -313,6 +337,8 @@ export interface FileRouteTypes {
     | '/projects/'
     | '/team/'
     | '/teams/'
+    | '/api/public/integrations/asana/callback'
+    | '/api/public/integrations/asana/cron'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -340,6 +366,8 @@ export interface RootRouteChildren {
   ProjectsIndexRoute: typeof ProjectsIndexRoute
   TeamIndexRoute: typeof TeamIndexRoute
   TeamsIndexRoute: typeof TeamsIndexRoute
+  ApiPublicIntegrationsAsanaCallbackRoute: typeof ApiPublicIntegrationsAsanaCallbackRoute
+  ApiPublicIntegrationsAsanaCronRoute: typeof ApiPublicIntegrationsAsanaCronRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -512,6 +540,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TeamsIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/integrations/asana/callback': {
+      id: '/api/public/integrations/asana/callback'
+      path: '/api/public/integrations/asana/callback'
+      fullPath: '/api/public/integrations/asana/callback'
+      preLoaderRoute: typeof ApiPublicIntegrationsAsanaCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/integrations/asana/cron': {
+      id: '/api/public/integrations/asana/cron'
+      path: '/api/public/integrations/asana/cron'
+      fullPath: '/api/public/integrations/asana/cron'
+      preLoaderRoute: typeof ApiPublicIntegrationsAsanaCronRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -540,6 +582,9 @@ const rootRouteChildren: RootRouteChildren = {
   ProjectsIndexRoute: ProjectsIndexRoute,
   TeamIndexRoute: TeamIndexRoute,
   TeamsIndexRoute: TeamsIndexRoute,
+  ApiPublicIntegrationsAsanaCallbackRoute:
+    ApiPublicIntegrationsAsanaCallbackRoute,
+  ApiPublicIntegrationsAsanaCronRoute: ApiPublicIntegrationsAsanaCronRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

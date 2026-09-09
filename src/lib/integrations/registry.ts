@@ -2,10 +2,19 @@ import { comingSoonProvider, type SyncProvider } from "./provider";
 import { mockProvider } from "./mock-provider";
 import type { ProviderKey } from "./types";
 
+/**
+ * Asana runs entirely server-side (OAuth + API calls), so it keeps the catalogue
+ * entry but never uses the browser sync engine.
+ */
+const asanaProvider: SyncProvider = {
+  ...comingSoonProvider("asana", "Asana", "Sync Asana projects and tasks into your workspace."),
+  available: true,
+};
+
 /** Provider catalogue. Real tools land here as they are implemented. */
 export const PROVIDERS: SyncProvider[] = [
   mockProvider,
-  comingSoonProvider("asana", "Asana", "Sync Asana projects and tasks into your workspace."),
+  asanaProvider,
   comingSoonProvider("clickup", "ClickUp", "Bring ClickUp spaces, lists and tasks across."),
   comingSoonProvider("jira", "Jira", "Track time against Jira issues and epics."),
   comingSoonProvider("linear", "Linear", "Mirror Linear projects and issues."),

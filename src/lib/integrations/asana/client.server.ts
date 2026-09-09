@@ -1,0 +1,213 @@
+/**
+ * Server-only Asana client. Tokens live in Supabase Vault and are read through
+ * a service-role RPC, so they never reach the browser. Refresh happens here,
+ * transparently, and a failed refresh flips the connection into an error state
+ * the UI can show.
+ */
+
+const ASANA_API = "https://app.asana.com/api/1.0";
+const ASANA_TOKEN_URL = "https://app.asana.com/-/oauth_token";
+const ASANA_AUTHORIZE_URL = "https://app.asana.com/-/oauth_authorize";
+
+export interface AsanaCredentials {
+  accessToken: string;
+  refreshToken: string | null;
+  expiresAt: number; // epoch ms
+}
+
+export class AsanaAuthError extends Error {}
+
+export function asanaClientId(): string {
+  const value = process.env["ASANA_CLIENT_ID"];
+  if (!value) throw new Error("ASANA_CLIENT_ID is not configured");
+  return value;
+}
+
+function asanaClientSecret(): string {
+  const value = process.env["ASANA_CLIENT_SECRET"];
+  if (!value) throw new Error("ASANA_CLIENT_SECRET is not configured");
+  return value;
+}
+
+export function authorizeUrl(redirectUri: string, state: string): string {
+  const params = new URLSearchParams({
+    client_id: asanaClientId(),
+    redirect_uri: redirectUri,
+    response_type: "code",
+    state,
+    scope: "default",
+  });
+  return `${ASANA_AUTHORIZE_URL}?${params.toString()}`;
+}
+
+interface TokenResponse {
+  access_token: string;
+  refresh_token?: string;
+  expires_in?: number;
+  data?: { gid?: string; name?: string; email?: string };
+}
+
+async function tokenRequest(body: Record<string, string>): Promise<TokenResponse> {
+  const response = await fetch(ASANA_TOKEN_URL, {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams(body).toString(),
+  });
+  const text = await response.text();
+  if (!response.ok) {
+    throw new AsanaAuthError(`Asana token request failed [${response.status}]: ${text}`);
+  }
+  return JSON.parse(text) as TokenResponse;
+}
+
+export async function exchangeCode(
+  code: string,
+  redirectUri: string,
+): Promise<AsanaCredentials & { account: { gid?: string; name?: string; email?: string } }> {
+  const token = await tokenRequest({
+    grant_type: "authorization_code",
+    client_id: asanaClientId(),
+    client_secret: asanaClientSecret(),
+    redirect_uri: redirectUri,
+    code,
+  });
+  return {
+    accessToken: token.access_token,
+    refreshToken: token.refresh_token ?? null,
+    expiresAt: Date.now() + (token.expires_in ?? 3600) * 1000,
+    account: token.data ?? {},
+  };
+}
+
+export async function refreshCredentials(
+  credentials: AsanaCredentials,
+): Promise<AsanaCredentials> {
+  if (!credentials.refreshToken) {
+    throw new AsanaAuthError("Asana did not provide a refresh token; reconnect required");
+  }
+  const token = await tokenRequest({
+    grant_type: "refresh_token",
+    client_id: asanaClientId(),
+    client_secret: asanaClientSecret(),
+    refresh_token: credentials.refreshToken,
+  });
+  return {
+    accessToken: token.access_token,
+    refreshToken: token.refresh_token ?? credentials.refreshToken,
+    expiresAt: Date.now() + (token.expires_in ?? 3600) * 1000,
+  };
+}
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Single Asana API call with rate-limit backoff. */
+export async function asanaFetch<T>(
+  accessToken: string,
+  path: string,
+  init: RequestInit = {},
+  attempt = 0,
+): Promise<T> {
+  const response = await fetch(`${ASANA_API}${path}`, {
+    ...init,
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      "content-type": "application/json",
+      ...(init.headers ?? {}),
+    },
+  });
+
+  if (response.status === 429 && attempt < 3) {
+    const retryAfter = Number(response.headers.get("Retry-After") ?? "5");
+    await sleep(Math.min(Number.isFinite(retryAfter) ? retryAfter : 5, 30) * 1000);
+    return asanaFetch<T>(accessToken, path, init, attempt + 1);
+  }
+
+  const text = await response.text();
+  if (response.status === 401) {
+    throw new AsanaAuthError(`Asana rejected the access token: ${text}`);
+  }
+  if (!response.ok) {
+    throw new Error(`Asana request failed [${response.status}] ${path}: ${text}`);
+  }
+  return (text ? JSON.parse(text) : {}) as T;
+}
+
+export interface AsanaWorkspace {
+  gid: string;
+  name: string;
+}
+
+export interface AsanaProject {
+  gid: string;
+  name: string;
+  archived: boolean;
+  permalink_url?: string;
+  modified_at?: string;
+  notes?: string;
+}
+
+export interface AsanaTask {
+  gid: string;
+  name: string;
+  completed: boolean;
+  modified_at?: string;
+  due_on?: string | null;
+  notes?: string;
+  permalink_url?: string;
+  resource_subtype?: string;
+}
+
+export async function listWorkspaces(token: string): Promise<AsanaWorkspace[]> {
+  const res = await asanaFetch<{ data: AsanaWorkspace[] }>(token, "/workspaces?limit=100");
+  return res.data ?? [];
+}
+
+export async function listProjects(token: string, workspaceGid: string): Promise<AsanaProject[]> {
+  const res = await asanaFetch<{ data: AsanaProject[] }>(
+    token,
+    `/projects?workspace=${encodeURIComponent(workspaceGid)}&limit=100&opt_fields=gid,name,archived,permalink_url,modified_at`,
+  );
+  return res.data ?? [];
+}
+
+export async function getProject(token: string, projectGid: string): Promise<AsanaProject> {
+  const res = await asanaFetch<{ data: AsanaProject }>(
+    token,
+    `/projects/${encodeURIComponent(projectGid)}?opt_fields=gid,name,archived,permalink_url,modified_at,notes`,
+  );
+  return res.data;
+}
+
+export async function listProjectTasks(token: string, projectGid: string): Promise<AsanaTask[]> {
+  const fields = "gid,name,completed,modified_at,due_on,notes,permalink_url,resource_subtype";
+  let path =
+    `/tasks?project=${encodeURIComponent(projectGid)}&limit=100&opt_fields=${fields}`;
+  const all: AsanaTask[] = [];
+  // Asana paginates with an offset token; cap the pages so one runaway project
+  // cannot spin forever.
+  for (let page = 0; page < 20; page += 1) {
+    const res = await asanaFetch<{ data: AsanaTask[]; next_page?: { offset: string } | null }>(
+      token,
+      path,
+    );
+    all.push(...(res.data ?? []));
+    const offset = res.next_page?.offset;
+    if (!offset) break;
+    path = `/tasks?project=${encodeURIComponent(projectGid)}&limit=100&opt_fields=${fields}&offset=${encodeURIComponent(offset)}`;
+  }
+  return all;
+}
+
+export async function setTaskCompleted(
+  token: string,
+  taskGid: string,
+  completed: boolean,
+): Promise<void> {
+  await asanaFetch(token, `/tasks/${encodeURIComponent(taskGid)}`, {
+    method: "PUT",
+    body: JSON.stringify({ data: { completed } }),
+  });
+}
+
+export const ASANA_TASK_URL = (gid: string) => `https://app.asana.com/0/0/${gid}`;
+export const ASANA_PROJECT_URL = (gid: string) => `https://app.asana.com/0/${gid}`;

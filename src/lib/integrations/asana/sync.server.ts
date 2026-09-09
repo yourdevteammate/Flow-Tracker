@@ -1,0 +1,369 @@
+/**
+ * Server-only Asana sync. Reuses the Stage 14 tables (integration_connections,
+ * external_entity_mappings, sync_jobs, sync_conflicts) — no Asana-specific
+ * tables anywhere.
+ */
+import { createHash } from "crypto";
+import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import {
+  AsanaAuthError,
+  getProject,
+  listProjectTasks,
+  refreshCredentials,
+  setTaskCompleted,
+  type AsanaCredentials,
+  type AsanaProject,
+  type AsanaTask,
+} from "./client.server";
+
+export interface AsanaConnectionConfig {
+  asanaWorkspaceGid?: string;
+  asanaWorkspaceName?: string;
+  projectGids?: string[];
+  pushCompletion?: boolean;
+  account?: { gid?: string; name?: string; email?: string };
+}
+
+interface ConnectionRow {
+  id: string;
+  organization_id: string;
+  workspace_id: string | null;
+  provider: string;
+  status: string;
+  config: AsanaConnectionConfig | null;
+  last_synced_at: string | null;
+}
+
+interface MappingRow {
+  id: string;
+  entity_type: string;
+  internal_entity_id: string;
+  external_id: string;
+  sync_hash: string | null;
+  last_synced_at: string | null;
+}
+
+const hash = (value: unknown) =>
+  createHash("sha256").update(JSON.stringify(value)).digest("hex");
+
+export async function loadConnection(connectionId: string): Promise<ConnectionRow> {
+  const { data, error } = await supabaseAdmin
+    .from("integration_connections")
+    .select("id, organization_id, workspace_id, provider, status, config, last_synced_at")
+    .eq("id", connectionId)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) throw new Error("Integration connection not found");
+  return data as unknown as ConnectionRow;
+}
+
+/** Reads Vault credentials and refreshes them when they are about to expire. */
+export async function getAccessToken(connectionId: string): Promise<string> {
+  const { data, error } = await supabaseAdmin.rpc("service_read_integration_credentials", {
+    p_connection_id: connectionId,
+  } as never);
+  if (error) throw new Error(error.message);
+  const credentials = data as unknown as AsanaCredentials | null;
+  if (!credentials?.accessToken) {
+    throw new AsanaAuthError("No stored Asana credentials for this connection");
+  }
+
+  if (credentials.expiresAt && credentials.expiresAt - Date.now() > 60_000) {
+    return credentials.accessToken;
+  }
+
+  try {
+    const next = await refreshCredentials(credentials);
+    await supabaseAdmin.rpc("service_write_integration_credentials", {
+      p_connection_id: connectionId,
+      p_credentials: next as never,
+    } as never);
+    await setConnectionState(connectionId, "connected");
+    return next.accessToken;
+  } catch (err) {
+    await setConnectionState(connectionId, "expired");
+    throw err instanceof AsanaAuthError ? err : new AsanaAuthError(String(err));
+  }
+}
+
+export async function setConnectionState(
+  connectionId: string,
+  status: "connected" | "error" | "expired" | "disconnected",
+  config?: Record<string, unknown>,
+) {
+  await supabaseAdmin.rpc("service_set_connection_state", {
+    p_connection_id: connectionId,
+    p_status: status,
+    p_config: (config ?? null) as never,
+  } as never);
+}
+
+async function loadMappings(connectionId: string): Promise<MappingRow[]> {
+  const { data, error } = await supabaseAdmin
+    .from("external_entity_mappings")
+    .select("id, entity_type, internal_entity_id, external_id, sync_hash, last_synced_at")
+    .eq("integration_connection_id", connectionId);
+  if (error) throw new Error(error.message);
+  return (data ?? []) as unknown as MappingRow[];
+}
+
+function projectHash(project: AsanaProject) {
+  return hash({ name: project.name, archived: project.archived, modified: project.modified_at });
+}
+
+function taskHash(task: AsanaTask) {
+  return hash({
+    name: task.name,
+    completed: task.completed,
+    due: task.due_on ?? null,
+    notes: task.notes ?? "",
+    modified: task.modified_at,
+  });
+}
+
+interface SyncResult {
+  jobId: string;
+  status: "succeeded" | "partial" | "failed";
+  processed: number;
+  failed: number;
+  conflicts: number;
+  error?: string;
+}
+
+export async function runAsanaSync(
+  connectionId: string,
+  membershipId: string | null,
+): Promise<SyncResult> {
+  const connection = await loadConnection(connectionId);
+  if (connection.provider !== "asana") throw new Error("Connection is not an Asana connection");
+  if (connection.status === "disconnected") throw new Error("Connection is disconnected");
+
+  const config = (connection.config ?? {}) as AsanaConnectionConfig;
+  const projectGids = config.projectGids ?? [];
+
+  const { data: jobData, error: jobError } = await supabaseAdmin.rpc("service_start_sync_job", {
+    p_connection_id: connectionId,
+    p_direction: "pull",
+    p_membership_id: membershipId,
+  } as never);
+  if (jobError) throw new Error(jobError.message);
+  const jobId = (jobData as unknown as { id: string }).id;
+
+  let processed = 0;
+  let failed = 0;
+  let conflicts = 0;
+  let fatal: string | undefined;
+
+  try {
+    const token = await getAccessToken(connectionId);
+    const mappings = await loadMappings(connectionId);
+    const byKey = new Map(mappings.map((m) => [`${m.entity_type}:${m.external_id}`, m]));
+
+    for (const projectGid of projectGids) {
+      try {
+        const remoteProject = await getProject(token, projectGid);
+        const remoteHash = projectHash(remoteProject);
+        const mapping = byKey.get(`project:${projectGid}`);
+        let localProjectId = mapping?.internal_entity_id ?? null;
+
+        if (!localProjectId) {
+          const { data: inserted, error: insertError } = await supabaseAdmin
+            .from("projects")
+            .insert({
+              organization_id: connection.organization_id,
+              workspace_id: connection.workspace_id!,
+              name: remoteProject.name,
+              status: remoteProject.archived ? "archived" : "active",
+            } as never)
+            .select("id")
+            .single();
+          if (insertError) throw new Error(insertError.message);
+          localProjectId = (inserted as { id: string }).id;
+        } else if (mapping?.sync_hash !== remoteHash) {
+          const { error: updateError } = await supabaseAdmin
+            .from("projects")
+            .update({
+              name: remoteProject.name,
+              status: remoteProject.archived ? "archived" : "active",
+              updated_at: new Date().toISOString(),
+            } as never)
+            .eq("id", localProjectId);
+          if (updateError) throw new Error(updateError.message);
+        }
+
+        await supabaseAdmin.rpc("service_upsert_external_mapping", {
+          p_connection_id: connectionId,
+          p_entity_type: "project",
+          p_internal_entity_id: localProjectId,
+          p_external_id: projectGid,
+          p_external_url: remoteProject.permalink_url ?? null,
+          p_sync_hash: remoteHash,
+          p_external_parent_id: config.asanaWorkspaceGid ?? null,
+        } as never);
+        processed += 1;
+
+        const remoteTasks = (await listProjectTasks(token, projectGid)).filter(
+          (task) => task.resource_subtype !== "section",
+        );
+        const seen = new Set<string>();
+
+        // Optional push-back: local completion changes win when the local row
+        // changed after the last sync.
+        for (const task of remoteTasks) {
+          seen.add(task.gid);
+          const taskMapping = byKey.get(`task:${task.gid}`);
+          const remoteTaskHash = taskHash(task);
+
+          try {
+            if (!taskMapping) {
+              const { data: inserted, error: insertError } = await supabaseAdmin
+                .from("tasks")
+                .insert({
+                  organization_id: connection.organization_id,
+                  workspace_id: connection.workspace_id!,
+                  project_id: localProjectId,
+                  title: task.name || "Untitled task",
+                  description: task.notes ?? null,
+                  due_date: task.due_on ?? null,
+                  status: task.completed ? "completed" : "todo",
+                } as never)
+                .select("id")
+                .single();
+              if (insertError) throw new Error(insertError.message);
+              const taskId = (inserted as { id: string }).id;
+              await supabaseAdmin.rpc("service_upsert_external_mapping", {
+                p_connection_id: connectionId,
+                p_entity_type: "task",
+                p_internal_entity_id: taskId,
+                p_external_id: task.gid,
+                p_external_url: task.permalink_url ?? null,
+                p_sync_hash: remoteTaskHash,
+                p_external_parent_id: projectGid,
+              } as never);
+              processed += 1;
+              continue;
+            }
+
+            const { data: localTask } = await supabaseAdmin
+              .from("tasks")
+              .select("id, title, status, due_date, updated_at")
+              .eq("id", taskMapping.internal_entity_id)
+              .maybeSingle();
+
+            const localChanged =
+              !!localTask &&
+              !!taskMapping.last_synced_at &&
+              new Date((localTask as { updated_at: string }).updated_at) >
+                new Date(taskMapping.last_synced_at);
+            const remoteChanged = taskMapping.sync_hash !== remoteTaskHash;
+
+            if (localTask && config.pushCompletion && localChanged) {
+              const localCompleted = (localTask as { status: string }).status === "completed";
+              if (localCompleted !== task.completed) {
+                await setTaskCompleted(token, task.gid, localCompleted);
+              }
+            }
+
+            if (localChanged && remoteChanged) {
+              await supabaseAdmin.rpc("service_record_sync_conflict", {
+                p_connection_id: connectionId,
+                p_job_id: jobId,
+                p_entity_type: "task",
+                p_internal_entity_id: taskMapping.internal_entity_id,
+                p_external_id: task.gid,
+                p_local: (localTask ?? {}) as never,
+                p_remote: {
+                  name: task.name,
+                  completed: task.completed,
+                  due_on: task.due_on ?? null,
+                } as never,
+              } as never);
+              conflicts += 1;
+            }
+
+            if (remoteChanged) {
+              // Last write wins: remote is applied, the conflict above keeps the
+              // local snapshot for review.
+              const { error: updateError } = await supabaseAdmin
+                .from("tasks")
+                .update({
+                  title: task.name || "Untitled task",
+                  description: task.notes ?? null,
+                  due_date: task.due_on ?? null,
+                  status: task.completed ? "completed" : "todo",
+                  updated_at: new Date().toISOString(),
+                } as never)
+                .eq("id", taskMapping.internal_entity_id);
+              if (updateError) throw new Error(updateError.message);
+            }
+
+            await supabaseAdmin.rpc("service_upsert_external_mapping", {
+              p_connection_id: connectionId,
+              p_entity_type: "task",
+              p_internal_entity_id: taskMapping.internal_entity_id,
+              p_external_id: task.gid,
+              p_external_url: task.permalink_url ?? null,
+              p_sync_hash: remoteTaskHash,
+              p_external_parent_id: projectGid,
+            } as never);
+            processed += 1;
+          } catch (taskError) {
+            failed += 1;
+            await supabaseAdmin.rpc("service_record_sync_progress", {
+              p_job_id: jobId,
+              p_items_processed: 0,
+              p_items_failed: 1,
+              p_error_message: String(taskError),
+            } as never);
+          }
+        }
+
+        // Tasks that vanished from Asana are cancelled locally, never deleted,
+        // so tracked time stays intact.
+        const orphaned = mappings.filter(
+          (m) => m.entity_type === "task" && !seen.has(m.external_id),
+        );
+        for (const orphan of orphaned) {
+          const { data: task } = await supabaseAdmin
+            .from("tasks")
+            .select("id, project_id, status")
+            .eq("id", orphan.internal_entity_id)
+            .maybeSingle();
+          if (task && (task as { project_id: string }).project_id === localProjectId) {
+            await supabaseAdmin
+              .from("tasks")
+              .update({ status: "cancelled", updated_at: new Date().toISOString() } as never)
+              .eq("id", orphan.internal_entity_id);
+          }
+        }
+      } catch (projectError) {
+        failed += 1;
+        if (projectError instanceof AsanaAuthError) throw projectError;
+        await supabaseAdmin.rpc("service_record_sync_progress", {
+          p_job_id: jobId,
+          p_items_processed: 0,
+          p_items_failed: 1,
+          p_error_message: String(projectError),
+        } as never);
+      }
+    }
+  } catch (error) {
+    fatal = error instanceof Error ? error.message : String(error);
+  }
+
+  await supabaseAdmin.rpc("service_record_sync_progress", {
+    p_job_id: jobId,
+    p_items_processed: processed,
+    p_items_failed: 0,
+    p_error_message: null,
+  } as never);
+
+  const status: SyncResult["status"] = fatal ? "failed" : failed > 0 ? "partial" : "succeeded";
+  await supabaseAdmin.rpc("service_complete_sync_job", {
+    p_job_id: jobId,
+    p_status: status,
+    p_error_message: fatal ?? null,
+  } as never);
+
+  return { jobId, status, processed, failed, conflicts, ...(fatal ? { error: fatal } : {}) };
+}
