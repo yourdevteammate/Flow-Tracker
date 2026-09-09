@@ -266,28 +266,36 @@ export async function runAsanaSync(
                 p_internal_entity_id: taskId,
                 p_external_id: task.gid,
                 p_external_url: task.permalink_url ?? null,
-                p_sync_hash: remoteTaskHash,
+                p_sync_hash: combineHashes(
+                  remoteTaskHash,
+                  localTaskHash({
+                    title: task.name || "Untitled task",
+                    status: task.completed ? "completed" : "todo",
+                    due_date: task.due_on ?? null,
+                    description: task.notes ?? null,
+                  }),
+                ),
                 p_external_parent_id: projectGid,
               } as never);
               processed += 1;
               continue;
             }
 
-            const { data: localTask } = await supabaseAdmin
+            const { data: localTaskRow } = await supabaseAdmin
               .from("tasks")
-              .select("id, title, status, due_date, updated_at")
+              .select("id, title, status, due_date, description, updated_at")
               .eq("id", taskMapping.internal_entity_id)
               .maybeSingle();
+            const localTask = (localTaskRow ?? null) as (LocalTaskShape & { id: string }) | null;
 
+            const stored = splitHashes(taskMapping.sync_hash);
+            const currentLocalHash = localTask ? localTaskHash(localTask) : null;
             const localChanged =
-              !!localTask &&
-              !!taskMapping.last_synced_at &&
-              new Date((localTask as { updated_at: string }).updated_at) >
-                new Date(taskMapping.last_synced_at);
-            const remoteChanged = taskMapping.sync_hash !== remoteTaskHash;
+              !!localTask && !!stored.local && currentLocalHash !== stored.local;
+            const remoteChanged = stored.remote !== remoteTaskHash;
 
             if (localTask && config.pushCompletion && localChanged) {
-              const localCompleted = (localTask as { status: string }).status === "completed";
+              const localCompleted = localTask.status === "completed";
               if (localCompleted !== task.completed) {
                 await setTaskCompleted(token, task.gid, localCompleted);
               }
@@ -310,18 +318,19 @@ export async function runAsanaSync(
               conflicts += 1;
             }
 
+            let appliedLocal: LocalTaskShape = localTask ?? {};
             if (remoteChanged) {
               // Last write wins: remote is applied, the conflict above keeps the
               // local snapshot for review.
+              appliedLocal = {
+                title: task.name || "Untitled task",
+                description: task.notes ?? null,
+                due_date: task.due_on ?? null,
+                status: task.completed ? "completed" : "todo",
+              };
               const { error: updateError } = await supabaseAdmin
                 .from("tasks")
-                .update({
-                  title: task.name || "Untitled task",
-                  description: task.notes ?? null,
-                  due_date: task.due_on ?? null,
-                  status: task.completed ? "completed" : "todo",
-                  updated_at: new Date().toISOString(),
-                } as never)
+                .update({ ...appliedLocal, updated_at: new Date().toISOString() } as never)
                 .eq("id", taskMapping.internal_entity_id);
               if (updateError) throw new Error(updateError.message);
             }
@@ -332,7 +341,7 @@ export async function runAsanaSync(
               p_internal_entity_id: taskMapping.internal_entity_id,
               p_external_id: task.gid,
               p_external_url: task.permalink_url ?? null,
-              p_sync_hash: remoteTaskHash,
+              p_sync_hash: combineHashes(remoteTaskHash, localTaskHash(appliedLocal)),
               p_external_parent_id: projectGid,
             } as never);
             processed += 1;
