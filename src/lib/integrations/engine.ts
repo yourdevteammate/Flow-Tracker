@@ -9,6 +9,7 @@ import {
   upsertMapping,
 } from "./api";
 import type { MappingRow } from "./types";
+import { guardProvider } from "./policy";
 
 export interface SyncResult {
   jobId: string;
@@ -61,7 +62,9 @@ async function localSnapshot(mapping: MappingRow) {
  * SyncProvider interface. Progress is written per item, so a failure halfway
  * through still leaves an accurate job record instead of silence.
  */
-export async function runPull(provider: SyncProvider, ctx: SyncContext): Promise<SyncResult> {
+export async function runPull(rawProvider: SyncProvider, ctx: SyncContext): Promise<SyncResult> {
+  // Policy: providers are proxied so destructive methods are unreachable.
+  const provider = guardProvider(rawProvider);
   const jobId = await startSyncJob(ctx.connectionId, "pull");
   let processed = 0;
   let failed = 0;
@@ -175,10 +178,12 @@ export async function runPull(provider: SyncProvider, ctx: SyncContext): Promise
 
 /** Push side of the interface. The mock provider simply acknowledges. */
 export async function runPush(
-  provider: SyncProvider,
+  rawProvider: SyncProvider,
   ctx: SyncContext,
   entityIds: string[] = [],
 ): Promise<SyncResult> {
+  // Push may only update status/completion on already-synced remote items.
+  const provider = guardProvider(rawProvider);
   const jobId = await startSyncJob(ctx.connectionId, "push");
   try {
     const mappings = await fetchMappings(ctx.connectionId);

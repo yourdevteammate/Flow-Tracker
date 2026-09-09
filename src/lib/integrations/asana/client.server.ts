@@ -5,6 +5,8 @@
  * the UI can show.
  */
 
+import { assertOutboundCallAllowed } from "../policy";
+
 const ASANA_API = "https://app.asana.com/api/1.0";
 const ASANA_TOKEN_URL = "https://app.asana.com/-/oauth_token";
 const ASANA_AUTHORIZE_URL = "https://app.asana.com/-/oauth_authorize";
