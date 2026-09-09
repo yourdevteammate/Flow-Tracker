@@ -1323,7 +1323,11 @@ function SettingsTab({
         open={confirmArchive}
         onOpenChange={setConfirmArchive}
         title="Archive this project?"
-        description="Tasks, members, tracked time and history are kept. You can restore it any time."
+        description={
+          project.sourceType && project.sourceType !== "internal"
+            ? "Tasks, members, tracked time and history are kept. You can restore it any time. This won't affect the item in the connected app."
+            : "Tasks, members, tracked time and history are kept. You can restore it any time."
+        }
         confirmLabel="Archive"
         onConfirm={() => archive.mutate(true)}
       />
