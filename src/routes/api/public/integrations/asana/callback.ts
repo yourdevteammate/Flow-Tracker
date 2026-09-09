@@ -39,7 +39,7 @@ export const Route = createFileRoute("/api/public/integrations/asana/callback")(
             p_workspace_id: state.workspaceId,
             p_provider: "asana",
             p_membership_id: state.membershipId,
-            p_config: { account: credentials.account } as never,
+            p_config: withPolicyFlags({ account: credentials.account }) as never,
             p_credentials: {
               accessToken: credentials.accessToken,
               refreshToken: credentials.refreshToken,

@@ -94,7 +94,8 @@ export async function setConnectionState(
   await supabaseAdmin.rpc("service_set_connection_state", {
     p_connection_id: connectionId,
     p_status: status,
-    p_config: (config ?? null) as never,
+    // Policy constant travels with every config write; never a user toggle.
+    p_config: (config ? withPolicyFlags(config) : null) as never,
   } as never);
 }
 
