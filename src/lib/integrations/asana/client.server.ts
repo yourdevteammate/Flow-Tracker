@@ -5,6 +5,8 @@
  * the UI can show.
  */
 
+import { assertOutboundCallAllowed } from "../policy";
+
 const ASANA_API = "https://app.asana.com/api/1.0";
 const ASANA_TOKEN_URL = "https://app.asana.com/-/oauth_token";
 const ASANA_AUTHORIZE_URL = "https://app.asana.com/-/oauth_authorize";
@@ -114,13 +116,20 @@ export async function refreshCredentials(
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** Single Asana API call with rate-limit backoff. */
+/**
+ * Single Asana API call with rate-limit backoff.
+ *
+ * Policy gate: outbound_delete_forbidden. Every call passes through
+ * assertOutboundCallAllowed, so no DELETE verb and no removal-style endpoint
+ * can ever reach Asana, whatever a future caller asks for.
+ */
 export async function asanaFetch<T>(
   accessToken: string,
   path: string,
   init: RequestInit = {},
   attempt = 0,
 ): Promise<T> {
+  assertOutboundCallAllowed(String(init.method ?? "GET"), path);
   const response = await fetch(`${ASANA_API}${path}`, {
     ...init,
     headers: {
@@ -212,6 +221,11 @@ export async function listProjectTasks(token: string, projectGid: string): Promi
   return all;
 }
 
+/**
+ * The ONLY outbound write this integration performs: a narrow PUT that toggles
+ * the `completed` field on an already-synced Asana task. Un-completing maps to
+ * the same update — never a delete-then-recreate.
+ */
 export async function setTaskCompleted(
   token: string,
   taskGid: string,

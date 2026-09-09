@@ -393,6 +393,11 @@ function TaskDetailBody({
             >
               <Trash2 className="mr-1 h-3.5 w-3.5" /> Delete task
             </Button>
+            {task.sourceType && task.sourceType !== "internal" ? (
+              <p className="mt-1.5 text-[11px] text-muted-foreground">
+                This won&apos;t affect the item in the connected app.
+              </p>
+            ) : null}
           </div>
         ) : null}
       </div>
@@ -401,7 +406,11 @@ function TaskDetailBody({
         open={confirmDelete}
         onOpenChange={setConfirmDelete}
         title="Delete this task?"
-        description="Subtasks are deleted too. Tracked time and history are kept."
+        description={
+          task.sourceType && task.sourceType !== "internal"
+            ? "Subtasks are deleted too. Tracked time and history are kept. This won't affect the item in the connected app."
+            : "Subtasks are deleted too. Tracked time and history are kept."
+        }
         confirmLabel="Delete"
         onConfirm={() => {
           setConfirmDelete(false);

@@ -36,8 +36,18 @@ export interface SyncContext {
 }
 
 /**
- * The contract every external PM tool implements. Stage 14 ships only the
- * mock provider; Asana/ClickUp/etc. plug in later without engine changes.
+ * The contract every external PM tool implements.
+ *
+ * PLATFORM POLICY — outbound_delete_forbidden: true (permanent, not a toggle).
+ * Sync is PULL-ONLY. A provider MUST NOT expose or implement any
+ * delete/remove/archive/destroy method, and MUST NOT call a delete endpoint of
+ * the external API under any code path (including cascades, bulk actions and
+ * cleanup jobs). The single permitted outbound write is a narrow status /
+ * completion UPDATE on an already-synced external task via pushLocalChanges,
+ * and only when the connection enables it. Deleting or archiving an item
+ * inside Timeflow Pro is a LOCAL operation only.
+ *
+ * Enforcement lives in ./policy.ts (guardProvider + assertOutboundCallAllowed).
  */
 export interface SyncProvider {
   key: ProviderKey;
