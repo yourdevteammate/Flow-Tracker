@@ -221,7 +221,7 @@ export async function upsertMapping(input: {
     await supabase.rpc("upsert_external_mapping", {
       p_connection_id: input.connectionId,
       p_entity_type: input.entityType,
-      ...(input.internalEntityId ? { p_internal_entity_id: input.internalEntityId } : {}),
+      p_internal_entity_id: input.internalEntityId,
       p_external_id: input.externalId,
       ...(input.externalUrl ? { p_external_url: input.externalUrl } : {}),
       ...(input.syncHash ? { p_sync_hash: input.syncHash } : {}),
@@ -241,9 +241,9 @@ export async function recordConflict(input: {
   unwrap(
     await supabase.rpc("record_sync_conflict", {
       p_connection_id: input.connectionId,
-      ...(input.jobId ? { p_job_id: input.jobId } : {}),
+      p_job_id: input.jobId as string,
       p_entity_type: input.entityType,
-      ...(input.internalEntityId ? { p_internal_entity_id: input.internalEntityId } : {}),
+      p_internal_entity_id: input.internalEntityId as string,
       p_external_id: input.externalId,
       p_local: input.local as Json,
       p_remote: input.remote as Json,
