@@ -814,13 +814,19 @@ function OverflowTooltip({ children }: { children: string }) {
 function InlineTaskInput({
   sectionName,
   pending,
+  focusNonce = 0,
   onAdd,
 }: {
   sectionName: string;
   pending: boolean;
+  focusNonce?: number;
   onAdd: (title: string) => Promise<unknown>;
 }) {
   const [value, setValue] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (focusNonce > 0) inputRef.current?.focus();
+  }, [focusNonce]);
   const submit = async () => {
     const next = value.trim();
     if (!next || pending) return;
@@ -828,10 +834,11 @@ function InlineTaskInput({
     setValue("");
   };
   return (
-    <div className="grid h-11 grid-cols-[minmax(220px,1fr)_150px_118px] items-center px-3 md:grid-cols-[minmax(220px,1fr)_150px_118px_104px] lg:grid-cols-[minmax(220px,1fr)_150px_118px_104px_118px] xl:grid-cols-[minmax(220px,1fr)_150px_118px_104px_118px_180px]">
-      <div className="flex min-w-0 items-center gap-2 pl-1">
+    <div className={`${TASK_GRID} h-11 items-center px-3`}>
+      <div className="sticky left-0 flex min-w-0 items-center gap-2 pl-1">
         <Plus className="h-4 w-4 shrink-0 text-muted-foreground" />
         <Input
+          ref={inputRef}
           value={value}
           onChange={(event) => setValue(event.target.value)}
           onKeyDown={(event) => {
