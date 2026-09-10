@@ -5,7 +5,7 @@ type Tables = Database["public"]["Tables"];
 export type ApprovalStatus = Database["public"]["Enums"]["approval_status"];
 export type TimeSource = Database["public"]["Enums"]["time_source"];
 
-const args = <T,>(v: Record<string, unknown>) => v as T;
+const args = <T>(v: Record<string, unknown>) => v as T;
 
 function rpcError(error: { message: string } | null) {
   if (error) throw new Error(error.message);

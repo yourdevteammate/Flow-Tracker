@@ -45,7 +45,6 @@ import {
   ConfirmDialog,
   EmptyState,
   KeyValue,
-  
   Panel,
   StatusBadge,
   UserAvatar,
@@ -367,7 +366,6 @@ function TasksTab({
     queryFn: () => fetchMyTaskTotals(identity.membershipId!, project.id),
     enabled: Boolean(identity.membershipId) && view === "list",
   });
-
 
   const [status, setStatus] = useState<TaskStatus | "all" | "open">("all");
   const [priority, setPriority] = useState<TaskPriority | "all">("all");
