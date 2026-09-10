@@ -717,6 +717,12 @@ function TasksTab({
                   <span className="text-[12px] font-normal text-muted-foreground">
                     {group.tasks.length}
                   </span>
+                  <span
+                    className="ml-2 font-mono text-[12px] font-normal tabular-nums text-muted-foreground"
+                    title="Your tracked time in this section"
+                  >
+                    {formatDuration(sectionTotals[group.id ?? "none"] ?? 0)}
+                  </span>
                 </button>
                 {!collapsedSections.has(group.id ?? "none") ? (
                   <div className="divide-y divide-border/60 border-t border-border/60">
