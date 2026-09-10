@@ -16,6 +16,7 @@ import {
   type AsanaTask,
 } from "./client.server";
 import { withPolicyFlags } from "../policy";
+import { mergeCredentials } from "./credentials.server";
 
 export interface AsanaConnectionConfig {
   asanaWorkspaceGid?: string;
