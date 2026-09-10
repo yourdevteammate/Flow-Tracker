@@ -36,6 +36,7 @@ import { useOrganization } from "@/lib/auth/organization-context";
 import { useIdentity } from "@/components/app/workspace";
 import { usePermissions } from "@/lib/permissions";
 import type { ProjectRole } from "@/lib/permissions";
+import { saveProjectAsTemplate } from "@/lib/projects/templates";
 import { fetchClients } from "@/lib/clients/api";
 import { fetchTeams } from "@/lib/teams/api";
 import {
@@ -998,6 +999,22 @@ function SettingsTab({
   const [estimateHours, setEstimateHours] = useState(
     project.estimatedMinutes ? String(project.estimatedMinutes / 60) : "",
   );
+  const [templateOpen, setTemplateOpen] = useState(false);
+  const [templateName, setTemplateName] = useState(`${project.name} template`);
+  const [templateTasks, setTemplateTasks] = useState(true);
+  const saveTemplate = useMutation({
+    mutationFn: () =>
+      saveProjectAsTemplate({
+        projectId: project.id,
+        name: templateName,
+        includeTasks: templateTasks,
+      }),
+    onSuccess: () => {
+      toast.success("Saved as a template for your organization");
+      setTemplateOpen(false);
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
   const [billingMethod, setBillingMethod] = useState<BillingMethod>(project.billingMethod);
   const [projectRate, setProjectRate] = useState(
     project.projectRate !== null ? String(project.projectRate) : "",
@@ -1214,6 +1231,9 @@ function SettingsTab({
                 Archive project
               </Button>
             ) : null}
+            <Button size="sm" variant="outline" onClick={() => setTemplateOpen(true)}>
+              Save as template
+            </Button>
           </div>
         </div>
       </Panel>
@@ -1318,6 +1338,50 @@ function SettingsTab({
           </div>
         </Panel>
       </div>
+
+      <Dialog open={templateOpen} onOpenChange={setTemplateOpen}>
+        <DialogContent className="sm:max-w-[420px]">
+          <DialogHeader>
+            <DialogTitle>Save as template</DialogTitle>
+          </DialogHeader>
+          <div className="grid gap-3">
+            <div className="grid gap-1.5">
+              <Label className="text-[12px]">Template name</Label>
+              <Input
+                value={templateName}
+                onChange={(e) => setTemplateName(e.target.value)}
+                className="h-8"
+              />
+            </div>
+            <label className="flex items-center gap-2 text-[12px]">
+              <input
+                type="checkbox"
+                checked={templateTasks}
+                onChange={(e) => setTemplateTasks(e.target.checked)}
+              />
+              Include this project's tasks as sample tasks
+            </label>
+            <p className="text-[11px] text-muted-foreground">
+              Only people in your organization will see this template.
+            </p>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" size="sm" onClick={() => setTemplateOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              size="sm"
+              disabled={!templateName.trim() || saveTemplate.isPending}
+              onClick={() => saveTemplate.mutate()}
+            >
+              {saveTemplate.isPending ? (
+                <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+              ) : null}
+              Save template
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <ConfirmDialog
         open={confirmArchive}
