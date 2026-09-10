@@ -306,3 +306,55 @@ export async function getTask(token: string, taskGid: string): Promise<AsanaTask
   );
   return res.data;
 }
+
+/* ---------------------------------------------------------------------------
+ * Push-create (CREATE ONLY)
+ *
+ * These are the only outbound writes that make new content in Asana. They are
+ * used once, right after a project is created here, and never again: renames,
+ * edits and deletions on our side are never pushed. Nothing here removes or
+ * archives anything in Asana — the outbound-delete ban is untouched.
+ * ------------------------------------------------------------------------- */
+
+export interface AsanaTeam {
+  gid: string;
+  name: string;
+}
+
+export async function listTeams(token: string, workspaceGid: string): Promise<AsanaTeam[]> {
+  const res = await asanaFetch<{ data: AsanaTeam[] }>(
+    token,
+    `/workspaces/${encodeURIComponent(workspaceGid)}/teams?limit=100&opt_fields=gid,name`,
+  );
+  return res.data ?? [];
+}
+
+export async function createAsanaProject(
+  token: string,
+  input: { workspaceGid: string; teamGid?: string | null; name: string; notes?: string | null },
+): Promise<AsanaProject> {
+  const body: Record<string, unknown> = {
+    name: input.name,
+    workspace: input.workspaceGid,
+  };
+  if (input.teamGid) body["team"] = input.teamGid;
+  if (input.notes) body["notes"] = input.notes;
+  const res = await asanaFetch<{ data: AsanaProject }>(token, "/projects", {
+    method: "POST",
+    body: JSON.stringify({ data: body }),
+  });
+  return res.data;
+}
+
+export async function createAsanaSection(
+  token: string,
+  projectGid: string,
+  name: string,
+): Promise<{ gid: string; name: string }> {
+  const res = await asanaFetch<{ data: { gid: string; name: string } }>(
+    token,
+    `/projects/${encodeURIComponent(projectGid)}/sections`,
+    { method: "POST", body: JSON.stringify({ data: { name } }) },
+  );
+  return res.data;
+}

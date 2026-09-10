@@ -909,6 +909,60 @@ export type Database = {
           },
         ]
       }
+      project_templates: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          description: string | null
+          id: string
+          is_system: boolean
+          name: string
+          organization_id: string | null
+          structure: Json
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          description?: string | null
+          id?: string
+          is_system?: boolean
+          name: string
+          organization_id?: string | null
+          structure?: Json
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          description?: string | null
+          id?: string
+          is_system?: boolean
+          name?: string
+          organization_id?: string | null
+          structure?: Json
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_templates_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_templates_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       projects: {
         Row: {
           billing_method: Database["public"]["Enums"]["billing_method"]
@@ -2195,8 +2249,35 @@ export type Database = {
         }
         Returns: Json
       }
+      create_project_from_template: {
+        Args: {
+          p_client_id?: string
+          p_color?: string
+          p_description?: string
+          p_due_date?: string
+          p_estimated_minutes?: number
+          p_member_ids?: string[]
+          p_name: string
+          p_owner_membership_id?: string
+          p_start_date?: string
+          p_team_id?: string
+          p_template_id?: string
+          p_visibility?: Database["public"]["Enums"]["project_visibility"]
+          p_workspace_id: string
+        }
+        Returns: Json
+      }
       create_project_section: {
         Args: { p_name: string; p_project_id: string }
+        Returns: Json
+      }
+      create_project_template_from_project: {
+        Args: {
+          p_description?: string
+          p_include_tasks?: boolean
+          p_name: string
+          p_project_id: string
+        }
         Returns: Json
       }
       create_task: {
@@ -2400,6 +2481,18 @@ export type Database = {
           p_membership_id?: string
           p_target_ids?: string[]
           p_trigger: string
+        }
+        Returns: Json
+      }
+      service_log_push_create_job: {
+        Args: {
+          p_connection_id: string
+          p_error_message?: string
+          p_items_failed?: number
+          p_items_processed?: number
+          p_membership_id?: string
+          p_status: string
+          p_target_ids?: string[]
         }
         Returns: Json
       }

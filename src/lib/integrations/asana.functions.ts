@@ -74,16 +74,32 @@ export const listAsanaResources = createServerFn({ method: "POST" })
       data.connectionId,
     );
     const { getAccessToken } = await import("./asana/sync.server");
-    const { listWorkspaces, listProjects } = await import("./asana/client.server");
+    const { listWorkspaces, listProjects, listTeams } = await import("./asana/client.server");
     const token = await getAccessToken(connection.id);
     const workspaces = await listWorkspaces(token);
+    const config = (connection.config ?? {}) as Record<string, unknown>;
     const selected =
-      data.workspaceGid ?? (connection.config?.asanaWorkspaceGid as string | undefined) ?? workspaces[0]?.gid;
+      data.workspaceGid ?? (config["asanaWorkspaceGid"] as string | undefined) ?? workspaces[0]?.gid;
     const projects = selected ? await listProjects(token, selected) : [];
+    let teams: { gid: string; name: string }[] = [];
+    if (selected) {
+      try {
+        teams = await listTeams(token, selected);
+      } catch {
+        teams = [];
+      }
+    }
     return {
       workspaces,
       selectedWorkspaceGid: selected ?? null,
       projects: projects.map((p) => ({ gid: p.gid, name: p.name, archived: p.archived })),
+      teams,
+      current: {
+        projectGids: (config["projectGids"] as string[] | undefined) ?? [],
+        pushCompletion: config["pushCompletion"] === true,
+        pushNewProjects: config["pushNewProjects"] === true,
+        pushTargetTeamGid: (config["pushTargetTeamGid"] as string | null | undefined) ?? null,
+      },
     };
   });
 
@@ -96,6 +112,9 @@ export const saveAsanaSelection = createServerFn({ method: "POST" })
       asanaWorkspaceName?: string;
       projectGids: string[];
       pushCompletion: boolean;
+      pushNewProjects?: boolean;
+      pushTargetTeamGid?: string | null;
+      pushTargetTeamName?: string | null;
     }) => data,
   )
   .handler(async ({ data, context }) => {
@@ -112,6 +131,9 @@ export const saveAsanaSelection = createServerFn({ method: "POST" })
       asanaWorkspaceName: data.asanaWorkspaceName ?? null,
       projectGids,
       pushCompletion: !!data.pushCompletion,
+      pushNewProjects: !!data.pushNewProjects,
+      pushTargetTeamGid: data.pushTargetTeamGid ?? null,
+      pushTargetTeamName: data.pushTargetTeamName ?? null,
     });
 
     // Subscribe to change events for the chosen projects. If Asana refuses a
@@ -143,4 +165,71 @@ export const syncAsanaNow = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     const payload = result as unknown as { id: string; already_queued: boolean };
     return { jobId: payload.id, alreadyQueued: payload.already_queued };
+  });
+
+/**
+ * Mirror a just-created project into Asana, when the organization has an active
+ * Asana connection with push-create switched on. CREATE ONLY: no update and no
+ * delete ever follows. Never throws — the project already exists here, and any
+ * failure is logged as a push_create job the UI can retry.
+ */
+export const pushProjectToAsana = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { projectId: string }) => data)
+  .handler(async ({ data, context }) => {
+    // RLS check: the caller must be able to see this project.
+    const { data: project, error } = await context.supabase
+      .from("projects")
+      .select("id, organization_id")
+      .eq("id", data.projectId)
+      .maybeSingle();
+    if (error || !project) return { pushed: false, reason: "Project not found" };
+
+    const { data: membership } = await context.supabase
+      .from("organization_memberships")
+      .select("id")
+      .eq("organization_id", (project as { organization_id: string }).organization_id)
+      .eq("user_id", context.userId)
+      .maybeSingle();
+
+    try {
+      const { pushCreateProject } = await import("./asana/push.server");
+      return await pushCreateProject({
+        projectId: data.projectId,
+        membershipId: (membership as { id: string } | null)?.id ?? null,
+      });
+    } catch (err) {
+      console.error("[asana push] unexpected failure", err);
+      return { pushed: false, reason: err instanceof Error ? err.message : String(err) };
+    }
+  });
+
+/** Retry a failed push_create job. Owner/Admin only, same as every other integration action. */
+export const retryPushCreate = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { jobId: string }) => data)
+  .handler(async ({ data, context }) => {
+    const { data: job, error } = await context.supabase
+      .from("sync_jobs")
+      .select("id, integration_connection_id, target_external_ids, trigger")
+      .eq("id", data.jobId)
+      .maybeSingle();
+    if (error || !job) throw new Error("Sync job not found");
+    const row = job as {
+      integration_connection_id: string;
+      target_external_ids: string[] | null;
+      trigger: string;
+    };
+    if (row.trigger !== "push_create") throw new Error("This job is not a push to Asana");
+
+    const { connection, membershipId } = await loadConnectionForAdmin(
+      context.supabase as never,
+      context.userId,
+      row.integration_connection_id,
+    );
+    const projectId = (row.target_external_ids ?? [])[0];
+    if (!projectId) throw new Error("This job has no project to retry");
+
+    const { pushCreateProject } = await import("./asana/push.server");
+    return await pushCreateProject({ projectId, connectionId: connection.id, membershipId });
   });

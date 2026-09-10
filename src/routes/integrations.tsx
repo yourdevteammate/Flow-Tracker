@@ -28,6 +28,7 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   listAsanaResources,
+  retryPushCreate,
   saveAsanaSelection,
   startAsanaOAuth,
   syncAsanaNow,
@@ -246,6 +247,21 @@ function IntegrationsPage() {
     }
   }
 
+  async function retryPush(jobId: string) {
+    setBusy(jobId);
+    try {
+      const result = await retryPushCreate({ data: { jobId } });
+      toast[result.pushed ? "success" : "error"](
+        result.pushed ? "Project created in Asana" : (result.reason ?? "Asana refused again"),
+      );
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not retry");
+    } finally {
+      setBusy(null);
+      refresh();
+    }
+  }
+
   const connectionByProvider = new Map(
     connections.filter((c) => c.status !== "disconnected").map((c) => [c.provider, c]),
   );
@@ -423,7 +439,9 @@ function IntegrationsPage() {
                               ? "Change in Asana"
                               : job.trigger === "scheduled"
                                 ? "Hourly check"
-                                : "Someone pressed Sync"}
+                                : job.trigger === "push_create"
+                                  ? "New project sent to Asana"
+                                  : "Someone pressed Sync"}
                           </td>
                           <td className="px-3 py-2">
                             {job.status === "queued"
@@ -440,6 +458,19 @@ function IntegrationsPage() {
                           <td className="px-3 py-2">{new Date(job.createdAt).toLocaleString()}</td>
                           <td className="px-3 py-2 text-muted-foreground">
                             {job.errorMessage ?? "—"}
+                            {canManage &&
+                            job.trigger === "push_create" &&
+                            job.status !== "succeeded" ? (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="ml-2 h-6 text-[11px]"
+                                disabled={busy === job.id}
+                                onClick={() => void retryPush(job.id)}
+                              >
+                                Retry
+                              </Button>
+                            ) : null}
                           </td>
                         </tr>
                       );
@@ -529,7 +560,10 @@ function AsanaConfigureDialog({
   const [workspaceGid, setWorkspaceGid] = useState<string | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const [pushCompletion, setPushCompletion] = useState(false);
+  const [pushNewProjects, setPushNewProjects] = useState(false);
+  const [teamGid, setTeamGid] = useState<string>("none");
   const [saving, setSaving] = useState(false);
+  const [prefilled, setPrefilled] = useState(false);
 
   const resources = useQuery({
     queryKey: ["asana-resources", connectionId, workspaceGid],
@@ -545,6 +579,17 @@ function AsanaConfigureDialog({
     }
   }, [resources.data, workspaceGid]);
 
+  // Show what is saved today, so opening the dialog never silently clears it.
+  useEffect(() => {
+    const current = resources.data?.current;
+    if (!current || prefilled) return;
+    setSelected(current.projectGids ?? []);
+    setPushCompletion(current.pushCompletion);
+    setPushNewProjects(current.pushNewProjects);
+    setTeamGid(current.pushTargetTeamGid ?? "none");
+    setPrefilled(true);
+  }, [resources.data, prefilled]);
+
   const workspaceName =
     resources.data?.workspaces.find((w) => w.gid === workspaceGid)?.name ?? undefined;
 
@@ -559,6 +604,10 @@ function AsanaConfigureDialog({
           ...(workspaceName ? { asanaWorkspaceName: workspaceName } : {}),
           projectGids: selected,
           pushCompletion,
+          pushNewProjects,
+          pushTargetTeamGid: teamGid === "none" ? null : teamGid,
+          pushTargetTeamName:
+            resources.data?.teams.find((t) => t.gid === teamGid)?.name ?? null,
         },
       });
       toast.success("Saved — run a sync to bring the work across");
@@ -649,6 +698,37 @@ function AsanaConfigureDialog({
               </div>
               <Switch checked={pushCompletion} onCheckedChange={setPushCompletion} />
             </div>
+
+            <div className="space-y-3 rounded-md border border-border p-3">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-[12px] font-medium">Create new projects in Asana</p>
+                  <p className="text-[11px] text-muted-foreground">
+                    New projects made here are copied into Asana once, with their sections.
+                    Later changes and deletions are never sent.
+                  </p>
+                </div>
+                <Switch checked={pushNewProjects} onCheckedChange={setPushNewProjects} />
+              </div>
+              {pushNewProjects ? (
+                <div className="space-y-1.5">
+                  <Label className="text-[12px]">Asana team for new projects</Label>
+                  <Select value={teamGid} onValueChange={setTeamGid}>
+                    <SelectTrigger className="h-9">
+                      <SelectValue placeholder="No team" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">No team</SelectItem>
+                      {(resources.data?.teams ?? []).map((t) => (
+                        <SelectItem key={t.gid} value={t.gid}>
+                          {t.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              ) : null}
+            </div>
           </div>
         )}
 
@@ -659,7 +739,7 @@ function AsanaConfigureDialog({
           <Button
             size="sm"
             className="h-8"
-            disabled={!workspaceGid || selected.length === 0 || saving}
+            disabled={!workspaceGid || saving}
             onClick={() => void save()}
           >
             {saving ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : null}
