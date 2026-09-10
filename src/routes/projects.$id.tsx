@@ -676,7 +676,7 @@ const STATUS_TONE: Record<TaskStatus, "neutral" | "primary" | "success" | "warni
 
 function TaskListHeader() {
   return (
-    <div className="grid h-9 grid-cols-[minmax(220px,1fr)_150px_118px_104px_118px_180px] items-center border-b border-border bg-surface px-3 text-[11px] font-medium text-muted-foreground">
+    <div className="grid h-9 grid-cols-[minmax(220px,1fr)_150px_118px] items-center border-b border-border bg-surface px-3 text-[11px] font-medium text-muted-foreground md:grid-cols-[minmax(220px,1fr)_150px_118px_104px] lg:grid-cols-[minmax(220px,1fr)_150px_118px_104px_118px] xl:grid-cols-[minmax(220px,1fr)_150px_118px_104px_118px_180px]">
       <span className="pl-7">Task name</span>
       <span>Assignee</span>
       <span>Due date</span>
@@ -737,7 +737,7 @@ function InlineTaskInput({
     setValue("");
   };
   return (
-    <div className="grid h-11 grid-cols-[minmax(220px,1fr)_150px_118px_104px_118px_180px] items-center px-3">
+    <div className="grid h-11 grid-cols-[minmax(220px,1fr)_150px_118px] items-center px-3 md:grid-cols-[minmax(220px,1fr)_150px_118px_104px] lg:grid-cols-[minmax(220px,1fr)_150px_118px_104px_118px] xl:grid-cols-[minmax(220px,1fr)_150px_118px_104px_118px_180px]">
       <div className="flex min-w-0 items-center gap-2 pl-1">
         <Plus className="h-4 w-4 shrink-0 text-muted-foreground" />
         <Input
@@ -780,7 +780,7 @@ function TaskRowLine({
     <div
       draggable={draggable}
       onDragStart={onDragStart}
-      className="grid h-11 grid-cols-[minmax(220px,1fr)_150px_118px_104px_118px_180px] items-center px-3 text-[14px] hover:bg-muted/25"
+      className="grid h-11 grid-cols-[minmax(220px,1fr)_150px_118px] items-center px-3 text-[14px] hover:bg-muted/25 md:grid-cols-[minmax(220px,1fr)_150px_118px_104px] lg:grid-cols-[minmax(220px,1fr)_150px_118px_104px_118px] xl:grid-cols-[minmax(220px,1fr)_150px_118px_104px_118px_180px]"
     >
       <div className="flex min-w-0 items-center gap-2">
         <Checkbox
