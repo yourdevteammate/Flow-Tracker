@@ -1,13 +1,26 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Loader2, Plus, Star, Trash2 } from "lucide-react";
+import {
+  ArrowLeft,
+  CalendarDays,
+  ChevronDown,
+  ChevronRight,
+  Filter,
+  Loader2,
+  Plus,
+  Search,
+  Star,
+  Trash2,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   Select,
   SelectContent,
@@ -96,7 +109,6 @@ export const Route = createFileRoute("/projects/$id")({
   component: ProjectDetailPage,
 });
 
-
 function ProjectDetailPage() {
   const { id } = Route.useParams();
   const identity = useIdentity();
@@ -111,7 +123,11 @@ function ProjectDetailPage() {
 
   const project = projectQuery.data ?? null;
   const ctx = project
-    ? { visibility: project.visibility, projectRole: project.myProjectRole, isProjectMember: Boolean(project.myProjectRole) }
+    ? {
+        visibility: project.visibility,
+        projectRole: project.myProjectRole,
+        isProjectMember: Boolean(project.myProjectRole),
+      }
     : null;
 
   const canManage = ctx ? perms.canManageProject(ctx) : false;
@@ -179,7 +195,7 @@ function ProjectDetailPage() {
       />
 
       <div className="p-4">
-        <Tabs defaultValue="overview">
+        <Tabs defaultValue="tasks">
           <TabsList>
             <TabsTrigger value="overview">Overview</TabsTrigger>
             <TabsTrigger value="tasks">Tasks</TabsTrigger>
@@ -198,7 +214,6 @@ function ProjectDetailPage() {
               canManage={canManage}
               onChanged={invalidate}
             />
-
           </TabsContent>
           <TabsContent value="members" className="mt-3">
             <MembersTab
@@ -215,11 +230,7 @@ function ProjectDetailPage() {
           ) : null}
           {canManage ? (
             <TabsContent value="settings" className="mt-3">
-              <SettingsTab
-                project={project}
-                canAdminister={canAdminister}
-                onChanged={invalidate}
-              />
+              <SettingsTab project={project} canAdminister={canAdminister} onChanged={invalidate} />
             </TabsContent>
           ) : null}
         </Tabs>
@@ -321,9 +332,9 @@ function TasksTab({
   const queryClient = useQueryClient();
   const identity = useIdentity();
   const [view, setView] = useState<"list" | "board">("list");
-  const [title, setTitle] = useState("");
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
   const [dragId, setDragId] = useState<string | null>(null);
+  const [collapsedSections, setCollapsedSections] = useState<Set<string>>(new Set());
 
   const [status, setStatus] = useState<TaskStatus | "all" | "open">("all");
   const [priority, setPriority] = useState<TaskPriority | "all">("all");
@@ -362,11 +373,9 @@ function TasksTab({
   };
 
   const add = useMutation({
-    mutationFn: () => createTask(project.id, { title: title.trim() }),
-    onSuccess: () => {
-      setTitle("");
-      refresh();
-    },
+    mutationFn: ({ title, sectionId }: { title: string; sectionId: string | null }) =>
+      createTask(project.id, { title: title.trim(), sectionId }),
+    onSuccess: refresh,
     onError: (e: Error) => toast.error(e.message),
   });
 
@@ -386,14 +395,43 @@ function TasksTab({
   const tasks = tasksQuery.data ?? [];
   const sections = sectionsQuery.data ?? [];
   const people = peopleQuery.data ?? [];
-  const groups: { id: string | null; name: string; tasks: TaskRow[] }[] = [
-    ...sections.map((s) => ({
-      id: s.id as string | null,
-      name: s.name,
-      tasks: tasks.filter((t) => t.sectionId === s.id),
-    })),
-    { id: null, name: "No section", tasks: tasks.filter((t) => !t.sectionId) },
-  ].filter((g) => g.id !== null || g.tasks.length > 0);
+  const groups = useMemo<{ id: string | null; name: string; tasks: TaskRow[] }[]>(
+    () => [
+      ...sections.map((s) => ({
+        id: s.id as string | null,
+        name: s.name,
+        tasks: tasks.filter((t) => t.sectionId === s.id),
+      })),
+      { id: null, name: "No section", tasks: tasks.filter((t) => !t.sectionId) },
+    ],
+    [sections, tasks],
+  );
+
+  const collapseStorageKey = `chronoly.tasks.collapsed.${identity.membershipId ?? "anonymous"}.${project.id}`;
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(collapseStorageKey);
+      setCollapsedSections(new Set(saved ? (JSON.parse(saved) as string[]) : []));
+    } catch {
+      setCollapsedSections(new Set());
+    }
+  }, [collapseStorageKey]);
+
+  const toggleSection = (sectionId: string | null) => {
+    const key = sectionId ?? "none";
+    setCollapsedSections((current) => {
+      const next = new Set(current);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      try {
+        window.localStorage.setItem(collapseStorageKey, JSON.stringify([...next]));
+      } catch {
+        // Collapse persistence is an optional browser preference.
+      }
+      return next;
+    });
+  };
 
   const dropOn = (sectionId: string | null) => {
     if (!canEdit || !dragId) return;
@@ -407,122 +445,112 @@ function TasksTab({
       title={`Tasks · ${tasks.length}`}
       bodyClassName="p-0"
       actions={
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search tasks"
-            className="h-7 w-[150px] text-[12px]"
-          />
-          <Select value={status} onValueChange={(v) => setStatus(v as typeof status)}>
-            <SelectTrigger className="h-7 w-[125px] text-[12px]">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Any status</SelectItem>
-              <SelectItem value="open">Open only</SelectItem>
-              {TASK_STATUSES.map((s) => (
-                <SelectItem key={s} value={s}>
-                  {TASK_STATUS_LABEL[s]}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select value={priority} onValueChange={(v) => setPriority(v as typeof priority)}>
-            <SelectTrigger className="h-7 w-[115px] text-[12px]">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Any priority</SelectItem>
-              {TASK_PRIORITIES.map((p) => (
-                <SelectItem key={p} value={p}>
-                  {TASK_PRIORITY_LABEL[p]}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select value={assignee} onValueChange={setAssignee}>
-            <SelectTrigger className="h-7 w-[140px] text-[12px]">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Anyone</SelectItem>
-              {identity.membershipId ? (
-                <SelectItem value={identity.membershipId}>Assigned to me</SelectItem>
-              ) : null}
-              <SelectItem value="none">Unassigned</SelectItem>
-              {people.map((m) => (
-                <SelectItem key={m.membershipId} value={m.membershipId}>
-                  {m.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select value={due} onValueChange={(v) => setDue(v as typeof due)}>
-            <SelectTrigger className="h-7 w-[110px] text-[12px]">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Any date</SelectItem>
-              <SelectItem value="today">Due today</SelectItem>
-              <SelectItem value="upcoming">Upcoming</SelectItem>
-              <SelectItem value="overdue">Overdue</SelectItem>
-              <SelectItem value="none">No due date</SelectItem>
-            </SelectContent>
-          </Select>
-          <Select value={sort} onValueChange={(v) => setSort(v as TaskSort)}>
-            <SelectTrigger className="h-7 w-[120px] text-[12px]">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="position">Manual order</SelectItem>
-              <SelectItem value="due">Due date</SelectItem>
-              <SelectItem value="priority">Priority</SelectItem>
-              <SelectItem value="created">Newest</SelectItem>
-              <SelectItem value="updated">Recently updated</SelectItem>
-              <SelectItem value="title">Name</SelectItem>
-            </SelectContent>
-          </Select>
-          <Select value={view} onValueChange={(v) => setView(v as typeof view)}>
-            <SelectTrigger className="h-7 w-[90px] text-[12px]">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="list">List</SelectItem>
-              <SelectItem value="board">Board</SelectItem>
-            </SelectContent>
-          </Select>
+        <div className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:flex sm:w-auto sm:flex-wrap">
+          <div className="relative min-w-0 sm:w-[180px]">
+            <Search className="pointer-events-none absolute top-1/2 left-2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search tasks"
+              className="h-8 w-full pl-7 text-[13px]"
+            />
+          </div>
+          <div className="flex min-w-0 shrink-0 items-center gap-1.5 overflow-x-auto">
+            <Filter className="hidden h-3.5 w-3.5 text-muted-foreground sm:block" />
+            <Select value={status} onValueChange={(v) => setStatus(v as typeof status)}>
+              <SelectTrigger className="h-8 w-[112px] text-[12px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Any status</SelectItem>
+                <SelectItem value="open">Open only</SelectItem>
+                {TASK_STATUSES.map((s) => (
+                  <SelectItem key={s} value={s}>
+                    {TASK_STATUS_LABEL[s]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select value={priority} onValueChange={(v) => setPriority(v as typeof priority)}>
+              <SelectTrigger className="h-8 w-[112px] text-[12px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Any priority</SelectItem>
+                {TASK_PRIORITIES.map((p) => (
+                  <SelectItem key={p} value={p}>
+                    {TASK_PRIORITY_LABEL[p]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select value={assignee} onValueChange={setAssignee}>
+              <SelectTrigger className="h-8 w-[130px] text-[12px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Anyone</SelectItem>
+                {identity.membershipId ? (
+                  <SelectItem value={identity.membershipId}>Assigned to me</SelectItem>
+                ) : null}
+                <SelectItem value="none">Unassigned</SelectItem>
+                {people.map((m) => (
+                  <SelectItem key={m.membershipId} value={m.membershipId}>
+                    {m.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select value={due} onValueChange={(v) => setDue(v as typeof due)}>
+              <SelectTrigger className="h-8 w-[108px] text-[12px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Any date</SelectItem>
+                <SelectItem value="today">Due today</SelectItem>
+                <SelectItem value="upcoming">Upcoming</SelectItem>
+                <SelectItem value="overdue">Overdue</SelectItem>
+                <SelectItem value="none">No due date</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select value={sort} onValueChange={(v) => setSort(v as TaskSort)}>
+              <SelectTrigger className="h-8 w-[118px] text-[12px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="position">Manual order</SelectItem>
+                <SelectItem value="due">Due date</SelectItem>
+                <SelectItem value="priority">Priority</SelectItem>
+                <SelectItem value="created">Newest</SelectItem>
+                <SelectItem value="updated">Recently updated</SelectItem>
+                <SelectItem value="title">Name</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select value="section">
+              <SelectTrigger className="h-8 w-[112px] text-[12px]" aria-label="Group tasks">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="section">Group: Section</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select value={view} onValueChange={(v) => setView(v as typeof view)}>
+              <SelectTrigger className="h-8 w-[82px] text-[12px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="list">List</SelectItem>
+                <SelectItem value="board">Board</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         </div>
       }
     >
-      {canEdit ? (
-        <div className="flex items-center gap-2 border-b border-border p-2">
-          <Input
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && title.trim()) add.mutate();
-            }}
-            placeholder="Add a task and press Enter"
-            className="h-8 text-[13px]"
-          />
-          <Button
-            size="sm"
-            className="h-8"
-            disabled={!title.trim() || add.isPending}
-            onClick={() => add.mutate()}
-          >
-            <Plus className="mr-1 h-3.5 w-3.5" /> Add
-          </Button>
-        </div>
-      ) : null}
-
       {tasksQuery.isLoading ? (
         <div className="flex items-center justify-center py-8 text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" />
         </div>
-      ) : tasks.length === 0 ? (
-        <EmptyState title="No tasks found" description="Adjust the filters, or add a task." />
       ) : view === "board" ? (
         <div className="flex gap-3 overflow-x-auto p-3">
           {TASK_STATUSES.map((columnStatus) => (
@@ -559,34 +587,61 @@ function TasksTab({
           ))}
         </div>
       ) : (
-        <div className="divide-y divide-border">
-          {groups.map((group) => (
-            <div
-              key={group.id ?? "none"}
-              onDragOver={(e) => canEdit && e.preventDefault()}
-              onDrop={() => dropOn(group.id)}
-            >
-              <div className="flex items-center justify-between bg-surface px-3 py-1.5 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
-                <span>
-                  {group.name} · {group.tasks.length}
-                </span>
+        <div className="overflow-x-auto">
+          <div className="min-w-[620px]">
+            <TaskListHeader />
+            {groups.map((group) => (
+              <div
+                key={group.id ?? "none"}
+                onDragOver={(e) => canEdit && e.preventDefault()}
+                onDrop={() => dropOn(group.id)}
+                className="border-b border-border last:border-b-0"
+              >
+                <button
+                  type="button"
+                  onClick={() => toggleSection(group.id)}
+                  className="flex h-10 w-full items-center gap-2 bg-muted/35 px-3 text-left text-[13px] font-semibold hover:bg-muted/60"
+                  aria-expanded={!collapsedSections.has(group.id ?? "none")}
+                >
+                  {collapsedSections.has(group.id ?? "none") ? (
+                    <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                  ) : (
+                    <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
+                  )}
+                  <span className="truncate">{group.name}</span>
+                  <span className="font-normal text-muted-foreground">· {group.tasks.length}</span>
+                </button>
+                {!collapsedSections.has(group.id ?? "none") ? (
+                  <div className="divide-y divide-border/70">
+                    {group.tasks.map((t) => (
+                      <TaskRowLine
+                        key={t.id}
+                        task={t}
+                        canEdit={canEdit}
+                        draggable={canEdit && sort === "position"}
+                        onDragStart={() => setDragId(t.id)}
+                        onOpen={() => setOpenTaskId(t.id)}
+                        onToggle={(next) => changeStatus.mutate({ id: t.id, next })}
+                      />
+                    ))}
+                    {canEdit ? (
+                      <InlineTaskInput
+                        sectionName={group.name}
+                        pending={add.isPending}
+                        onAdd={(newTitle) =>
+                          add.mutateAsync({ title: newTitle, sectionId: group.id })
+                        }
+                      />
+                    ) : !group.tasks.length ? (
+                      <div className="flex h-11 items-center px-10 text-[13px] text-muted-foreground">
+                        No tasks in this section
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
               </div>
-              {group.tasks.map((t) => (
-                <TaskRowLine
-                  key={t.id}
-                  task={t}
-                  canEdit={canEdit}
-                  draggable={canEdit && sort === "position"}
-                  onDragStart={() => setDragId(t.id)}
-                  onOpen={() => setOpenTaskId(t.id)}
-                  onToggle={(next) => changeStatus.mutate({ id: t.id, next })}
-                />
-              ))}
-              {!group.tasks.length ? (
-                <div className="px-3 py-2 text-[12px] text-muted-foreground">No tasks here.</div>
-              ) : null}
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       )}
 
@@ -610,6 +665,96 @@ const PRIORITY_TONE: Record<TaskPriority, "neutral" | "primary" | "warning" | "d
   high: "warning",
   urgent: "danger",
 };
+
+const STATUS_TONE: Record<TaskStatus, "neutral" | "primary" | "success" | "warning" | "danger"> = {
+  todo: "neutral",
+  in_progress: "primary",
+  blocked: "warning",
+  completed: "success",
+  cancelled: "danger",
+};
+
+function TaskListHeader() {
+  return (
+    <div className="grid h-9 grid-cols-[minmax(220px,1fr)_150px_118px] items-center border-b border-border bg-surface px-3 text-[11px] font-medium text-muted-foreground md:grid-cols-[minmax(220px,1fr)_150px_118px_104px] lg:grid-cols-[minmax(220px,1fr)_150px_118px_104px_118px] xl:grid-cols-[minmax(220px,1fr)_150px_118px_104px_118px_180px]">
+      <span className="pl-7">Task name</span>
+      <span>Assignee</span>
+      <span>Due date</span>
+      <span className="hidden md:block">Priority</span>
+      <span className="hidden lg:block">Status</span>
+      <span className="hidden xl:block">Tags</span>
+    </div>
+  );
+}
+
+function OverflowTooltip({ children }: { children: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [overflowing, setOverflowing] = useState(false);
+  const checkOverflow = () => {
+    const node = ref.current;
+    setOverflowing(Boolean(node && node.scrollWidth > node.clientWidth));
+  };
+  const text = (
+    <span ref={ref} className="block truncate">
+      {children}
+    </span>
+  );
+  if (!overflowing) {
+    return (
+      <span onMouseEnter={checkOverflow} className="block min-w-0 truncate">
+        {text}
+      </span>
+    );
+  }
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <span onMouseEnter={checkOverflow} className="block min-w-0 truncate">
+          {text}
+        </span>
+      </TooltipTrigger>
+      <TooltipContent side="top" className="max-w-sm">
+        {children}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
+function InlineTaskInput({
+  sectionName,
+  pending,
+  onAdd,
+}: {
+  sectionName: string;
+  pending: boolean;
+  onAdd: (title: string) => Promise<unknown>;
+}) {
+  const [value, setValue] = useState("");
+  const submit = async () => {
+    const next = value.trim();
+    if (!next || pending) return;
+    await onAdd(next);
+    setValue("");
+  };
+  return (
+    <div className="grid h-11 grid-cols-[minmax(220px,1fr)_150px_118px] items-center px-3 md:grid-cols-[minmax(220px,1fr)_150px_118px_104px] lg:grid-cols-[minmax(220px,1fr)_150px_118px_104px_118px] xl:grid-cols-[minmax(220px,1fr)_150px_118px_104px_118px_180px]">
+      <div className="flex min-w-0 items-center gap-2 pl-1">
+        <Plus className="h-4 w-4 shrink-0 text-muted-foreground" />
+        <Input
+          value={value}
+          onChange={(event) => setValue(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") void submit();
+          }}
+          disabled={pending}
+          aria-label={`Add task to ${sectionName}`}
+          placeholder="Add task"
+          className="h-8 border-transparent bg-transparent px-1 text-[14px] shadow-none hover:border-border focus-visible:border-input"
+        />
+      </div>
+    </div>
+  );
+}
 
 function TaskRowLine({
   task,
@@ -635,34 +780,74 @@ function TaskRowLine({
     <div
       draggable={draggable}
       onDragStart={onDragStart}
-      className="flex items-center gap-2 px-3 py-2 hover:bg-surface"
+      className="grid h-11 grid-cols-[minmax(220px,1fr)_150px_118px] items-center px-3 text-[14px] hover:bg-muted/25 md:grid-cols-[minmax(220px,1fr)_150px_118px_104px] lg:grid-cols-[minmax(220px,1fr)_150px_118px_104px_118px] xl:grid-cols-[minmax(220px,1fr)_150px_118px_104px_118px_180px]"
     >
-      <input
-        type="checkbox"
-        checked={task.status === "completed"}
-        disabled={!canEdit}
-        onChange={(e) => onToggle(e.target.checked ? "completed" : "todo")}
-      />
-      <button type="button" onClick={onOpen} className="min-w-0 flex-1 text-left">
-        <span className="text-[13px] hover:underline">{task.title}</span>
-        <span className="ml-2 text-[11px] text-muted-foreground">
-          {task.subtaskTotal ? `${task.subtaskDone}/${task.subtaskTotal} subtasks` : ""}
-          {task.commentCount ? ` · ${task.commentCount} comments` : ""}
-        </span>
-      </button>
-      {task.blocked ? <StatusBadge tone="warning">Blocked</StatusBadge> : null}
-      <StatusBadge tone={PRIORITY_TONE[task.priority]}>
-        {TASK_PRIORITY_LABEL[task.priority]}
-      </StatusBadge>
-      <span className="w-[120px] truncate text-[11px] text-muted-foreground">
-        {task.assignees.map((a) => a.name).join(", ") || "Unassigned"}
+      <div className="flex min-w-0 items-center gap-2">
+        <Checkbox
+          checked={task.status === "completed"}
+          disabled={!canEdit}
+          onCheckedChange={(checked) => onToggle(checked === true ? "completed" : "todo")}
+          aria-label={
+            task.status === "completed" ? `Reopen ${task.title}` : `Complete ${task.title}`
+          }
+        />
+        <button type="button" onClick={onOpen} className="min-w-0 flex-1 text-left hover:underline">
+          <OverflowTooltip>{task.title}</OverflowTooltip>
+        </button>
+        {task.blocked ? (
+          <StatusBadge tone="warning" className="shrink-0">
+            Blocked
+          </StatusBadge>
+        ) : null}
+      </div>
+      <div className="flex min-w-0 items-center gap-1.5 pr-3 text-[12px] text-muted-foreground">
+        {task.assignees[0] ? (
+          <>
+            <UserAvatar name={task.assignees[0].name} size={22} />
+            <span className="truncate">{task.assignees[0].name}</span>
+            {task.assignees.length > 1 ? (
+              <span className="shrink-0">+{task.assignees.length - 1}</span>
+            ) : null}
+          </>
+        ) : (
+          <span>Unassigned</span>
+        )}
+      </div>
+      <span
+        className={`flex min-w-0 items-center gap-1.5 text-[12px] ${overdue ? "text-destructive" : "text-muted-foreground"}`}
+      >
+        <CalendarDays className="h-3.5 w-3.5 shrink-0" />
+        <span className="truncate">{task.dueDate ?? "No date"}</span>
       </span>
-      <span className={`w-[90px] text-[11px] ${overdue ? "text-destructive" : "text-muted-foreground"}`}>
-        {task.dueDate ?? ""}
-      </span>
-      <span className="w-[60px] text-right text-[11px] text-muted-foreground">
-        {task.estimatedMinutes ? `${task.estimatedMinutes / 60}h` : ""}
-      </span>
+      <div className="hidden md:block">
+        <StatusBadge tone={PRIORITY_TONE[task.priority]}>
+          {TASK_PRIORITY_LABEL[task.priority]}
+        </StatusBadge>
+      </div>
+      <div className="hidden lg:block">
+        <StatusBadge tone={STATUS_TONE[task.status]}>{TASK_STATUS_LABEL[task.status]}</StatusBadge>
+      </div>
+      <div className="hidden min-w-0 items-center gap-1 overflow-hidden xl:flex">
+        {task.tags.length ? (
+          <>
+            {task.tags.slice(0, 2).map((tag) => (
+              <span
+                key={tag.id}
+                className="max-w-[70px] truncate rounded border border-border bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground"
+              >
+                {tag.name}
+              </span>
+            ))}
+            {task.tags.length > 2 ? (
+              <span className="shrink-0 text-[11px] text-muted-foreground">
+                +{task.tags.length - 2} more
+              </span>
+            ) : null}
+          </>
+        ) : (
+          <span className="text-[12px] text-muted-foreground">No tags</span>
+        )}
+      </div>
     </div>
   );
 }
@@ -698,7 +883,6 @@ function TaskCard({
     </button>
   );
 }
-
 
 /* ---------------- members ---------------- */
 
