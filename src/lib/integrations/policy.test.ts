@@ -76,7 +76,7 @@ describe("outbound delete policy", () => {
   });
 });
 
-test("webhook subscriptions are the only DELETE ever allowed", () => {
+it("webhook subscriptions are the only DELETE ever allowed", () => {
   expect(() => assertOutboundCallAllowed("DELETE", "/webhooks/12345")).not.toThrow();
   expect(() => assertOutboundCallAllowed("DELETE", "/tasks/12345")).toThrow();
   expect(() => assertOutboundCallAllowed("DELETE", "/projects/12345")).toThrow();
