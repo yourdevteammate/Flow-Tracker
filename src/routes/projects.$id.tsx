@@ -760,10 +760,15 @@ const STATUS_TONE: Record<TaskStatus, "neutral" | "primary" | "success" | "warni
   cancelled: "danger",
 };
 
+const TASK_GRID =
+  "grid grid-cols-[minmax(220px,1fr)_150px_118px] md:grid-cols-[minmax(220px,1fr)_150px_118px_104px] lg:grid-cols-[minmax(220px,1fr)_150px_118px_104px_118px] xl:grid-cols-[minmax(220px,1fr)_150px_118px_104px_118px_180px]";
+
 function TaskListHeader() {
   return (
-    <div className="grid h-9 grid-cols-[minmax(220px,1fr)_150px_118px] items-center border-b border-border bg-surface px-3 text-[11px] font-medium text-muted-foreground md:grid-cols-[minmax(220px,1fr)_150px_118px_104px] lg:grid-cols-[minmax(220px,1fr)_150px_118px_104px_118px] xl:grid-cols-[minmax(220px,1fr)_150px_118px_104px_118px_180px]">
-      <span className="pl-7">Task name</span>
+    <div
+      className={`${TASK_GRID} sticky top-0 z-20 h-9 items-center border-b border-border bg-surface px-3 text-[11px] font-medium tracking-wide text-muted-foreground uppercase`}
+    >
+      <span className="sticky left-0 bg-surface pl-7">Name</span>
       <span>Assignee</span>
       <span>Due date</span>
       <span className="hidden md:block">Priority</span>
