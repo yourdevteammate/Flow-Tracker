@@ -54,6 +54,7 @@ import { useOrganization } from "@/lib/auth/organization-context";
 import { useIdentity } from "@/components/app/workspace";
 import { TaskTimerButton } from "@/components/app/task-timer-button";
 import { fetchMyTaskTotals } from "@/lib/time/api";
+import { formatDuration } from "@/lib/format";
 import { usePermissions } from "@/lib/permissions";
 import type { ProjectRole } from "@/lib/permissions";
 import { saveProjectAsTemplate } from "@/lib/projects/templates";
@@ -438,6 +439,18 @@ function TasksTab({
     [sections, tasks],
   );
 
+  // Own tracked time summed per section — same personal data as the row timers.
+  const sectionTotals = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const group of groups) {
+      map[group.id ?? "none"] = group.tasks.reduce(
+        (sum, t) => sum + (taskTotals[t.id] ?? 0),
+        0,
+      );
+    }
+    return map;
+  }, [groups, taskTotals]);
+
   const collapseStorageKey = `chronoly.tasks.collapsed.${identity.membershipId ?? "anonymous"}.${project.id}`;
 
   useEffect(() => {
@@ -703,6 +716,12 @@ function TasksTab({
                   <span className="truncate">{group.name}</span>
                   <span className="text-[12px] font-normal text-muted-foreground">
                     {group.tasks.length}
+                  </span>
+                  <span
+                    className="ml-2 font-mono text-[12px] font-normal tabular-nums text-muted-foreground"
+                    title="Your tracked time in this section"
+                  >
+                    {formatDuration(sectionTotals[group.id ?? "none"] ?? 0)}
                   </span>
                 </button>
                 {!collapsedSections.has(group.id ?? "none") ? (
