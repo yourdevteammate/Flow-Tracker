@@ -160,23 +160,19 @@ function ProjectDetailPage() {
   }
 
   return (
-    <div>
-      <PageHeader
-        title={project.name}
-        subtitle={
-          <span className="flex flex-wrap items-center gap-2">
-            <Link to="/projects" className="inline-flex items-center gap-1 hover:underline">
-              <ArrowLeft className="h-3 w-3" /> All projects
-            </Link>
-            <span>·</span>
-            <span>{project.workspaceName}</span>
-            {project.clientName ? <span>· {project.clientName}</span> : null}
-            {project.teamName ? <span>· {project.teamName}</span> : null}
-          </span>
-        }
-        actions={
-          <div className="flex items-center gap-1.5">
+    <Tabs defaultValue="list">
+      <div className="border-b border-border bg-surface px-5 pt-4">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-primary-soft text-primary">
+              <LayoutList className="h-4 w-4" />
+            </span>
+            <h1 className="truncate text-[17px] font-semibold">{project.name}</h1>
+            {project.favorite ? (
+              <Star className="h-4 w-4 shrink-0 fill-current text-warning" aria-label="Favorite" />
+            ) : null}
             <StatusBadge
+              className="shrink-0"
               tone={
                 project.status === "active"
                   ? "success"
@@ -189,58 +185,76 @@ function ProjectDetailPage() {
             >
               {PROJECT_STATUS_LABEL[project.status]}
             </StatusBadge>
-            <StatusBadge>{project.visibility === "private" ? "Private" : "Workspace"}</StatusBadge>
-            {project.favorite ? (
-              <StatusBadge tone="warning">
-                <Star className="h-3 w-3 fill-current" /> Favorite
-              </StatusBadge>
-            ) : null}
+            <StatusBadge className="hidden shrink-0 sm:inline-flex">
+              {project.visibility === "private" ? "Private" : "Workspace"}
+            </StatusBadge>
           </div>
-        }
-      />
-
-      <div className="p-4">
-        <Tabs defaultValue="tasks">
+          <Link
+            to="/projects"
+            className="inline-flex shrink-0 items-center gap-1 text-xs text-muted-foreground hover:underline"
+          >
+            <ArrowLeft className="h-3 w-3" /> All projects
+          </Link>
+        </div>
+        <div className="mt-0.5 truncate text-xs text-muted-foreground">
+          {project.workspaceName}
+          {project.clientName ? ` · ${project.clientName}` : ""}
+          {project.teamName ? ` · ${project.teamName}` : ""}
+        </div>
+        <div className="mt-3">
           <TabsList>
             <TabsTrigger value="overview">Overview</TabsTrigger>
-            <TabsTrigger value="tasks">Tasks</TabsTrigger>
+            <TabsTrigger value="list">List</TabsTrigger>
+            <TabsTrigger value="board">Board</TabsTrigger>
             <TabsTrigger value="members">Members</TabsTrigger>
             {canManage ? <TabsTrigger value="activity">Activity</TabsTrigger> : null}
             {canManage ? <TabsTrigger value="settings">Settings</TabsTrigger> : null}
           </TabsList>
-
-          <TabsContent value="overview" className="mt-3">
-            <OverviewTab project={project} />
-          </TabsContent>
-          <TabsContent value="tasks" className="mt-3">
-            <TasksTab
-              project={project}
-              canEdit={canCollaborate}
-              canManage={canManage}
-              onChanged={invalidate}
-            />
-          </TabsContent>
-          <TabsContent value="members" className="mt-3">
-            <MembersTab
-              project={project}
-              canManage={canManage}
-              canAdminister={canAdminister}
-              onChanged={invalidate}
-            />
-          </TabsContent>
-          {canManage ? (
-            <TabsContent value="activity" className="mt-3">
-              <ActivityTab projectId={project.id} />
-            </TabsContent>
-          ) : null}
-          {canManage ? (
-            <TabsContent value="settings" className="mt-3">
-              <SettingsTab project={project} canAdminister={canAdminister} onChanged={invalidate} />
-            </TabsContent>
-          ) : null}
-        </Tabs>
+        </div>
       </div>
-    </div>
+
+      <div className="p-4">
+        <TabsContent value="overview" className="mt-0">
+          <OverviewTab project={project} />
+        </TabsContent>
+        <TabsContent value="list" className="mt-0">
+          <TasksTab
+            project={project}
+            view="list"
+            canEdit={canCollaborate}
+            canManage={canManage}
+            onChanged={invalidate}
+          />
+        </TabsContent>
+        <TabsContent value="board" className="mt-0">
+          <TasksTab
+            project={project}
+            view="board"
+            canEdit={canCollaborate}
+            canManage={canManage}
+            onChanged={invalidate}
+          />
+        </TabsContent>
+        <TabsContent value="members" className="mt-0">
+          <MembersTab
+            project={project}
+            canManage={canManage}
+            canAdminister={canAdminister}
+            onChanged={invalidate}
+          />
+        </TabsContent>
+        {canManage ? (
+          <TabsContent value="activity" className="mt-0">
+            <ActivityTab projectId={project.id} />
+          </TabsContent>
+        ) : null}
+        {canManage ? (
+          <TabsContent value="settings" className="mt-0">
+            <SettingsTab project={project} canAdminister={canAdminister} onChanged={invalidate} />
+          </TabsContent>
+        ) : null}
+      </div>
+    </Tabs>
   );
 }
 
