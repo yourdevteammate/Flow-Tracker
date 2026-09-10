@@ -878,10 +878,11 @@ function TaskRowLine({
     <div
       draggable={draggable}
       onDragStart={onDragStart}
-      className="grid h-11 grid-cols-[minmax(220px,1fr)_150px_118px] items-center px-3 text-[14px] hover:bg-muted/25 md:grid-cols-[minmax(220px,1fr)_150px_118px_104px] lg:grid-cols-[minmax(220px,1fr)_150px_118px_104px_118px] xl:grid-cols-[minmax(220px,1fr)_150px_118px_104px_118px_180px]"
+      className={`${TASK_GRID} group h-11 items-center px-3 text-[14px] hover:bg-muted/25`}
     >
-      <div className="flex min-w-0 items-center gap-2">
+      <div className="sticky left-0 flex min-w-0 items-center gap-2">
         <Checkbox
+          className="shrink-0 rounded-full"
           checked={task.status === "completed"}
           disabled={!canEdit}
           onCheckedChange={(checked) => onToggle(checked === true ? "completed" : "todo")}
@@ -889,7 +890,13 @@ function TaskRowLine({
             task.status === "completed" ? `Reopen ${task.title}` : `Complete ${task.title}`
           }
         />
-        <button type="button" onClick={onOpen} className="min-w-0 flex-1 text-left hover:underline">
+        <button
+          type="button"
+          onClick={onOpen}
+          className={`min-w-0 flex-1 text-left hover:underline ${
+            task.status === "completed" ? "text-muted-foreground line-through" : ""
+          }`}
+        >
           <OverflowTooltip>{task.title}</OverflowTooltip>
         </button>
         {task.blocked ? (
@@ -908,7 +915,9 @@ function TaskRowLine({
             ) : null}
           </>
         ) : (
-          <span>Unassigned</span>
+          <span className="flex items-center gap-1.5">
+            <CircleUser className="h-4 w-4 shrink-0 opacity-60" />
+          </span>
         )}
       </div>
       <span
