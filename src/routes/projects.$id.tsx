@@ -353,7 +353,7 @@ function TasksTab({
   const queryClient = useQueryClient();
   const identity = useIdentity();
   const [searchOpen, setSearchOpen] = useState(false);
-  const [quickAddSection, setQuickAddSection] = useState<string | null | undefined>(undefined);
+  const [focusNonce, setFocusNonce] = useState(0);
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
   const [dragId, setDragId] = useState<string | null>(null);
   const [collapsedSections, setCollapsedSections] = useState<Set<string>>(new Set());
