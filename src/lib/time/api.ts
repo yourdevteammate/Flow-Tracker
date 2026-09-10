@@ -5,7 +5,7 @@ type Tables = Database["public"]["Tables"];
 export type ApprovalStatus = Database["public"]["Enums"]["approval_status"];
 export type TimeSource = Database["public"]["Enums"]["time_source"];
 
-const args = <T,>(v: Record<string, unknown>) => v as T;
+const args = <T>(v: Record<string, unknown>) => v as T;
 
 function rpcError(error: { message: string } | null) {
   if (error) throw new Error(error.message);
@@ -459,4 +459,35 @@ export function buildTimesheet(
       (a.taskTitle ?? "").localeCompare(b.taskTitle ?? ""),
   );
   return { rows, dayTotals, total };
+}
+
+/* ------------------------------------------------------------------ *
+ * Personal per-task totals (own time only — never other people's)
+ * ------------------------------------------------------------------ */
+
+/**
+ * Total tracked seconds per task for ONE person in ONE project.
+ *
+ * The membership filter plus row-level security keep this strictly personal:
+ * the quick-track control in the task list is a personal tool, not a
+ * management view, so it must never surface another member's time.
+ */
+export async function fetchMyTaskTotals(
+  membershipId: string,
+  projectId: string,
+): Promise<Record<string, number>> {
+  const { data, error } = await supabase
+    .from("time_entries")
+    .select("task_id, duration_seconds")
+    .eq("organization_membership_id", membershipId)
+    .eq("project_id", projectId)
+    .not("task_id", "is", null)
+    .is("deleted_at", null);
+  if (error) throw new Error(error.message);
+  const totals: Record<string, number> = {};
+  for (const row of (data ?? []) as { task_id: string | null; duration_seconds: number | null }[]) {
+    if (!row.task_id) continue;
+    totals[row.task_id] = (totals[row.task_id] ?? 0) + Number(row.duration_seconds ?? 0);
+  }
+  return totals;
 }

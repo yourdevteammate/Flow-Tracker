@@ -15,6 +15,7 @@ import {
   Rows3,
   Search,
   Star,
+  Timer as TimerIcon,
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -44,7 +45,6 @@ import {
   ConfirmDialog,
   EmptyState,
   KeyValue,
-  
   Panel,
   StatusBadge,
   UserAvatar,
@@ -52,6 +52,8 @@ import {
 import { AccessDenied } from "@/components/app/permission";
 import { useOrganization } from "@/lib/auth/organization-context";
 import { useIdentity } from "@/components/app/workspace";
+import { TaskTimerButton } from "@/components/app/task-timer-button";
+import { fetchMyTaskTotals } from "@/lib/time/api";
 import { usePermissions } from "@/lib/permissions";
 import type { ProjectRole } from "@/lib/permissions";
 import { saveProjectAsTemplate } from "@/lib/projects/templates";
@@ -357,6 +359,13 @@ function TasksTab({
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
   const [dragId, setDragId] = useState<string | null>(null);
   const [collapsedSections, setCollapsedSections] = useState<Set<string>>(new Set());
+
+  // Own tracked time per task — personal only, never other members' time.
+  const { data: taskTotals = {} } = useQuery({
+    queryKey: ["task-time-totals", identity.membershipId, project.id],
+    queryFn: () => fetchMyTaskTotals(identity.membershipId!, project.id),
+    enabled: Boolean(identity.membershipId) && view === "list",
+  });
 
   const [status, setStatus] = useState<TaskStatus | "all" | "open">("all");
   const [priority, setPriority] = useState<TaskPriority | "all">("all");
@@ -702,6 +711,8 @@ function TasksTab({
                       <TaskRowLine
                         key={t.id}
                         task={t}
+                        projectId={project.id}
+                        trackedSeconds={taskTotals[t.id] ?? 0}
                         canEdit={canEdit}
                         draggable={canEdit && sort === "position"}
                         onDragStart={() => setDragId(t.id)}
@@ -761,7 +772,7 @@ const STATUS_TONE: Record<TaskStatus, "neutral" | "primary" | "success" | "warni
 };
 
 const TASK_GRID =
-  "grid grid-cols-[minmax(220px,1fr)_150px_118px] md:grid-cols-[minmax(220px,1fr)_150px_118px_104px] lg:grid-cols-[minmax(220px,1fr)_150px_118px_104px_118px] xl:grid-cols-[minmax(220px,1fr)_150px_118px_104px_118px_180px]";
+  "grid grid-cols-[minmax(220px,1fr)_92px_150px_118px] md:grid-cols-[minmax(220px,1fr)_92px_150px_118px_104px] lg:grid-cols-[minmax(220px,1fr)_92px_150px_118px_104px_118px] xl:grid-cols-[minmax(220px,1fr)_92px_150px_118px_104px_118px_180px]";
 
 function TaskListHeader() {
   return (
@@ -769,6 +780,10 @@ function TaskListHeader() {
       className={`${TASK_GRID} sticky top-0 z-20 h-9 items-center border-b border-border bg-surface px-3 text-[11px] font-medium tracking-wide text-muted-foreground uppercase`}
     >
       <span className="sticky left-0 bg-surface pl-7">Name</span>
+      <span className="flex items-center gap-1">
+        <TimerIcon className="h-3.5 w-3.5" aria-hidden />
+        <span className="sr-only">Timer</span>
+      </span>
       <span>Assignee</span>
       <span>Due date</span>
       <span className="hidden md:block">Priority</span>
@@ -850,12 +865,15 @@ function InlineTaskInput({
           className="h-8 border-transparent bg-transparent px-1 text-[14px] shadow-none hover:border-border focus-visible:border-input"
         />
       </div>
+      <span />
     </div>
   );
 }
 
 function TaskRowLine({
   task,
+  projectId,
+  trackedSeconds,
   canEdit,
   draggable,
   onDragStart,
@@ -863,6 +881,8 @@ function TaskRowLine({
   onToggle,
 }: {
   task: TaskRow;
+  projectId: string;
+  trackedSeconds: number;
   canEdit: boolean;
   draggable: boolean;
   onDragStart: () => void;
@@ -904,6 +924,14 @@ function TaskRowLine({
             Blocked
           </StatusBadge>
         ) : null}
+      </div>
+      <div className="min-w-0 pr-2">
+        <TaskTimerButton
+          taskId={task.id}
+          projectId={projectId}
+          title={task.title}
+          totalSeconds={trackedSeconds}
+        />
       </div>
       <div className="flex min-w-0 items-center gap-1.5 pr-3 text-[12px] text-muted-foreground">
         {task.assignees[0] ? (
