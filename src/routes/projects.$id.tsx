@@ -1,13 +1,26 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Loader2, Plus, Star, Trash2 } from "lucide-react";
+import {
+  ArrowLeft,
+  CalendarDays,
+  ChevronDown,
+  ChevronRight,
+  Filter,
+  Loader2,
+  Plus,
+  Search,
+  Star,
+  Trash2,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   Select,
   SelectContent,
@@ -179,7 +192,7 @@ function ProjectDetailPage() {
       />
 
       <div className="p-4">
-        <Tabs defaultValue="overview">
+        <Tabs defaultValue="tasks">
           <TabsList>
             <TabsTrigger value="overview">Overview</TabsTrigger>
             <TabsTrigger value="tasks">Tasks</TabsTrigger>
@@ -321,9 +334,9 @@ function TasksTab({
   const queryClient = useQueryClient();
   const identity = useIdentity();
   const [view, setView] = useState<"list" | "board">("list");
-  const [title, setTitle] = useState("");
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
   const [dragId, setDragId] = useState<string | null>(null);
+  const [collapsedSections, setCollapsedSections] = useState<Set<string>>(new Set());
 
   const [status, setStatus] = useState<TaskStatus | "all" | "open">("all");
   const [priority, setPriority] = useState<TaskPriority | "all">("all");
@@ -362,11 +375,9 @@ function TasksTab({
   };
 
   const add = useMutation({
-    mutationFn: () => createTask(project.id, { title: title.trim() }),
-    onSuccess: () => {
-      setTitle("");
-      refresh();
-    },
+    mutationFn: ({ title, sectionId }: { title: string; sectionId: string | null }) =>
+      createTask(project.id, { title: title.trim(), sectionId }),
+    onSuccess: refresh,
     onError: (e: Error) => toast.error(e.message),
   });
 
@@ -386,14 +397,43 @@ function TasksTab({
   const tasks = tasksQuery.data ?? [];
   const sections = sectionsQuery.data ?? [];
   const people = peopleQuery.data ?? [];
-  const groups: { id: string | null; name: string; tasks: TaskRow[] }[] = [
-    ...sections.map((s) => ({
-      id: s.id as string | null,
-      name: s.name,
-      tasks: tasks.filter((t) => t.sectionId === s.id),
-    })),
-    { id: null, name: "No section", tasks: tasks.filter((t) => !t.sectionId) },
-  ].filter((g) => g.id !== null || g.tasks.length > 0);
+  const groups = useMemo<{ id: string | null; name: string; tasks: TaskRow[] }[]>(
+    () => [
+      ...sections.map((s) => ({
+        id: s.id as string | null,
+        name: s.name,
+        tasks: tasks.filter((t) => t.sectionId === s.id),
+      })),
+      { id: null, name: "No section", tasks: tasks.filter((t) => !t.sectionId) },
+    ],
+    [sections, tasks],
+  );
+
+  const collapseStorageKey = `chronoly.tasks.collapsed.${identity.membershipId ?? "anonymous"}.${project.id}`;
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(collapseStorageKey);
+      setCollapsedSections(new Set(saved ? (JSON.parse(saved) as string[]) : []));
+    } catch {
+      setCollapsedSections(new Set());
+    }
+  }, [collapseStorageKey]);
+
+  const toggleSection = (sectionId: string | null) => {
+    const key = sectionId ?? "none";
+    setCollapsedSections((current) => {
+      const next = new Set(current);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      try {
+        window.localStorage.setItem(collapseStorageKey, JSON.stringify([...next]));
+      } catch {
+        // Collapse persistence is an optional browser preference.
+      }
+      return next;
+    });
+  };
 
   const dropOn = (sectionId: string | null) => {
     if (!canEdit || !dragId) return;
@@ -407,15 +447,20 @@ function TasksTab({
       title={`Tasks · ${tasks.length}`}
       bodyClassName="p-0"
       actions={
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:flex sm:w-auto sm:flex-wrap">
+          <div className="relative min-w-0 sm:w-[180px]">
+            <Search className="pointer-events-none absolute top-1/2 left-2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search tasks"
-            className="h-7 w-[150px] text-[12px]"
+              className="h-8 w-full pl-7 text-[13px]"
           />
+          </div>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <Filter className="hidden h-3.5 w-3.5 text-muted-foreground sm:block" />
           <Select value={status} onValueChange={(v) => setStatus(v as typeof status)}>
-            <SelectTrigger className="h-7 w-[125px] text-[12px]">
+              <SelectTrigger className="h-8 w-[112px] text-[12px]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -429,7 +474,7 @@ function TasksTab({
             </SelectContent>
           </Select>
           <Select value={priority} onValueChange={(v) => setPriority(v as typeof priority)}>
-            <SelectTrigger className="h-7 w-[115px] text-[12px]">
+              <SelectTrigger className="hidden h-8 w-[112px] text-[12px] lg:flex">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -442,7 +487,7 @@ function TasksTab({
             </SelectContent>
           </Select>
           <Select value={assignee} onValueChange={setAssignee}>
-            <SelectTrigger className="h-7 w-[140px] text-[12px]">
+              <SelectTrigger className="hidden h-8 w-[130px] text-[12px] xl:flex">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -459,7 +504,7 @@ function TasksTab({
             </SelectContent>
           </Select>
           <Select value={due} onValueChange={(v) => setDue(v as typeof due)}>
-            <SelectTrigger className="h-7 w-[110px] text-[12px]">
+              <SelectTrigger className="hidden h-8 w-[108px] text-[12px] xl:flex">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -471,7 +516,7 @@ function TasksTab({
             </SelectContent>
           </Select>
           <Select value={sort} onValueChange={(v) => setSort(v as TaskSort)}>
-            <SelectTrigger className="h-7 w-[120px] text-[12px]">
+              <SelectTrigger className="hidden h-8 w-[118px] text-[12px] md:flex">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -483,8 +528,16 @@ function TasksTab({
               <SelectItem value="title">Name</SelectItem>
             </SelectContent>
           </Select>
+            <Select value="section">
+              <SelectTrigger className="hidden h-8 w-[112px] text-[12px] lg:flex" aria-label="Group tasks">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="section">Group: Section</SelectItem>
+              </SelectContent>
+            </Select>
           <Select value={view} onValueChange={(v) => setView(v as typeof view)}>
-            <SelectTrigger className="h-7 w-[90px] text-[12px]">
+              <SelectTrigger className="h-8 w-[82px] text-[12px]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -492,37 +545,14 @@ function TasksTab({
               <SelectItem value="board">Board</SelectItem>
             </SelectContent>
           </Select>
+          </div>
         </div>
       }
     >
-      {canEdit ? (
-        <div className="flex items-center gap-2 border-b border-border p-2">
-          <Input
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && title.trim()) add.mutate();
-            }}
-            placeholder="Add a task and press Enter"
-            className="h-8 text-[13px]"
-          />
-          <Button
-            size="sm"
-            className="h-8"
-            disabled={!title.trim() || add.isPending}
-            onClick={() => add.mutate()}
-          >
-            <Plus className="mr-1 h-3.5 w-3.5" /> Add
-          </Button>
-        </div>
-      ) : null}
-
       {tasksQuery.isLoading ? (
         <div className="flex items-center justify-center py-8 text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" />
         </div>
-      ) : tasks.length === 0 ? (
-        <EmptyState title="No tasks found" description="Adjust the filters, or add a task." />
       ) : view === "board" ? (
         <div className="flex gap-3 overflow-x-auto p-3">
           {TASK_STATUSES.map((columnStatus) => (
@@ -559,19 +589,34 @@ function TasksTab({
           ))}
         </div>
       ) : (
-        <div className="divide-y divide-border">
+        <div className="overflow-x-auto">
+          <div className="min-w-[620px]">
+            <TaskListHeader />
           {groups.map((group) => (
             <div
               key={group.id ?? "none"}
               onDragOver={(e) => canEdit && e.preventDefault()}
               onDrop={() => dropOn(group.id)}
             >
-              <div className="flex items-center justify-between bg-surface px-3 py-1.5 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
-                <span>
-                  {group.name} · {group.tasks.length}
-                </span>
-              </div>
-              {group.tasks.map((t) => (
+                className="border-b border-border last:border-b-0"
+              >
+                <button
+                  type="button"
+                  onClick={() => toggleSection(group.id)}
+                  className="flex h-10 w-full items-center gap-2 bg-muted/35 px-3 text-left text-[13px] font-semibold hover:bg-muted/60"
+                  aria-expanded={!collapsedSections.has(group.id ?? "none")}
+                >
+                  {collapsedSections.has(group.id ?? "none") ? (
+                    <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                  ) : (
+                    <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
+                  )}
+                  <span className="truncate">{group.name}</span>
+                  <span className="font-normal text-muted-foreground">· {group.tasks.length}</span>
+                </button>
+                {!collapsedSections.has(group.id ?? "none") ? (
+                  <div className="divide-y divide-border/70">
+                    {group.tasks.map((t) => (
                 <TaskRowLine
                   key={t.id}
                   task={t}
@@ -582,11 +627,22 @@ function TasksTab({
                   onToggle={(next) => changeStatus.mutate({ id: t.id, next })}
                 />
               ))}
-              {!group.tasks.length ? (
-                <div className="px-3 py-2 text-[12px] text-muted-foreground">No tasks here.</div>
-              ) : null}
+                    {canEdit ? (
+                      <InlineTaskInput
+                        sectionName={group.name}
+                        pending={add.isPending}
+                        onAdd={(newTitle) => add.mutate({ title: newTitle, sectionId: group.id })}
+                      />
+                    ) : !group.tasks.length ? (
+                      <div className="flex h-11 items-center px-10 text-[13px] text-muted-foreground">
+                        No tasks in this section
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
             </div>
           ))}
+          </div>
         </div>
       )}
 
