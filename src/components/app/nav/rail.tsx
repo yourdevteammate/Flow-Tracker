@@ -1,6 +1,30 @@
+import { Moon, Sun } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
+import { useTheme } from "@/lib/theme";
 import type { NavSection } from "./nav-config";
+
+/** Sun/moon toggle pinned to the bottom of the far-left rail. */
+function ThemeToggle() {
+  const { theme, toggle } = useTheme();
+  const dark = theme === "dark";
+  const label = dark ? "Switch to light mode" : "Switch to dark mode";
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <button
+          type="button"
+          aria-label={label}
+          onClick={toggle}
+          className="mt-auto flex h-10 w-10 items-center justify-center rounded text-sidebar-foreground transition-colors hover:bg-accent"
+        >
+          {dark ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}
+        </button>
+      </TooltipTrigger>
+      <TooltipContent side="right">{label}</TooltipContent>
+    </Tooltip>
+  );
+}
 
 /**
  * Slim always-visible icon rail. Selecting an icon opens its panel; it never
@@ -51,6 +75,7 @@ export function NavRail({
           </Tooltip>
         );
       })}
+      <ThemeToggle />
     </div>
   );
 }
