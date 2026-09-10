@@ -42,6 +42,7 @@ import {
   fetchSyncJobs,
   resolveConflict,
 } from "@/lib/integrations/api";
+import { supabase } from "@/integrations/supabase/client";
 import { runPull } from "@/lib/integrations/engine";
 import { PROVIDERS, getProvider, providerLabel } from "@/lib/integrations/registry";
 import type { ConnectionRow } from "@/lib/integrations/types";
