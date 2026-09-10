@@ -75,6 +75,7 @@ export function NavRail({
           </Tooltip>
         );
       })}
+      <ThemeToggle />
     </div>
   );
 }
