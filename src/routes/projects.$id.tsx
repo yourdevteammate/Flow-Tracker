@@ -109,7 +109,6 @@ export const Route = createFileRoute("/projects/$id")({
   component: ProjectDetailPage,
 });
 
-
 function ProjectDetailPage() {
   const { id } = Route.useParams();
   const identity = useIdentity();
@@ -124,7 +123,11 @@ function ProjectDetailPage() {
 
   const project = projectQuery.data ?? null;
   const ctx = project
-    ? { visibility: project.visibility, projectRole: project.myProjectRole, isProjectMember: Boolean(project.myProjectRole) }
+    ? {
+        visibility: project.visibility,
+        projectRole: project.myProjectRole,
+        isProjectMember: Boolean(project.myProjectRole),
+      }
     : null;
 
   const canManage = ctx ? perms.canManageProject(ctx) : false;
@@ -211,7 +214,6 @@ function ProjectDetailPage() {
               canManage={canManage}
               onChanged={invalidate}
             />
-
           </TabsContent>
           <TabsContent value="members" className="mt-3">
             <MembersTab
@@ -228,11 +230,7 @@ function ProjectDetailPage() {
           ) : null}
           {canManage ? (
             <TabsContent value="settings" className="mt-3">
-              <SettingsTab
-                project={project}
-                canAdminister={canAdminister}
-                onChanged={invalidate}
-              />
+              <SettingsTab project={project} canAdminister={canAdminister} onChanged={invalidate} />
             </TabsContent>
           ) : null}
         </Tabs>
@@ -467,30 +465,46 @@ function TasksTab({
                 <SelectItem value="all">Any status</SelectItem>
                 <SelectItem value="open">Open only</SelectItem>
                 {TASK_STATUSES.map((s) => (
-                  <SelectItem key={s} value={s}>{TASK_STATUS_LABEL[s]}</SelectItem>
+                  <SelectItem key={s} value={s}>
+                    {TASK_STATUS_LABEL[s]}
+                  </SelectItem>
                 ))}
               </SelectContent>
             </Select>
             <Select value={priority} onValueChange={(v) => setPriority(v as typeof priority)}>
-              <SelectTrigger className="h-8 w-[112px] text-[12px]"><SelectValue /></SelectTrigger>
+              <SelectTrigger className="h-8 w-[112px] text-[12px]">
+                <SelectValue />
+              </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Any priority</SelectItem>
                 {TASK_PRIORITIES.map((p) => (
-                  <SelectItem key={p} value={p}>{TASK_PRIORITY_LABEL[p]}</SelectItem>
+                  <SelectItem key={p} value={p}>
+                    {TASK_PRIORITY_LABEL[p]}
+                  </SelectItem>
                 ))}
               </SelectContent>
             </Select>
             <Select value={assignee} onValueChange={setAssignee}>
-              <SelectTrigger className="h-8 w-[130px] text-[12px]"><SelectValue /></SelectTrigger>
+              <SelectTrigger className="h-8 w-[130px] text-[12px]">
+                <SelectValue />
+              </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Anyone</SelectItem>
-                {identity.membershipId ? <SelectItem value={identity.membershipId}>Assigned to me</SelectItem> : null}
+                {identity.membershipId ? (
+                  <SelectItem value={identity.membershipId}>Assigned to me</SelectItem>
+                ) : null}
                 <SelectItem value="none">Unassigned</SelectItem>
-                {people.map((m) => <SelectItem key={m.membershipId} value={m.membershipId}>{m.name}</SelectItem>)}
+                {people.map((m) => (
+                  <SelectItem key={m.membershipId} value={m.membershipId}>
+                    {m.name}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
             <Select value={due} onValueChange={(v) => setDue(v as typeof due)}>
-              <SelectTrigger className="h-8 w-[108px] text-[12px]"><SelectValue /></SelectTrigger>
+              <SelectTrigger className="h-8 w-[108px] text-[12px]">
+                <SelectValue />
+              </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Any date</SelectItem>
                 <SelectItem value="today">Due today</SelectItem>
@@ -500,7 +514,9 @@ function TasksTab({
               </SelectContent>
             </Select>
             <Select value={sort} onValueChange={(v) => setSort(v as TaskSort)}>
-              <SelectTrigger className="h-8 w-[118px] text-[12px]"><SelectValue /></SelectTrigger>
+              <SelectTrigger className="h-8 w-[118px] text-[12px]">
+                <SelectValue />
+              </SelectTrigger>
               <SelectContent>
                 <SelectItem value="position">Manual order</SelectItem>
                 <SelectItem value="due">Due date</SelectItem>
@@ -612,7 +628,9 @@ function TasksTab({
                       <InlineTaskInput
                         sectionName={group.name}
                         pending={add.isPending}
-                        onAdd={(newTitle) => add.mutateAsync({ title: newTitle, sectionId: group.id })}
+                        onAdd={(newTitle) =>
+                          add.mutateAsync({ title: newTitle, sectionId: group.id })
+                        }
                       />
                     ) : !group.tasks.length ? (
                       <div className="flex h-11 items-center px-10 text-[13px] text-muted-foreground">
@@ -676,16 +694,28 @@ function OverflowTooltip({ children }: { children: string }) {
     const node = ref.current;
     setOverflowing(Boolean(node && node.scrollWidth > node.clientWidth));
   };
-  const text = <span ref={ref} className="block truncate">{children}</span>;
+  const text = (
+    <span ref={ref} className="block truncate">
+      {children}
+    </span>
+  );
   if (!overflowing) {
-    return <span onMouseEnter={checkOverflow} className="block min-w-0 truncate">{text}</span>;
+    return (
+      <span onMouseEnter={checkOverflow} className="block min-w-0 truncate">
+        {text}
+      </span>
+    );
   }
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <span onMouseEnter={checkOverflow} className="block min-w-0 truncate">{text}</span>
+        <span onMouseEnter={checkOverflow} className="block min-w-0 truncate">
+          {text}
+        </span>
       </TooltipTrigger>
-      <TooltipContent side="top" className="max-w-sm">{children}</TooltipContent>
+      <TooltipContent side="top" className="max-w-sm">
+        {children}
+      </TooltipContent>
     </Tooltip>
   );
 }
@@ -754,31 +784,45 @@ function TaskRowLine({
     >
       <div className="flex min-w-0 items-center gap-2">
         <Checkbox
-        checked={task.status === "completed"}
-        disabled={!canEdit}
+          checked={task.status === "completed"}
+          disabled={!canEdit}
           onCheckedChange={(checked) => onToggle(checked === true ? "completed" : "todo")}
-          aria-label={task.status === "completed" ? `Reopen ${task.title}` : `Complete ${task.title}`}
+          aria-label={
+            task.status === "completed" ? `Reopen ${task.title}` : `Complete ${task.title}`
+          }
         />
         <button type="button" onClick={onOpen} className="min-w-0 flex-1 text-left hover:underline">
           <OverflowTooltip>{task.title}</OverflowTooltip>
         </button>
-        {task.blocked ? <StatusBadge tone="warning" className="shrink-0">Blocked</StatusBadge> : null}
+        {task.blocked ? (
+          <StatusBadge tone="warning" className="shrink-0">
+            Blocked
+          </StatusBadge>
+        ) : null}
       </div>
       <div className="flex min-w-0 items-center gap-1.5 pr-3 text-[12px] text-muted-foreground">
         {task.assignees[0] ? (
           <>
             <UserAvatar name={task.assignees[0].name} size={22} />
             <span className="truncate">{task.assignees[0].name}</span>
-            {task.assignees.length > 1 ? <span className="shrink-0">+{task.assignees.length - 1}</span> : null}
+            {task.assignees.length > 1 ? (
+              <span className="shrink-0">+{task.assignees.length - 1}</span>
+            ) : null}
           </>
-        ) : <span>Unassigned</span>}
+        ) : (
+          <span>Unassigned</span>
+        )}
       </div>
-      <span className={`flex min-w-0 items-center gap-1.5 text-[12px] ${overdue ? "text-destructive" : "text-muted-foreground"}`}>
+      <span
+        className={`flex min-w-0 items-center gap-1.5 text-[12px] ${overdue ? "text-destructive" : "text-muted-foreground"}`}
+      >
         <CalendarDays className="h-3.5 w-3.5 shrink-0" />
         <span className="truncate">{task.dueDate ?? "No date"}</span>
       </span>
       <div className="hidden md:block">
-        <StatusBadge tone={PRIORITY_TONE[task.priority]}>{TASK_PRIORITY_LABEL[task.priority]}</StatusBadge>
+        <StatusBadge tone={PRIORITY_TONE[task.priority]}>
+          {TASK_PRIORITY_LABEL[task.priority]}
+        </StatusBadge>
       </div>
       <div className="hidden lg:block">
         <StatusBadge tone={STATUS_TONE[task.status]}>{TASK_STATUS_LABEL[task.status]}</StatusBadge>
@@ -787,13 +831,22 @@ function TaskRowLine({
         {task.tags.length ? (
           <>
             {task.tags.slice(0, 2).map((tag) => (
-              <span key={tag.id} className="max-w-[70px] truncate rounded border border-border bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
+              <span
+                key={tag.id}
+                className="max-w-[70px] truncate rounded border border-border bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground"
+              >
                 {tag.name}
               </span>
             ))}
-            {task.tags.length > 2 ? <span className="shrink-0 text-[11px] text-muted-foreground">+{task.tags.length - 2} more</span> : null}
+            {task.tags.length > 2 ? (
+              <span className="shrink-0 text-[11px] text-muted-foreground">
+                +{task.tags.length - 2} more
+              </span>
+            ) : null}
           </>
-        ) : <span className="text-[12px] text-muted-foreground">No tags</span>}
+        ) : (
+          <span className="text-[12px] text-muted-foreground">No tags</span>
+        )}
       </div>
     </div>
   );
@@ -830,7 +883,6 @@ function TaskCard({
     </button>
   );
 }
-
 
 /* ---------------- members ---------------- */
 
