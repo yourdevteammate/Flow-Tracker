@@ -42,6 +42,7 @@ import {
   fetchSyncJobs,
   resolveConflict,
 } from "@/lib/integrations/api";
+import { supabase } from "@/integrations/supabase/client";
 import { runPull } from "@/lib/integrations/engine";
 import { PROVIDERS, getProvider, providerLabel } from "@/lib/integrations/registry";
 import type { ConnectionRow } from "@/lib/integrations/types";
@@ -115,6 +116,25 @@ function IntegrationsPage() {
     enabled: connectionIds.length > 0 && canManage,
   });
 
+  // Live sync activity: the worker runs elsewhere, so the page listens for job
+  // changes instead of polling.
+  const connectionKey = connectionIds.join(",");
+  useEffect(() => {
+    if (!connectionKey) return;
+    const channel = supabase
+      .channel(`sync-jobs-${connectionKey}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "sync_jobs" }, () => {
+        void qc.invalidateQueries({ queryKey: ["sync-jobs"] });
+        void qc.invalidateQueries({ queryKey: ["sync-conflicts"] });
+        void qc.invalidateQueries({ queryKey: ["integration-connections"] });
+        void qc.invalidateQueries({ queryKey: ["projects"] });
+      })
+      .subscribe();
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [connectionKey, qc]);
+
   function refresh() {
     void qc.invalidateQueries({ queryKey: ["integration-connections"] });
     void qc.invalidateQueries({ queryKey: ["sync-jobs"] });
@@ -183,16 +203,18 @@ function IntegrationsPage() {
 
   async function sync(connection: ConnectionRow) {
     if (connection.provider === "asana") {
+      // Queued, not run here: the request returns straight away and the
+      // activity list updates itself as the background worker makes progress.
       setBusy(connection.id);
       try {
         const result = await syncAsanaNow({ data: { connectionId: connection.id } });
-        if (result.status === "failed") toast.error(result.error ?? "Asana sync failed");
-        else
-          toast.success(
-            `Sync ${result.status}: ${result.processed} items updated${result.failed ? `, ${result.failed} failed` : ""}`,
-          );
+        toast.success(
+          result.alreadyQueued
+            ? "A sync is already waiting to run"
+            : "Sync queued — it will run in the background",
+        );
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Sync failed");
+        toast.error(e instanceof Error ? e.message : "Could not queue the sync");
       } finally {
         setBusy(null);
         refresh();
@@ -381,10 +403,10 @@ function IntegrationsPage() {
                   <thead className="border-b border-border text-left text-muted-foreground">
                     <tr>
                       <th className="px-3 py-2 font-medium">Provider</th>
-                      <th className="px-3 py-2 font-medium">Direction</th>
+                      <th className="px-3 py-2 font-medium">Started by</th>
                       <th className="px-3 py-2 font-medium">Status</th>
                       <th className="px-3 py-2 font-medium">Items</th>
-                      <th className="px-3 py-2 font-medium">Started</th>
+                      <th className="px-3 py-2 font-medium">Queued</th>
                       <th className="px-3 py-2 font-medium">Error</th>
                     </tr>
                   </thead>
@@ -396,13 +418,26 @@ function IntegrationsPage() {
                           <td className="px-3 py-2">
                             {providerLabel(conn?.provider ?? "unknown")}
                           </td>
-                          <td className="px-3 py-2">{job.direction}</td>
-                          <td className="px-3 py-2">{job.status}</td>
+                          <td className="px-3 py-2">
+                            {job.trigger === "webhook"
+                              ? "Change in Asana"
+                              : job.trigger === "scheduled"
+                                ? "Hourly check"
+                                : "Someone pressed Sync"}
+                          </td>
+                          <td className="px-3 py-2">
+                            {job.status === "queued"
+                              ? "Waiting"
+                              : job.status === "running"
+                                ? "In progress"
+                                : job.status}
+                            {job.attempts > 1 ? ` · attempt ${job.attempts}` : ""}
+                          </td>
                           <td className="px-3 py-2">
                             {job.itemsProcessed} done
                             {job.itemsFailed ? ` · ${job.itemsFailed} failed` : ""}
                           </td>
-                          <td className="px-3 py-2">{new Date(job.startedAt).toLocaleString()}</td>
+                          <td className="px-3 py-2">{new Date(job.createdAt).toLocaleString()}</td>
                           <td className="px-3 py-2 text-muted-foreground">
                             {job.errorMessage ?? "—"}
                           </td>

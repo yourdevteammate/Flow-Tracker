@@ -48,12 +48,20 @@ export class OutboundDeleteForbiddenError extends Error {
 }
 
 /**
+ * The single, narrow exception to the DELETE ban: unsubscribing our own event
+ * subscription (webhook) from the provider. A webhook registration is OUR
+ * plumbing — it is not the customer's project, task, or any other content — and
+ * removing it destroys none of their data. Nothing else may ever be added here.
+ */
+const WEBHOOK_SUBSCRIPTION_PATH = /^\/webhooks\/[A-Za-z0-9_-]+(\?.*)?$/;
+
+/**
  * Defense-in-depth guard on every outbound provider HTTP call. Blocks DELETE
  * verbs and any path that reads as a removal endpoint.
  */
 export function assertOutboundCallAllowed(method: string, path: string): void {
   const verb = (method || "GET").toUpperCase();
-  if (FORBIDDEN_HTTP_METHODS.has(verb)) {
+  if (FORBIDDEN_HTTP_METHODS.has(verb) && !WEBHOOK_SUBSCRIPTION_PATH.test(path)) {
     throw new OutboundDeleteForbiddenError(`${verb} ${path}`);
   }
   const lowered = path.toLowerCase();

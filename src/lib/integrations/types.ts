@@ -34,7 +34,11 @@ export interface SyncJobRow {
   connectionId: string;
   direction: SyncDirection;
   status: SyncJobStatus;
-  startedAt: string;
+  /** What put this job in the queue. */
+  trigger: "manual" | "scheduled" | "webhook";
+  createdAt: string;
+  attempts: number;
+  startedAt: string | null;
   completedAt: string | null;
   itemsProcessed: number;
   itemsFailed: number;

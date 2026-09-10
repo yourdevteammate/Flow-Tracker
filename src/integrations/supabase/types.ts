@@ -1149,6 +1149,7 @@ export type Database = {
       }
       sync_jobs: {
         Row: {
+          attempts: number
           completed_at: string | null
           created_at: string
           direction: string
@@ -1157,14 +1158,19 @@ export type Database = {
           integration_connection_id: string
           items_failed: number
           items_processed: number
+          next_attempt_at: string
           organization_id: string
+          processing_started_at: string | null
           started_at: string
           status: string
+          target_external_ids: string[]
+          trigger: string
           triggered_by_membership_id: string | null
           updated_at: string
           workspace_id: string | null
         }
         Insert: {
+          attempts?: number
           completed_at?: string | null
           created_at?: string
           direction: string
@@ -1173,14 +1179,19 @@ export type Database = {
           integration_connection_id: string
           items_failed?: number
           items_processed?: number
+          next_attempt_at?: string
           organization_id: string
+          processing_started_at?: string | null
           started_at?: string
           status?: string
+          target_external_ids?: string[]
+          trigger?: string
           triggered_by_membership_id?: string | null
           updated_at?: string
           workspace_id?: string | null
         }
         Update: {
+          attempts?: number
           completed_at?: string | null
           created_at?: string
           direction?: string
@@ -1189,9 +1200,13 @@ export type Database = {
           integration_connection_id?: string
           items_failed?: number
           items_processed?: number
+          next_attempt_at?: string
           organization_id?: string
+          processing_started_at?: string | null
           started_at?: string
           status?: string
+          target_external_ids?: string[]
+          trigger?: string
           triggered_by_membership_id?: string | null
           updated_at?: string
           workspace_id?: string | null
@@ -2259,6 +2274,7 @@ export type Database = {
         Args: { p_connection_id: string }
         Returns: Json
       }
+      enqueue_sync_job: { Args: { p_connection_id: string }; Returns: Json }
       get_invitation_preview: { Args: { p_token: string }; Returns: Json }
       get_team_capacity: {
         Args: { p_workspace_id: string }
@@ -2350,6 +2366,19 @@ export type Database = {
         Args: { p_invitation_id: string }
         Returns: Json
       }
+      service_claim_sync_jobs: {
+        Args: { p_limit?: number }
+        Returns: {
+          attempts: number
+          id: string
+          integration_connection_id: string
+          organization_id: string
+          target_external_ids: string[]
+          trigger: string
+          triggered_by_membership_id: string
+          workspace_id: string
+        }[]
+      }
       service_complete_sync_job: {
         Args: { p_error_message?: string; p_job_id: string; p_status: string }
         Returns: Json
@@ -2362,6 +2391,15 @@ export type Database = {
           p_organization_id: string
           p_provider: string
           p_workspace_id: string
+        }
+        Returns: Json
+      }
+      service_enqueue_sync_job: {
+        Args: {
+          p_connection_id: string
+          p_membership_id?: string
+          p_target_ids?: string[]
+          p_trigger: string
         }
         Returns: Json
       }
@@ -2388,6 +2426,14 @@ export type Database = {
           p_items_processed?: number
           p_job_id: string
         }
+        Returns: Json
+      }
+      service_requeue_stale_sync_jobs: {
+        Args: { p_max_age?: string }
+        Returns: number
+      }
+      service_requeue_sync_job: {
+        Args: { p_delay_seconds?: number; p_job_id: string; p_reason?: string }
         Returns: Json
       }
       service_set_connection_state: {

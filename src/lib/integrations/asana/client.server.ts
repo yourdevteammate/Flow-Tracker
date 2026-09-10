@@ -239,3 +239,70 @@ export async function setTaskCompleted(
 
 export const ASANA_TASK_URL = (gid: string) => `https://app.asana.com/0/0/${gid}`;
 export const ASANA_PROJECT_URL = (gid: string) => `https://app.asana.com/0/${gid}`;
+
+/* ---------------------------------------------------------------------------
+ * Webhooks (event subscriptions)
+ *
+ * These calls manage OUR subscription with Asana. They never read, write or
+ * remove any project or task. Creating one triggers Asana's handshake: Asana
+ * immediately POSTs to `target` with an X-Hook-Secret header, and this request
+ * only returns once our receiver has echoed that header back.
+ * ------------------------------------------------------------------------- */
+
+export interface AsanaWebhook {
+  gid: string;
+  resource?: { gid: string };
+  target?: string;
+  active?: boolean;
+}
+
+export async function createWebhook(
+  token: string,
+  resourceGid: string,
+  target: string,
+): Promise<AsanaWebhook> {
+  const res = await asanaFetch<{ data: AsanaWebhook }>(token, "/webhooks", {
+    method: "POST",
+    body: JSON.stringify({
+      data: {
+        resource: resourceGid,
+        target,
+        filters: [
+          { resource_type: "task", action: "changed" },
+          { resource_type: "task", action: "added" },
+          { resource_type: "task", action: "removed" },
+          { resource_type: "task", action: "deleted" },
+          { resource_type: "project", action: "changed" },
+        ],
+      },
+    }),
+  });
+  return res.data;
+}
+
+/**
+ * Unsubscribes our own event subscription. Permitted by the single documented
+ * exception in the outbound-delete policy; it removes nothing the customer owns.
+ */
+export async function deleteWebhook(token: string, webhookGid: string): Promise<void> {
+  await asanaFetch(token, `/webhooks/${encodeURIComponent(webhookGid)}`, { method: "DELETE" });
+}
+
+export async function listWebhooks(
+  token: string,
+  workspaceGid: string,
+): Promise<AsanaWebhook[]> {
+  const res = await asanaFetch<{ data: AsanaWebhook[] }>(
+    token,
+    `/webhooks?workspace=${encodeURIComponent(workspaceGid)}&limit=100&opt_fields=gid,resource,target,active`,
+  );
+  return res.data ?? [];
+}
+
+export async function getTask(token: string, taskGid: string): Promise<AsanaTask> {
+  const res = await asanaFetch<{ data: AsanaTask }>(
+    token,
+    `/tasks/${encodeURIComponent(taskGid)}?opt_fields=gid,name,completed,modified_at,due_on,notes,permalink_url,resource_subtype`,
+  );
+  return res.data;
+}

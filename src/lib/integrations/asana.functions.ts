@@ -104,25 +104,43 @@ export const saveAsanaSelection = createServerFn({ method: "POST" })
       context.userId,
       data.connectionId,
     );
+    const projectGids = data.projectGids.slice(0, 50);
     const { setConnectionState } = await import("./asana/sync.server");
     await setConnectionState(connection.id, "connected", {
+      ...(connection.config ?? {}),
       asanaWorkspaceGid: data.asanaWorkspaceGid,
       asanaWorkspaceName: data.asanaWorkspaceName ?? null,
-      projectGids: data.projectGids.slice(0, 50),
+      projectGids,
       pushCompletion: !!data.pushCompletion,
     });
-    return { ok: true };
+
+    // Subscribe to change events for the chosen projects. If Asana refuses a
+    // subscription we still save the selection — the hourly reconciliation
+    // pass keeps that project up to date.
+    const { syncWebhookRegistrations } = await import("./asana/webhooks.server");
+    let webhookErrors: string[] = [];
+    try {
+      const result = await syncWebhookRegistrations(connection.id, projectGids);
+      webhookErrors = result.errors;
+    } catch (err) {
+      webhookErrors = [err instanceof Error ? err.message : String(err)];
+    }
+
+    const { enqueueJobIfIdle } = await import("./asana/queue.server");
+    await enqueueJobIfIdle(connection.id, "manual", []);
+    return { ok: true, webhookErrors };
   });
 
+/** Queues a sync. Returns immediately; the worker picks the job up. */
 export const syncAsanaNow = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: { connectionId: string }) => data)
   .handler(async ({ data, context }) => {
-    const { connection, membershipId } = await loadConnectionForAdmin(
-      context.supabase as never,
-      context.userId,
-      data.connectionId,
-    );
-    const { runAsanaSync } = await import("./asana/sync.server");
-    return runAsanaSync(connection.id, membershipId);
+    await loadConnectionForAdmin(context.supabase as never, context.userId, data.connectionId);
+    const { data: result, error } = await context.supabase.rpc("enqueue_sync_job", {
+      p_connection_id: data.connectionId,
+    } as never);
+    if (error) throw new Error(error.message);
+    const payload = result as unknown as { id: string; already_queued: boolean };
+    return { jobId: payload.id, alreadyQueued: payload.already_queued };
   });
