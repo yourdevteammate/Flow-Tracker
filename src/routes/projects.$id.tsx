@@ -54,6 +54,7 @@ import { useOrganization } from "@/lib/auth/organization-context";
 import { useIdentity } from "@/components/app/workspace";
 import { TaskTimerButton } from "@/components/app/task-timer-button";
 import { fetchMyTaskTotals } from "@/lib/time/api";
+import { formatDuration } from "@/lib/format";
 import { usePermissions } from "@/lib/permissions";
 import type { ProjectRole } from "@/lib/permissions";
 import { saveProjectAsTemplate } from "@/lib/projects/templates";
