@@ -165,6 +165,8 @@ interface SyncResult {
 export async function runAsanaSync(
   connectionId: string,
   membershipId: string | null,
+  /** When the queue worker already claimed a job row, reuse it instead of opening a new one. */
+  existingJobId?: string,
 ): Promise<SyncResult> {
   const connection = await loadConnection(connectionId);
   if (connection.provider !== "asana") throw new Error("Connection is not an Asana connection");
@@ -173,13 +175,16 @@ export async function runAsanaSync(
   const config = (connection.config ?? {}) as AsanaConnectionConfig;
   const projectGids = config.projectGids ?? [];
 
-  const { data: jobData, error: jobError } = await supabaseAdmin.rpc("service_start_sync_job", {
-    p_connection_id: connectionId,
-    p_direction: "pull",
-    p_membership_id: membershipId,
-  } as never);
-  if (jobError) throw new Error(jobError.message);
-  const jobId = (jobData as unknown as { id: string }).id;
+  let jobId = existingJobId ?? "";
+  if (!jobId) {
+    const { data: jobData, error: jobError } = await supabaseAdmin.rpc("service_start_sync_job", {
+      p_connection_id: connectionId,
+      p_direction: "pull",
+      p_membership_id: membershipId,
+    } as never);
+    if (jobError) throw new Error(jobError.message);
+    jobId = (jobData as unknown as { id: string }).id;
+  }
 
   let processed = 0;
   let failed = 0;
