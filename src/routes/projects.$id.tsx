@@ -648,6 +648,84 @@ const PRIORITY_TONE: Record<TaskPriority, "neutral" | "primary" | "warning" | "d
   urgent: "danger",
 };
 
+const STATUS_TONE: Record<TaskStatus, "neutral" | "primary" | "success" | "warning" | "danger"> = {
+  todo: "neutral",
+  in_progress: "primary",
+  blocked: "warning",
+  completed: "success",
+  cancelled: "danger",
+};
+
+function TaskListHeader() {
+  return (
+    <div className="grid h-9 grid-cols-[minmax(220px,1fr)_150px_118px_104px_118px_180px] items-center border-b border-border bg-surface px-3 text-[11px] font-medium text-muted-foreground">
+      <span className="pl-7">Task name</span>
+      <span>Assignee</span>
+      <span>Due date</span>
+      <span className="hidden md:block">Priority</span>
+      <span className="hidden lg:block">Status</span>
+      <span className="hidden xl:block">Tags</span>
+    </div>
+  );
+}
+
+function OverflowTooltip({ children }: { children: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [overflowing, setOverflowing] = useState(false);
+  const checkOverflow = () => {
+    const node = ref.current;
+    setOverflowing(Boolean(node && node.scrollWidth > node.clientWidth));
+  };
+  const text = <span ref={ref} className="block truncate">{children}</span>;
+  if (!overflowing) {
+    return <span onMouseEnter={checkOverflow} className="block min-w-0 truncate">{text}</span>;
+  }
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <span onMouseEnter={checkOverflow} className="block min-w-0 truncate">{text}</span>
+      </TooltipTrigger>
+      <TooltipContent side="top" className="max-w-sm">{children}</TooltipContent>
+    </Tooltip>
+  );
+}
+
+function InlineTaskInput({
+  sectionName,
+  pending,
+  onAdd,
+}: {
+  sectionName: string;
+  pending: boolean;
+  onAdd: (title: string) => Promise<unknown>;
+}) {
+  const [value, setValue] = useState("");
+  const submit = async () => {
+    const next = value.trim();
+    if (!next || pending) return;
+    await onAdd(next);
+    setValue("");
+  };
+  return (
+    <div className="grid h-11 grid-cols-[minmax(220px,1fr)_150px_118px_104px_118px_180px] items-center px-3">
+      <div className="flex min-w-0 items-center gap-2 pl-1">
+        <Plus className="h-4 w-4 shrink-0 text-muted-foreground" />
+        <Input
+          value={value}
+          onChange={(event) => setValue(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") void submit();
+          }}
+          disabled={pending}
+          aria-label={`Add task to ${sectionName}`}
+          placeholder="Add task"
+          className="h-8 border-transparent bg-transparent px-1 text-[14px] shadow-none hover:border-border focus-visible:border-input"
+        />
+      </div>
+    </div>
+  );
+}
+
 function TaskRowLine({
   task,
   canEdit,
@@ -672,34 +750,51 @@ function TaskRowLine({
     <div
       draggable={draggable}
       onDragStart={onDragStart}
-      className="flex items-center gap-2 px-3 py-2 hover:bg-surface"
+      className="grid h-11 grid-cols-[minmax(220px,1fr)_150px_118px_104px_118px_180px] items-center px-3 text-[14px] hover:bg-muted/25"
     >
-      <input
-        type="checkbox"
+      <div className="flex min-w-0 items-center gap-2">
+        <Checkbox
         checked={task.status === "completed"}
         disabled={!canEdit}
-        onChange={(e) => onToggle(e.target.checked ? "completed" : "todo")}
-      />
-      <button type="button" onClick={onOpen} className="min-w-0 flex-1 text-left">
-        <span className="text-[13px] hover:underline">{task.title}</span>
-        <span className="ml-2 text-[11px] text-muted-foreground">
-          {task.subtaskTotal ? `${task.subtaskDone}/${task.subtaskTotal} subtasks` : ""}
-          {task.commentCount ? ` · ${task.commentCount} comments` : ""}
-        </span>
-      </button>
-      {task.blocked ? <StatusBadge tone="warning">Blocked</StatusBadge> : null}
-      <StatusBadge tone={PRIORITY_TONE[task.priority]}>
-        {TASK_PRIORITY_LABEL[task.priority]}
-      </StatusBadge>
-      <span className="w-[120px] truncate text-[11px] text-muted-foreground">
-        {task.assignees.map((a) => a.name).join(", ") || "Unassigned"}
+          onCheckedChange={(checked) => onToggle(checked === true ? "completed" : "todo")}
+          aria-label={task.status === "completed" ? `Reopen ${task.title}` : `Complete ${task.title}`}
+        />
+        <button type="button" onClick={onOpen} className="min-w-0 flex-1 text-left hover:underline">
+          <OverflowTooltip>{task.title}</OverflowTooltip>
+        </button>
+        {task.blocked ? <StatusBadge tone="warning" className="shrink-0">Blocked</StatusBadge> : null}
+      </div>
+      <div className="flex min-w-0 items-center gap-1.5 pr-3 text-[12px] text-muted-foreground">
+        {task.assignees[0] ? (
+          <>
+            <UserAvatar name={task.assignees[0].name} size={22} />
+            <span className="truncate">{task.assignees[0].name}</span>
+            {task.assignees.length > 1 ? <span className="shrink-0">+{task.assignees.length - 1}</span> : null}
+          </>
+        ) : <span>Unassigned</span>}
+      </div>
+      <span className={`flex min-w-0 items-center gap-1.5 text-[12px] ${overdue ? "text-destructive" : "text-muted-foreground"}`}>
+        <CalendarDays className="h-3.5 w-3.5 shrink-0" />
+        <span className="truncate">{task.dueDate ?? "No date"}</span>
       </span>
-      <span className={`w-[90px] text-[11px] ${overdue ? "text-destructive" : "text-muted-foreground"}`}>
-        {task.dueDate ?? ""}
-      </span>
-      <span className="w-[60px] text-right text-[11px] text-muted-foreground">
-        {task.estimatedMinutes ? `${task.estimatedMinutes / 60}h` : ""}
-      </span>
+      <div className="hidden md:block">
+        <StatusBadge tone={PRIORITY_TONE[task.priority]}>{TASK_PRIORITY_LABEL[task.priority]}</StatusBadge>
+      </div>
+      <div className="hidden lg:block">
+        <StatusBadge tone={STATUS_TONE[task.status]}>{TASK_STATUS_LABEL[task.status]}</StatusBadge>
+      </div>
+      <div className="hidden min-w-0 items-center gap-1 overflow-hidden xl:flex">
+        {task.tags.length ? (
+          <>
+            {task.tags.slice(0, 2).map((tag) => (
+              <span key={tag.id} className="max-w-[70px] truncate rounded border border-border bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
+                {tag.name}
+              </span>
+            ))}
+            {task.tags.length > 2 ? <span className="shrink-0 text-[11px] text-muted-foreground">+{task.tags.length - 2} more</span> : null}
+          </>
+        ) : <span className="text-[12px] text-muted-foreground">No tags</span>}
+      </div>
     </div>
   );
 }
