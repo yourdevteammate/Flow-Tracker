@@ -115,6 +115,25 @@ function IntegrationsPage() {
     enabled: connectionIds.length > 0 && canManage,
   });
 
+  // Live sync activity: the worker runs elsewhere, so the page listens for job
+  // changes instead of polling.
+  const connectionKey = connectionIds.join(",");
+  useEffect(() => {
+    if (!connectionKey) return;
+    const channel = supabase
+      .channel(`sync-jobs-${connectionKey}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "sync_jobs" }, () => {
+        void qc.invalidateQueries({ queryKey: ["sync-jobs"] });
+        void qc.invalidateQueries({ queryKey: ["sync-conflicts"] });
+        void qc.invalidateQueries({ queryKey: ["integration-connections"] });
+        void qc.invalidateQueries({ queryKey: ["projects"] });
+      })
+      .subscribe();
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [connectionKey, qc]);
+
   function refresh() {
     void qc.invalidateQueries({ queryKey: ["integration-connections"] });
     void qc.invalidateQueries({ queryKey: ["sync-jobs"] });
