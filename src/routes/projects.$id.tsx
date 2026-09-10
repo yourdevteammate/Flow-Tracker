@@ -361,6 +361,14 @@ function TasksTab({
   const [dragId, setDragId] = useState<string | null>(null);
   const [collapsedSections, setCollapsedSections] = useState<Set<string>>(new Set());
 
+  // Own tracked time per task — personal only, never other members' time.
+  const { data: taskTotals = {} } = useQuery({
+    queryKey: ["task-time-totals", identity.membershipId, project.id],
+    queryFn: () => fetchMyTaskTotals(identity.membershipId!, project.id),
+    enabled: Boolean(identity.membershipId) && view === "list",
+  });
+
+
   const [status, setStatus] = useState<TaskStatus | "all" | "open">("all");
   const [priority, setPriority] = useState<TaskPriority | "all">("all");
   const [assignee, setAssignee] = useState<string>("all");
