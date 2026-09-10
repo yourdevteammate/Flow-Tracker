@@ -58,6 +58,12 @@ export interface SyncProvider {
   fetchRemoteChanges(ctx: SyncContext, since: string | null): Promise<RemoteEntity[]>;
   pushLocalChanges(ctx: SyncContext, entities: LocalEntity[]): Promise<{ pushed: number }>;
   resolveConflict(local: LocalEntity, remote: RemoteEntity): ConflictDecision;
+  /**
+   * Optional CREATE-ONLY capability: mirror a newly created local project into
+   * the external tool once. Providers that implement it must never update or
+   * remove anything afterwards — later edits are deliberately not pushed.
+   */
+  pushCreateProject?(ctx: SyncContext, projectId: string): Promise<{ externalId: string | null }>;
 }
 
 /** Shared default policy: last write wins, compared on updatedAt. */
