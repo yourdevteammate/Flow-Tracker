@@ -136,7 +136,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             )}
           </Button>
           <GlobalTimer className="max-w-[620px] flex-1" />
-          <ThemeToggle />
+          <div className="md:hidden">
+            <ThemeToggle />
+          </div>
         </header>
         <main className="min-h-0 flex-1 overflow-y-auto pb-16 md:pb-0">{children}</main>
         <MobileNav />
