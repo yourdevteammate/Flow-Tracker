@@ -403,10 +403,10 @@ function IntegrationsPage() {
                   <thead className="border-b border-border text-left text-muted-foreground">
                     <tr>
                       <th className="px-3 py-2 font-medium">Provider</th>
-                      <th className="px-3 py-2 font-medium">Direction</th>
+                      <th className="px-3 py-2 font-medium">Started by</th>
                       <th className="px-3 py-2 font-medium">Status</th>
                       <th className="px-3 py-2 font-medium">Items</th>
-                      <th className="px-3 py-2 font-medium">Started</th>
+                      <th className="px-3 py-2 font-medium">Queued</th>
                       <th className="px-3 py-2 font-medium">Error</th>
                     </tr>
                   </thead>
@@ -418,13 +418,26 @@ function IntegrationsPage() {
                           <td className="px-3 py-2">
                             {providerLabel(conn?.provider ?? "unknown")}
                           </td>
-                          <td className="px-3 py-2">{job.direction}</td>
-                          <td className="px-3 py-2">{job.status}</td>
+                          <td className="px-3 py-2">
+                            {job.trigger === "webhook"
+                              ? "Change in Asana"
+                              : job.trigger === "scheduled"
+                                ? "Hourly check"
+                                : "Someone pressed Sync"}
+                          </td>
+                          <td className="px-3 py-2">
+                            {job.status === "queued"
+                              ? "Waiting"
+                              : job.status === "running"
+                                ? "In progress"
+                                : job.status}
+                            {job.attempts > 1 ? ` · attempt ${job.attempts}` : ""}
+                          </td>
                           <td className="px-3 py-2">
                             {job.itemsProcessed} done
                             {job.itemsFailed ? ` · ${job.itemsFailed} failed` : ""}
                           </td>
-                          <td className="px-3 py-2">{new Date(job.startedAt).toLocaleString()}</td>
+                          <td className="px-3 py-2">{new Date(job.createdAt).toLocaleString()}</td>
                           <td className="px-3 py-2 text-muted-foreground">
                             {job.errorMessage ?? "—"}
                           </td>
