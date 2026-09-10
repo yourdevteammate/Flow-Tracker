@@ -49,10 +49,10 @@ export async function fetchSyncJobs(connectionIds: string[], limit = 50): Promis
   const { data, error } = await supabase
     .from("sync_jobs")
     .select(
-      "id, integration_connection_id, direction, status, started_at, completed_at, items_processed, items_failed, error_message",
+      "id, integration_connection_id, direction, status, trigger, attempts, created_at, started_at, completed_at, items_processed, items_failed, error_message",
     )
     .in("integration_connection_id", connectionIds)
-    .order("started_at", { ascending: false })
+    .order("created_at", { ascending: false })
     .limit(limit);
   if (error) throw new Error(error.message);
   return (data ?? []).map((row) => ({
@@ -60,6 +60,9 @@ export async function fetchSyncJobs(connectionIds: string[], limit = 50): Promis
     connectionId: row.integration_connection_id,
     direction: row.direction as SyncDirection,
     status: row.status as SyncJobStatus,
+    trigger: (row.trigger ?? "manual") as SyncJobRow["trigger"],
+    createdAt: row.created_at,
+    attempts: row.attempts ?? 0,
     startedAt: row.started_at,
     completedAt: row.completed_at,
     itemsProcessed: row.items_processed,
