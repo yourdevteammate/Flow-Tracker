@@ -30,7 +30,6 @@ import { usePermissions } from "@/lib/permissions";
 import { fetchClients } from "@/lib/clients/api";
 import { fetchTeams } from "@/lib/teams/api";
 import {
-  createProject,
   fetchEligibleProjectMembers,
   fetchProjects,
   toggleProjectFavorite,
@@ -40,6 +39,14 @@ import {
   type ProjectStatus,
   type ProjectVisibility,
 } from "@/lib/projects/api";
+import {
+  BLANK_TEMPLATE_NAME,
+  PM_TEMPLATE_NAME,
+  createProjectFromTemplate,
+  fetchProjectTemplates,
+  type ProjectTemplateRow,
+} from "@/lib/projects/templates";
+import { pushProjectToAsana } from "@/lib/integrations/asana.functions";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/projects/")({
@@ -555,6 +562,9 @@ function NewProjectDialog({
   onCreated: () => void;
 }) {
   const { workspaces } = useOrganization();
+  const [step, setStep] = useState<"choose" | "browse" | "details">("choose");
+  const [templateId, setTemplateId] = useState<string | null>(null);
+  const [templateSearch, setTemplateSearch] = useState("");
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [workspaceId, setWorkspaceId] = useState(defaultWorkspaceId ?? "");
@@ -594,11 +604,21 @@ function NewProjectDialog({
     enabled: open && Boolean(organizationId && effectiveWorkspace),
   });
 
+  const templatesQuery = useQuery({
+    queryKey: ["project-templates", organizationId],
+    queryFn: () => fetchProjectTemplates(organizationId!),
+    enabled: open && Boolean(organizationId),
+  });
+  const templates = templatesQuery.data ?? [];
+  const byName = (n: string) => templates.find((t) => t.isSystem && t.name === n) ?? null;
+  const chosenTemplate = templates.find((t) => t.id === templateId) ?? null;
+
   const create = useMutation({
-    mutationFn: () =>
-      createProject({
+    mutationFn: async () => {
+      const projectId = await createProjectFromTemplate({
         workspaceId: effectiveWorkspace,
         name,
+        templateId,
         description,
         teamId: teamId === "none" ? null : teamId,
         clientId: clientId === "none" ? null : clientId,
@@ -607,17 +627,34 @@ function NewProjectDialog({
         visibility,
         startDate: startDate || null,
         dueDate: dueDate || null,
-      }),
-    onSuccess: () => {
-      toast.success("Project created");
+      });
+      // Optional mirror into Asana. Silent when nobody switched it on, and it
+      // can never undo the project that was just created.
+      try {
+        const push = await pushProjectToAsana({ data: { projectId } });
+        if (push.pushed && push.externalId) return { projectId, mirrored: true };
+      } catch {
+        /* logged server-side as a retryable push job */
+      }
+      return { projectId, mirrored: false };
+    },
+    onSuccess: (result) => {
+      toast.success(result.mirrored ? "Project created and added to Asana" : "Project created");
       onCreated();
       onClose();
       setName("");
       setDescription("");
       setMembers([]);
+      setStep("choose");
+      setTemplateId(null);
     },
     onError: (e: Error) => toast.error(e.message),
   });
+
+  function pickTemplate(template: ProjectTemplateRow | null) {
+    setTemplateId(template?.id ?? null);
+    setStep("details");
+  }
 
   const invalidDates = Boolean(startDate && dueDate && dueDate < startDate);
 
@@ -625,9 +662,81 @@ function NewProjectDialog({
     <Dialog open={open} onOpenChange={(v) => (!v ? onClose() : null)}>
       <DialogContent className="sm:max-w-[560px]">
         <DialogHeader>
-          <DialogTitle>New project</DialogTitle>
+          <DialogTitle>
+            {step === "details" ? "New project" : "Start a new project"}
+          </DialogTitle>
         </DialogHeader>
+
+        {step !== "details" ? (
+          <div className="grid max-h-[65vh] gap-3 overflow-y-auto pr-1">
+            {step === "choose" ? (
+              <div className="grid gap-2">
+                <TemplateCard
+                  title="Blank project"
+                  description="An empty project with a single section to fill in yourself."
+                  onSelect={() => pickTemplate(byName(BLANK_TEMPLATE_NAME))}
+                />
+                <TemplateCard
+                  title="Project management"
+                  description="Backlog, To Do, In Progress, Review and Done, plus a few starter tasks."
+                  onSelect={() => pickTemplate(byName(PM_TEMPLATE_NAME))}
+                />
+                <TemplateCard
+                  title="Browse templates"
+                  description="Pick from the built-in templates and the ones your organization saved."
+                  onSelect={() => setStep("browse")}
+                />
+              </div>
+            ) : (
+              <div className="grid gap-2">
+                <Input
+                  value={templateSearch}
+                  onChange={(e) => setTemplateSearch(e.target.value)}
+                  placeholder="Search templates"
+                  className="h-8"
+                />
+                {templatesQuery.isLoading ? (
+                  <p className="py-6 text-center text-[12px] text-muted-foreground">Loading…</p>
+                ) : null}
+                {templates
+                  .filter((t) =>
+                    t.name.toLowerCase().includes(templateSearch.trim().toLowerCase()),
+                  )
+                  .map((t) => (
+                    <TemplateCard
+                      key={t.id}
+                      title={t.name}
+                      badge={t.isSystem ? "Built-in" : "Your organization"}
+                      description={
+                        t.description ??
+                        `${t.structure.sections.length} sections${
+                          t.structure.sections.some((s) => (s.tasks ?? []).length)
+                            ? " with sample tasks"
+                            : ""
+                        }`
+                      }
+                      detail={t.structure.sections.map((s) => s.name).join(" · ")}
+                      onSelect={() => pickTemplate(t)}
+                    />
+                  ))}
+                {!templatesQuery.isLoading && templates.length === 0 ? (
+                  <p className="py-6 text-center text-[12px] text-muted-foreground">
+                    No templates available.
+                  </p>
+                ) : null}
+              </div>
+            )}
+          </div>
+        ) : (
         <div className="grid max-h-[65vh] gap-3 overflow-y-auto pr-1">
+          {chosenTemplate ? (
+            <p className="rounded border border-border bg-muted/40 px-2.5 py-1.5 text-[11px] text-muted-foreground">
+              Starting from <span className="font-medium text-foreground">{chosenTemplate.name}</span>
+              {chosenTemplate.structure.sections.length
+                ? ` — ${chosenTemplate.structure.sections.map((s) => s.name).join(", ")}`
+                : ""}
+            </p>
+          ) : null}
           <div className="grid gap-1.5">
             <Label className="text-[12px]">Name</Label>
             <Input value={name} onChange={(e) => setName(e.target.value)} className="h-8" />
@@ -773,20 +882,69 @@ function NewProjectDialog({
             </p>
           ) : null}
         </div>
+        )}
         <DialogFooter>
-          <Button variant="outline" size="sm" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button
-            size="sm"
-            disabled={!name.trim() || !effectiveWorkspace || invalidDates || create.isPending}
-            onClick={() => create.mutate()}
-          >
-            {create.isPending ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : null}
-            Create project
-          </Button>
+          {step === "details" ? (
+            <>
+              <Button variant="outline" size="sm" onClick={() => setStep("choose")}>
+                Back
+              </Button>
+              <Button
+                size="sm"
+                disabled={!name.trim() || !effectiveWorkspace || invalidDates || create.isPending}
+                onClick={() => create.mutate()}
+              >
+                {create.isPending ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : null}
+                Create project
+              </Button>
+            </>
+          ) : (
+            <>
+              {step === "browse" ? (
+                <Button variant="outline" size="sm" onClick={() => setStep("choose")}>
+                  Back
+                </Button>
+              ) : null}
+              <Button variant="outline" size="sm" onClick={onClose}>
+                Cancel
+              </Button>
+            </>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function TemplateCard({
+  title,
+  description,
+  badge,
+  detail,
+  onSelect,
+}: {
+  title: string;
+  description: string;
+  badge?: string;
+  detail?: string;
+  onSelect: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      className="rounded-md border border-border p-3 text-left transition-colors hover:border-primary hover:bg-accent/40"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[13px] font-medium">{title}</span>
+        {badge ? (
+          <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+            {badge}
+          </span>
+        ) : null}
+      </div>
+      <p className="mt-0.5 text-[12px] text-muted-foreground">{description}</p>
+      {detail ? <p className="mt-1 text-[11px] text-muted-foreground">{detail}</p> : null}
+    </button>
   );
 }
