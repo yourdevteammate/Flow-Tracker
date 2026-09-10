@@ -439,6 +439,18 @@ function TasksTab({
     [sections, tasks],
   );
 
+  // Own tracked time summed per section — same personal data as the row timers.
+  const sectionTotals = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const group of groups) {
+      map[group.id ?? "none"] = group.tasks.reduce(
+        (sum, t) => sum + (taskTotals[t.id] ?? 0),
+        0,
+      );
+    }
+    return map;
+  }, [groups, taskTotals]);
+
   const collapseStorageKey = `chronoly.tasks.collapsed.${identity.membershipId ?? "anonymous"}.${project.id}`;
 
   useEffect(() => {
