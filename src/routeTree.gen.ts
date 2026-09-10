@@ -35,6 +35,8 @@ import { Route as TeamsIndexRouteImport } from './routes/teams.index'
 import { Route as TeamsIdRouteImport } from './routes/teams.$id'
 import { Route as ApiPublicIntegrationsAsanaCallbackRouteImport } from './routes/api/public/integrations/asana/callback'
 import { Route as ApiPublicIntegrationsAsanaCronRouteImport } from './routes/api/public/integrations/asana/cron'
+import { Route as ApiPublicIntegrationsAsanaProcessRouteImport } from './routes/api/public/integrations/asana/process'
+import { Route as ApiPublicIntegrationsAsanaWebhookConnectionIdRouteImport } from './routes/api/public/integrations/asana/webhook.$connectionId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -168,6 +170,18 @@ const ApiPublicIntegrationsAsanaCronRoute =
     path: '/api/public/integrations/asana/cron',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicIntegrationsAsanaProcessRoute =
+  ApiPublicIntegrationsAsanaProcessRouteImport.update({
+    id: '/api/public/integrations/asana/process',
+    path: '/api/public/integrations/asana/process',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicIntegrationsAsanaWebhookConnectionIdRoute =
+  ApiPublicIntegrationsAsanaWebhookConnectionIdRouteImport.update({
+    id: '/api/public/integrations/asana/webhook/$connectionId',
+    path: '/api/public/integrations/asana/webhook/$connectionId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -196,6 +210,8 @@ export interface FileRoutesByFullPath {
   '/teams/': typeof TeamsIndexRoute
   '/api/public/integrations/asana/callback': typeof ApiPublicIntegrationsAsanaCallbackRoute
   '/api/public/integrations/asana/cron': typeof ApiPublicIntegrationsAsanaCronRoute
+  '/api/public/integrations/asana/process': typeof ApiPublicIntegrationsAsanaProcessRoute
+  '/api/public/integrations/asana/webhook/$connectionId': typeof ApiPublicIntegrationsAsanaWebhookConnectionIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -224,6 +240,8 @@ export interface FileRoutesByTo {
   '/teams': typeof TeamsIndexRoute
   '/api/public/integrations/asana/callback': typeof ApiPublicIntegrationsAsanaCallbackRoute
   '/api/public/integrations/asana/cron': typeof ApiPublicIntegrationsAsanaCronRoute
+  '/api/public/integrations/asana/process': typeof ApiPublicIntegrationsAsanaProcessRoute
+  '/api/public/integrations/asana/webhook/$connectionId': typeof ApiPublicIntegrationsAsanaWebhookConnectionIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -253,6 +271,8 @@ export interface FileRoutesById {
   '/teams/': typeof TeamsIndexRoute
   '/api/public/integrations/asana/callback': typeof ApiPublicIntegrationsAsanaCallbackRoute
   '/api/public/integrations/asana/cron': typeof ApiPublicIntegrationsAsanaCronRoute
+  '/api/public/integrations/asana/process': typeof ApiPublicIntegrationsAsanaProcessRoute
+  '/api/public/integrations/asana/webhook/$connectionId': typeof ApiPublicIntegrationsAsanaWebhookConnectionIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -283,6 +303,8 @@ export interface FileRouteTypes {
     | '/teams/'
     | '/api/public/integrations/asana/callback'
     | '/api/public/integrations/asana/cron'
+    | '/api/public/integrations/asana/process'
+    | '/api/public/integrations/asana/webhook/$connectionId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -311,6 +333,8 @@ export interface FileRouteTypes {
     | '/teams'
     | '/api/public/integrations/asana/callback'
     | '/api/public/integrations/asana/cron'
+    | '/api/public/integrations/asana/process'
+    | '/api/public/integrations/asana/webhook/$connectionId'
   id:
     | '__root__'
     | '/'
@@ -339,6 +363,8 @@ export interface FileRouteTypes {
     | '/teams/'
     | '/api/public/integrations/asana/callback'
     | '/api/public/integrations/asana/cron'
+    | '/api/public/integrations/asana/process'
+    | '/api/public/integrations/asana/webhook/$connectionId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -368,6 +394,8 @@ export interface RootRouteChildren {
   TeamsIndexRoute: typeof TeamsIndexRoute
   ApiPublicIntegrationsAsanaCallbackRoute: typeof ApiPublicIntegrationsAsanaCallbackRoute
   ApiPublicIntegrationsAsanaCronRoute: typeof ApiPublicIntegrationsAsanaCronRoute
+  ApiPublicIntegrationsAsanaProcessRoute: typeof ApiPublicIntegrationsAsanaProcessRoute
+  ApiPublicIntegrationsAsanaWebhookConnectionIdRoute: typeof ApiPublicIntegrationsAsanaWebhookConnectionIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -554,6 +582,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicIntegrationsAsanaCronRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/integrations/asana/process': {
+      id: '/api/public/integrations/asana/process'
+      path: '/api/public/integrations/asana/process'
+      fullPath: '/api/public/integrations/asana/process'
+      preLoaderRoute: typeof ApiPublicIntegrationsAsanaProcessRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/integrations/asana/webhook/$connectionId': {
+      id: '/api/public/integrations/asana/webhook/$connectionId'
+      path: '/api/public/integrations/asana/webhook/$connectionId'
+      fullPath: '/api/public/integrations/asana/webhook/$connectionId'
+      preLoaderRoute: typeof ApiPublicIntegrationsAsanaWebhookConnectionIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -585,6 +627,10 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicIntegrationsAsanaCallbackRoute:
     ApiPublicIntegrationsAsanaCallbackRoute,
   ApiPublicIntegrationsAsanaCronRoute: ApiPublicIntegrationsAsanaCronRoute,
+  ApiPublicIntegrationsAsanaProcessRoute:
+    ApiPublicIntegrationsAsanaProcessRoute,
+  ApiPublicIntegrationsAsanaWebhookConnectionIdRoute:
+    ApiPublicIntegrationsAsanaWebhookConnectionIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -2,9 +2,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import { timingSafeEqual } from "crypto";
 
 /**
- * Hourly Asana refresh. Called by an external scheduler with the shared
- * ASANA_CRON_SECRET; there is no user session here, so every connection is
- * scoped explicitly by its own row.
+ * Reconciliation safety net. Webhooks carry the normal flow; this hourly call
+ * only queues a job for each connected Asana connection so anything a missed
+ * event dropped still gets picked up. It never syncs inline, and it skips a
+ * connection that already has work waiting.
  */
 export const Route = createFileRoute("/api/public/integrations/asana/cron")({
   server: {
@@ -21,7 +22,7 @@ export const Route = createFileRoute("/api/public/integrations/asana/cron")({
         }
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const { runAsanaSync } = await import("@/lib/integrations/asana/sync.server");
+        const { enqueueJobIfIdle } = await import("@/lib/integrations/asana/queue.server");
 
         const { data, error } = await supabaseAdmin
           .from("integration_connections")
@@ -32,22 +33,21 @@ export const Route = createFileRoute("/api/public/integrations/asana/cron")({
           .limit(100);
         if (error) return new Response(error.message, { status: 500 });
 
-        const results: Array<{ connectionId: string; status: string; error?: string }> = [];
+        let queued = 0;
+        const errors: Array<{ connectionId: string; error: string }> = [];
         for (const row of data ?? []) {
           const connectionId = (row as { id: string }).id;
           try {
-            const result = await runAsanaSync(connectionId, null);
-            results.push({ connectionId, status: result.status });
+            if (await enqueueJobIfIdle(connectionId, "scheduled")) queued += 1;
           } catch (err) {
-            results.push({
+            errors.push({
               connectionId,
-              status: "failed",
               error: err instanceof Error ? err.message : String(err),
             });
           }
         }
 
-        return Response.json({ synced: results.length, results });
+        return Response.json({ connections: (data ?? []).length, queued, errors });
       },
     },
   },
