@@ -23,6 +23,8 @@ export interface AsanaConnectionConfig {
   projectGids?: string[];
   pushCompletion?: boolean;
   account?: { gid?: string; name?: string; email?: string };
+  /** Asana project gid -> our webhook (event subscription) gid. */
+  asanaWebhookIds?: Record<string, string>;
 }
 
 interface ConnectionRow {
