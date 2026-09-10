@@ -339,18 +339,21 @@ function OverviewTab({ project }: { project: ProjectRow }) {
 
 function TasksTab({
   project,
+  view,
   canEdit,
   canManage,
   onChanged,
 }: {
   project: ProjectRow;
+  view: "list" | "board";
   canEdit: boolean;
   canManage: boolean;
   onChanged: () => void;
 }) {
   const queryClient = useQueryClient();
   const identity = useIdentity();
-  const [view, setView] = useState<"list" | "board">("list");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [quickAddSection, setQuickAddSection] = useState<string | null | undefined>(undefined);
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
   const [dragId, setDragId] = useState<string | null>(null);
   const [collapsedSections, setCollapsedSections] = useState<Set<string>>(new Set());
