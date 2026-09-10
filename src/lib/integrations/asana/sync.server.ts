@@ -77,10 +77,8 @@ export async function getAccessToken(connectionId: string): Promise<string> {
 
   try {
     const next = await refreshCredentials(credentials);
-    await supabaseAdmin.rpc("service_write_integration_credentials", {
-      p_connection_id: connectionId,
-      p_credentials: next as never,
-    } as never);
+    // Merge, never overwrite: the same blob also carries the webhook secrets.
+    await mergeCredentials(connectionId, next as unknown as Record<string, unknown>);
     await setConnectionState(connectionId, "connected");
     return next.accessToken;
   } catch (err) {
