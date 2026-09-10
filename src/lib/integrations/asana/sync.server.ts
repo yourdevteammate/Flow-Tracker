@@ -23,6 +23,10 @@ export interface AsanaConnectionConfig {
   asanaWorkspaceName?: string;
   projectGids?: string[];
   pushCompletion?: boolean;
+  /** Create-only mirror of newly created Chronoly projects. Off unless set. */
+  pushNewProjects?: boolean;
+  pushTargetTeamGid?: string | null;
+  pushTargetTeamName?: string | null;
   account?: { gid?: string; name?: string; email?: string };
   /** Asana project gid -> our webhook (event subscription) gid. */
   asanaWebhookIds?: Record<string, string>;

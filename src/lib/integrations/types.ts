@@ -35,7 +35,9 @@ export interface SyncJobRow {
   direction: SyncDirection;
   status: SyncJobStatus;
   /** What put this job in the queue. */
-  trigger: "manual" | "scheduled" | "webhook";
+  trigger: "manual" | "scheduled" | "webhook" | "push_create";
+  /** For push_create jobs: the internal project id the push was for. */
+  targetIds?: string[];
   createdAt: string;
   attempts: number;
   startedAt: string | null;
