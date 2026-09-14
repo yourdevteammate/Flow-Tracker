@@ -14,7 +14,7 @@ import {
   UsersRound,
   Wallet,
 } from "lucide-react";
-import type { Capability } from "@/lib/permissions";
+import type { Capability, OrganizationRole } from "@/lib/permissions";
 import type { AppKey } from "@/lib/data/types";
 
 export interface NavRow {
@@ -25,6 +25,8 @@ export interface NavRow {
   capability?: Capability;
   app?: AppKey;
   hash?: string;
+  /** Roles that see this row. Omitted means every role. */
+  roles?: OrganizationRole[];
 }
 
 export interface NavSection {
@@ -35,10 +37,15 @@ export interface NavSection {
   match: string[];
   /** Section is hidden entirely unless the person holds one of these. */
   anyOf?: Capability[];
+  /** Roles that see this section. Omitted means every role. */
+  roles?: OrganizationRole[];
   rows: NavRow[];
   /** Extra panel content rendered under the rows. */
   extra?: "recentProjects" | "myTimer" | "projectList" | "connections" | "account";
 }
+
+const STAFF: OrganizationRole[] = ["owner", "admin", "manager"];
+const ADMINS: OrganizationRole[] = ["owner", "admin"];
 
 /**
  * Two-tier navigation map. Every entry points at a route that already exists —
@@ -61,7 +68,13 @@ export const NAV_SECTIONS: NavSection[] = [
     match: ["/time", "/my-tasks"],
     anyOf: ["time.view_own"],
     rows: [
-      { to: "/my-tasks", label: "My Tasks", icon: ListChecks, capability: "time.view_own" },
+      {
+        to: "/my-tasks",
+        label: "My Tasks",
+        icon: ListChecks,
+        capability: "time.view_own",
+        roles: ["owner", "admin", "manager", "member"],
+      },
       {
         to: "/time",
         label: "My Time",
@@ -78,6 +91,7 @@ export const NAV_SECTIONS: NavSection[] = [
     icon: UsersRound,
     match: ["/team/time", "/team"],
     anyOf: ["time.view_team"],
+    roles: STAFF,
     rows: [
       { to: "/team/time", label: "Team Time", icon: Clock, capability: "time.view_team" },
       {
@@ -98,13 +112,14 @@ export const NAV_SECTIONS: NavSection[] = [
     anyOf: ["projects.view", "teams.view", "clients.manage"],
     rows: [
       { to: "/projects", label: "All Projects", icon: FolderKanban, capability: "projects.view" },
-      { to: "/teams", label: "Teams", icon: Users, capability: "teams.view" },
+      { to: "/teams", label: "Teams", icon: Users, capability: "teams.view", roles: STAFF },
       {
         to: "/clients",
         label: "Clients",
         icon: Building2,
         app: "clients",
         capability: "clients.manage",
+        roles: STAFF,
       },
     ],
     extra: "projectList",
@@ -115,6 +130,7 @@ export const NAV_SECTIONS: NavSection[] = [
     icon: BarChart3,
     match: ["/reports", "/expenses", "/invoices"],
     anyOf: ["reports.view", "expenses.view", "invoices.view"],
+    roles: STAFF,
     rows: [
       { to: "/reports", label: "Reports", icon: BarChart3, capability: "reports.view" },
       {
@@ -139,6 +155,7 @@ export const NAV_SECTIONS: NavSection[] = [
     icon: Blocks,
     match: ["/integrations", "/apps"],
     anyOf: ["integrations.manage", "apps.manage"],
+    roles: ADMINS,
     rows: [
       {
         to: "/integrations",
@@ -155,9 +172,10 @@ export const NAV_SECTIONS: NavSection[] = [
     label: "People",
     icon: Users,
     match: ["/team"],
-    anyOf: ["members.manage"],
+    anyOf: ["members.view"],
+    roles: STAFF,
     rows: [
-      { to: "/team", label: "Members", icon: Users, capability: "members.manage" },
+      { to: "/team", label: "People", icon: Users, capability: "members.view" },
       {
         to: "/team",
         label: "Invitations",
@@ -165,7 +183,7 @@ export const NAV_SECTIONS: NavSection[] = [
         capability: "members.manage",
         hash: "invitations",
       },
-      { to: "/teams", label: "Teams management", icon: UsersRound, capability: "teams.view" },
+      { to: "/teams", label: "Teams", icon: UsersRound, capability: "teams.view" },
     ],
   },
   {
@@ -179,6 +197,15 @@ export const NAV_SECTIONS: NavSection[] = [
         label: "Organization settings",
         icon: Settings,
         capability: "organization.settings.view",
+        roles: ADMINS,
+      },
+      {
+        to: "/settings",
+        label: "Billing",
+        icon: Wallet,
+        capability: "organization.settings.view",
+        hash: "billing",
+        roles: ADMINS,
       },
       {
         to: "/planner",

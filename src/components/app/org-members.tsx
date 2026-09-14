@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { format } from "date-fns";
 import { Loader2, Search } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -114,7 +113,7 @@ export function OrganizationMembersPanel() {
   return (
     <div className="space-y-4">
       <Panel
-        title={`Members${status === "active" ? ` · ${activeCount}` : ""}`}
+        title={`People${status === "active" ? ` · ${activeCount}` : ""}`}
         actions={<InviteMemberDialog onInvited={onChanged} />}
         bodyClassName="p-0"
       >
@@ -148,19 +147,6 @@ export function OrganizationMembersPanel() {
             ]}
           />
           <FilterSelect
-            value={employment}
-            onChange={(v) => {
-              setPage(0);
-              setEmployment(v as EmploymentType | "all");
-            }}
-            label="Type"
-            options={[
-              ["all", "All types"],
-              ["employee", "Employee"],
-              ["contractor", "Contractor"],
-            ]}
-          />
-          <FilterSelect
             value={status}
             onChange={(v) => {
               setPage(0);
@@ -188,18 +174,20 @@ export function OrganizationMembersPanel() {
               ...teams.map((t) => [t.id, t.name] as [string, string]),
             ]}
           />
-          <FilterSelect
-            value={workspaceId}
-            onChange={(v) => {
-              setPage(0);
-              setWorkspaceId(v);
-            }}
-            label="Workspace"
-            options={[
-              ["all", "All workspaces"],
-              ...workspaces.map((w) => [w.id, w.name] as [string, string]),
-            ]}
-          />
+          {workspaces.length > 1 ? (
+            <FilterSelect
+              value={workspaceId}
+              onChange={(v) => {
+                setPage(0);
+                setWorkspaceId(v);
+              }}
+              label="Workspace"
+              options={[
+                ["all", "All workspaces"],
+                ...workspaces.map((w) => [w.id, w.name] as [string, string]),
+              ]}
+            />
+          ) : null}
         </div>
 
         {loading ? (
@@ -210,17 +198,14 @@ export function OrganizationMembersPanel() {
           <EmptyState title="No members match these filters" />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[900px] text-[13px]">
+            <table className="w-full min-w-[720px] text-[13px]">
               <thead>
                 <tr className="border-b border-border text-[11px] tracking-wide text-muted-foreground uppercase">
-                  <th className="data-cell text-left font-medium">Member</th>
+                  <th className="data-cell text-left font-medium">Name</th>
+                  <th className="data-cell text-left font-medium">Email</th>
                   <th className="data-cell text-left font-medium">Role</th>
-                  <th className="data-cell text-left font-medium">Type</th>
-                  <th className="data-cell text-left font-medium">Job title</th>
                   <th className="data-cell text-left font-medium">Teams</th>
-                  <th className="data-cell text-left font-medium">Workspaces</th>
                   <th className="data-cell text-left font-medium">Status</th>
-                  <th className="data-cell text-left font-medium">Joined</th>
                   <th className="data-cell text-right font-medium">Actions</th>
                 </tr>
               </thead>
@@ -237,26 +222,21 @@ export function OrganizationMembersPanel() {
                               <span className="text-muted-foreground"> (you)</span>
                             ) : null}
                           </div>
-                          <div className="truncate text-[11px] text-muted-foreground">
-                            {r.email ?? "—"}
-                          </div>
+                          {r.jobTitle ? (
+                            <div className="truncate text-[11px] text-muted-foreground">
+                              {r.jobTitle}
+                            </div>
+                          ) : null}
                         </div>
                       </div>
                     </td>
+                    <td className="data-cell text-muted-foreground">{r.email ?? "—"}</td>
                     <td className="data-cell">{ROLE_LABEL[r.role]}</td>
-                    <td className="data-cell capitalize">{r.employmentType}</td>
-                    <td className="data-cell text-muted-foreground">{r.jobTitle ?? "—"}</td>
                     <td className="data-cell text-muted-foreground">
-                      {r.teams.map((t) => t.name).join(", ") || "—"}
-                    </td>
-                    <td className="data-cell text-muted-foreground">
-                      {r.workspaces.map((w) => w.name).join(", ") || "—"}
+                      {r.teams.map((t) => t.name).join(", ") || "No team"}
                     </td>
                     <td className="data-cell">
                       <StatusBadge tone={STATUS_TONE[r.status]}>{r.status}</StatusBadge>
-                    </td>
-                    <td className="data-cell text-muted-foreground">
-                      {r.joinedAt ? format(new Date(r.joinedAt), "d MMM yyyy") : "—"}
                     </td>
                     <td className="data-cell text-right">
                       <Button

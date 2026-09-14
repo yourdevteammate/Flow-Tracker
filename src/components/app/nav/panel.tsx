@@ -157,7 +157,7 @@ function AccountBlock() {
         </>
       ) : null}
 
-      {workspaces.length ? (
+      {workspaces.length > 1 ? (
         <>
           <SectionHeading>Workspaces</SectionHeading>
           {workspaces.map((w) => (
@@ -190,9 +190,6 @@ function AccountBlock() {
           </span>
         </span>
       </Link>
-      <div className="px-2 py-1 text-[11px] text-muted-foreground">
-        Billing &amp; subscription — coming soon
-      </div>
       <button
         type="button"
         onClick={() => void signOut()}

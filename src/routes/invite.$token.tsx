@@ -38,6 +38,7 @@ function InvitePage() {
   const [preview, setPreview] = useState<InvitationPreview | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [joined, setJoined] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -59,14 +60,46 @@ function InvitePage() {
       const result = await acceptInvitation(token);
       await refresh();
       switchOrganization(result.organizationId);
-      void navigate({ to: "/dashboard", replace: true });
+      setJoined(true);
+      // Short welcome, then straight into the app — no company setup for joiners.
+      window.setTimeout(() => void navigate({ to: "/dashboard", replace: true }), 1400);
     } catch (e) {
       setError(e instanceof Error ? e.message : "We couldn't accept this invitation.");
       setBusy(false);
     }
   }, [token, refresh, switchOrganization, navigate]);
 
-  if (loading || authLoading) {
+  // Once the right person is signed in, joining is automatic.
+  const canAutoAccept =
+    !loading &&
+    !authLoading &&
+    !joined &&
+    !busy &&
+    !error &&
+    Boolean(user) &&
+    preview?.status === "pending" &&
+    (user?.email ?? "").toLowerCase() === (preview?.email ?? "").toLowerCase();
+
+  useEffect(() => {
+    if (canAutoAccept) void accept();
+  }, [canAutoAccept, accept]);
+
+
+  if (joined) {
+    return (
+      <AuthShell
+        title={`Welcome to ${preview?.organizationName ?? "your team"}`}
+        subtitle="You're all set. Taking you to your dashboard…"
+        showHistoryNav={false}
+      >
+        <div className="flex justify-center py-6">
+          <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+        </div>
+      </AuthShell>
+    );
+  }
+
+  if (loading || authLoading || busy) {
     return (
       <AuthShell title="Checking your invitation" subtitle="One moment…">
         <div className="flex justify-center py-6">

@@ -17,6 +17,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageHeader, Panel } from "@/components/app/common";
 import { useWorkspace } from "@/components/app/workspace";
 import { updateSettings, updateWorkspace } from "@/lib/data/actions";
+import { Plus } from "lucide-react";
+import { CreateWorkspaceDialog } from "@/components/app/create-workspace-dialog";
+import { useOrganization } from "@/lib/auth/organization-context";
+import { usePermissions } from "@/lib/permissions";
 import { resetDb } from "@/lib/data/store";
 
 export const Route = createFileRoute("/settings")({
@@ -110,6 +114,9 @@ function SettingsPage() {
             </Panel>
 
             <ProfilePanel />
+
+            <WorkspacesPanel />
+
 
             <Panel title="Workspace data" bodyClassName="grid gap-3 p-3 md:grid-cols-2">
               <Field label="Sample data">
@@ -307,6 +314,39 @@ function SettingsPage() {
         </Tabs>
       </div>
     </div>
+  );
+}
+
+/** Extra workspaces live here — most companies never need a second one. */
+function WorkspacesPanel() {
+  const { workspaces } = useOrganization();
+  const perms = usePermissions();
+  const [open, setOpen] = useState(false);
+  if (!perms.has("organization.settings.view")) return null;
+
+  return (
+    <Panel
+      title="Workspaces"
+      actions={
+        <Button size="sm" variant="outline" className="h-7 text-[11px]" onClick={() => setOpen(true)}>
+          <Plus className="mr-1 h-3 w-3" /> Add workspace
+        </Button>
+      }
+      bodyClassName="p-0"
+    >
+      <div className="divide-y divide-border">
+        {workspaces.map((w) => (
+          <div key={w.id} className="flex items-center gap-2 px-3 py-2 text-[13px]">
+            <span className="min-w-0 flex-1 truncate">{w.name}</span>
+            <span className="text-[11px] text-muted-foreground">{w.currency}</span>
+          </div>
+        ))}
+      </div>
+      <p className="px-3 py-2 text-[11px] text-muted-foreground">
+        Most companies only need one workspace. Add another to keep separate teams or brands apart.
+      </p>
+      <CreateWorkspaceDialog open={open} onOpenChange={setOpen} />
+    </Panel>
   );
 }
 
