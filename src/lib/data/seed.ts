@@ -712,7 +712,7 @@ export function buildSeed(): Database {
   }));
 
   return {
-    version: 1,
+    version: 2,
     workspace: {
       id: wsId,
       name: "Northloop Studio",
@@ -769,6 +769,107 @@ export function buildSeed(): Database {
     invoicePayments,
     reportFolders,
     savedReports,
+    integrations: INTEGRATIONS.map((provider, i) => ({
+      id: `ic_${i}`,
+      workspaceId: wsId,
+      provider,
+      status: "not_connected" as const,
+    })),
+  };
+}
+
+/**
+ * A brand-new, empty workspace — what a real customer must see on day one.
+ * Only the signing-in person exists as a member; no fake colleagues, projects,
+ * expenses or invoices. The demo dataset above stays available behind the
+ * "Load sample data" button in Settings.
+ */
+export function buildEmptyDb(): Database {
+  const wsId = "ws_1";
+  const me: Member = {
+    id: "m_1",
+    workspaceId: wsId,
+    name: "You",
+    email: "",
+    role: "owner",
+    memberType: "employee",
+    teamGroupId: null,
+    weeklyCapacity: 40,
+    billableRate: 0,
+    costRate: 0,
+    status: "active",
+    color: "#4f46e5",
+  };
+  return {
+    version: 2,
+    workspace: {
+      id: wsId,
+      name: "My Workspace",
+      timezone: "UTC",
+      currency: "USD",
+      dateFormat: "MMM d, yyyy",
+      weekStart: 1,
+      address: "",
+      email: "",
+    },
+    settings: {
+      workspaceId: wsId,
+      apps: {
+        clients: true,
+        invoices: true,
+        expenses: true,
+        timecards: true,
+        timeoff: true,
+        planner: true,
+      },
+      tracking: {
+        allowWithoutTask: true,
+        requireEstimate: false,
+        preventAfterEstimate: false,
+        maxDailyHours: 12,
+        maxWeeklyHours: 60,
+        autoStopHours: 10,
+        normalDayMin: 7,
+        normalDayMax: 9,
+      },
+      team: { approvalsEnabled: true, editWindowDays: null },
+      billing: { defaultTax: 0, dueDays: 14, rounding: 0 },
+      demo: { activeMemberId: "m_1" },
+    },
+    teamGroups: [],
+    members: [me],
+    clients: [],
+    projects: [],
+    projectMembers: [],
+    tasks: [],
+    timeEntries: [],
+    activeTimers: [],
+    auditLogs: [],
+    timesheets: [],
+    timecards: [],
+    timeOffTypes: [
+      { id: "tot_vac", workspaceId: wsId, name: "Vacation", kind: "vacation", color: "#4f46e5", paid: true },
+      { id: "tot_sick", workspaceId: wsId, name: "Sick leave", kind: "sick", color: "#be123c", paid: true },
+      { id: "tot_pers", workspaceId: wsId, name: "Personal", kind: "personal", color: "#b45309", paid: false },
+      { id: "tot_hol", workspaceId: wsId, name: "Public holiday", kind: "holiday", color: "#047857", paid: true },
+    ],
+    timeOffAllocations: [],
+    timeOffRequests: [],
+    plannerAssignments: [],
+    expenseCategories: [
+      { id: "ec_travel", workspaceId: wsId, name: "Travel", unitRate: null, unitLabel: null },
+      { id: "ec_software", workspaceId: wsId, name: "Software", unitRate: null, unitLabel: null },
+      { id: "ec_meals", workspaceId: wsId, name: "Meals", unitRate: null, unitLabel: null },
+      { id: "ec_materials", workspaceId: wsId, name: "Materials", unitRate: null, unitLabel: null },
+      { id: "ec_mileage", workspaceId: wsId, name: "Mileage", unitRate: 0.67, unitLabel: "miles" },
+      { id: "ec_other", workspaceId: wsId, name: "Other", unitRate: null, unitLabel: null },
+    ],
+    expenses: [],
+    invoices: [],
+    invoiceItems: [],
+    invoicePayments: [],
+    reportFolders: [],
+    savedReports: [],
     integrations: INTEGRATIONS.map((provider, i) => ({
       id: `ic_${i}`,
       workspaceId: wsId,

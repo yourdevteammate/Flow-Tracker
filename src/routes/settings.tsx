@@ -21,7 +21,7 @@ import { Blocks, Building2, CalendarRange, Clock, Plus, Receipt, Wallet } from "
 import { CreateWorkspaceDialog } from "@/components/app/create-workspace-dialog";
 import { useOrganization } from "@/lib/auth/organization-context";
 import { usePermissions } from "@/lib/permissions";
-import { resetDb } from "@/lib/data/store";
+import { loadSampleData, resetDb } from "@/lib/data/store";
 import type { AppKey } from "@/lib/data/types";
 
 export const Route = createFileRoute("/settings")({
@@ -125,18 +125,31 @@ function SettingsPage() {
 
             <ProfilePanel />
 
-            <Panel title="Workspace data" bodyClassName="grid gap-3 p-3 md:grid-cols-2">
-              <Field label="Sample data">
+            <Panel title="Example data" bodyClassName="grid gap-3 p-3 md:grid-cols-2">
+              <Field label="Try the app with example data">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-8 w-fit"
+                  onClick={() => {
+                    loadSampleData();
+                    toast.success("Example company loaded");
+                  }}
+                >
+                  Load example data
+                </Button>
+              </Field>
+              <Field label="Start fresh">
                 <Button
                   variant="outline"
                   size="sm"
                   className="h-8 w-fit"
                   onClick={() => {
                     resetDb();
-                    toast.success("Sample data regenerated");
+                    toast.success("Workspace cleared");
                   }}
                 >
-                  Reset workspace data
+                  Clear example data
                 </Button>
               </Field>
             </Panel>

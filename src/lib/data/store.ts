@@ -1,10 +1,10 @@
 import { useSyncExternalStore } from "react";
-import { buildSeed } from "./seed";
+import { buildEmptyDb, buildSeed } from "./seed";
 import type { Database } from "./types";
 
 const STORAGE_KEY = "chronoly.db.v1";
 
-let db: Database = buildSeed();
+let db: Database = buildEmptyDb();
 let hydrated = false;
 const listeners = new Set<() => void>();
 
@@ -56,7 +56,15 @@ export function mutate(fn: (draft: Database) => void) {
   emit();
 }
 
+/** Clears everything back to an empty workspace. */
 export function resetDb() {
+  db = buildEmptyDb();
+  persist();
+  emit();
+}
+
+/** Loads the built-in example company so people can explore the features. */
+export function loadSampleData() {
   db = buildSeed();
   persist();
   emit();
