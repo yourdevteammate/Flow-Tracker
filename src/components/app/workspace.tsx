@@ -53,6 +53,7 @@ export function useWorkspace() {
   const db = useDb();
   const identity = useIdentity();
   const perms = usePermissions();
+  const { activeOrganization, activeWorkspace } = useOrganization();
   const base = db.members[0]!;
   const me: Member = {
     ...base,
@@ -60,14 +61,20 @@ export function useWorkspace() {
     email: identity.email || base.email,
     role: identity.role,
   };
+  // The workspace identity shown in the product always follows the real
+  // organization/workspace the person signed into.
+  const workspace = {
+    ...db.workspace,
+    name: activeWorkspace?.name || activeOrganization?.name || db.workspace.name,
+  };
   return {
     db,
     me,
     identity,
     perms,
     settings: db.settings,
-    workspace: db.workspace,
-    currency: db.workspace.currency,
+    workspace,
+    currency: workspace.currency,
   };
 }
 
