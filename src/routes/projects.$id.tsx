@@ -892,21 +892,29 @@ function InlineTaskInput({
 function TaskRowLine({
   task,
   projectId,
+  organizationId,
+  workspaceId,
   trackedSeconds,
   canEdit,
+  canManageMembers,
   draggable,
   onDragStart,
   onOpen,
   onToggle,
+  onChanged,
 }: {
   task: TaskRow;
   projectId: string;
+  organizationId: string | null;
+  workspaceId: string | null;
   trackedSeconds: number;
   canEdit: boolean;
+  canManageMembers: boolean;
   draggable: boolean;
   onDragStart: () => void;
   onOpen: () => void;
   onToggle: (next: TaskStatus) => void;
+  onChanged: () => void;
 }) {
   const overdue =
     task.dueDate &&
