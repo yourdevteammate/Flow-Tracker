@@ -236,9 +236,7 @@ function TaskDetailBody({
             ) : null}
           </div>
         </div>
-        <Button size="sm" variant="ghost" className="h-8" onClick={() => onOpenChange(false)}>
-          <X className="h-4 w-4" />
-        </Button>
+        {/* The sheet renders its own close control; a second one is duplicate UI. */}
       </div>
 
       <div className="flex-1 space-y-4 p-4">
