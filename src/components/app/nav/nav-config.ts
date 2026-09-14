@@ -91,6 +91,7 @@ export const NAV_SECTIONS: NavSection[] = [
     icon: UsersRound,
     match: ["/team/time", "/team"],
     anyOf: ["time.view_team"],
+    roles: STAFF,
     rows: [
       { to: "/team/time", label: "Team Time", icon: Clock, capability: "time.view_team" },
       {
@@ -111,13 +112,14 @@ export const NAV_SECTIONS: NavSection[] = [
     anyOf: ["projects.view", "teams.view", "clients.manage"],
     rows: [
       { to: "/projects", label: "All Projects", icon: FolderKanban, capability: "projects.view" },
-      { to: "/teams", label: "Teams", icon: Users, capability: "teams.view" },
+      { to: "/teams", label: "Teams", icon: Users, capability: "teams.view", roles: STAFF },
       {
         to: "/clients",
         label: "Clients",
         icon: Building2,
         app: "clients",
         capability: "clients.manage",
+        roles: STAFF,
       },
     ],
     extra: "projectList",
@@ -128,6 +130,7 @@ export const NAV_SECTIONS: NavSection[] = [
     icon: BarChart3,
     match: ["/reports", "/expenses", "/invoices"],
     anyOf: ["reports.view", "expenses.view", "invoices.view"],
+    roles: STAFF,
     rows: [
       { to: "/reports", label: "Reports", icon: BarChart3, capability: "reports.view" },
       {
@@ -152,6 +155,7 @@ export const NAV_SECTIONS: NavSection[] = [
     icon: Blocks,
     match: ["/integrations", "/apps"],
     anyOf: ["integrations.manage", "apps.manage"],
+    roles: ADMINS,
     rows: [
       {
         to: "/integrations",
@@ -168,9 +172,10 @@ export const NAV_SECTIONS: NavSection[] = [
     label: "People",
     icon: Users,
     match: ["/team"],
-    anyOf: ["members.manage"],
+    anyOf: ["members.view"],
+    roles: STAFF,
     rows: [
-      { to: "/team", label: "Members", icon: Users, capability: "members.manage" },
+      { to: "/team", label: "People", icon: Users, capability: "members.view" },
       {
         to: "/team",
         label: "Invitations",
@@ -178,7 +183,7 @@ export const NAV_SECTIONS: NavSection[] = [
         capability: "members.manage",
         hash: "invitations",
       },
-      { to: "/teams", label: "Teams management", icon: UsersRound, capability: "teams.view" },
+      { to: "/teams", label: "Teams", icon: UsersRound, capability: "teams.view" },
     ],
   },
   {
@@ -192,6 +197,15 @@ export const NAV_SECTIONS: NavSection[] = [
         label: "Organization settings",
         icon: Settings,
         capability: "organization.settings.view",
+        roles: ADMINS,
+      },
+      {
+        to: "/settings",
+        label: "Billing",
+        icon: Wallet,
+        capability: "organization.settings.view",
+        hash: "billing",
+        roles: ADMINS,
       },
       {
         to: "/planner",
