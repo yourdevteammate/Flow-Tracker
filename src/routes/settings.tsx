@@ -17,6 +17,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageHeader, Panel } from "@/components/app/common";
 import { useWorkspace } from "@/components/app/workspace";
 import { updateSettings, updateWorkspace } from "@/lib/data/actions";
+import { Plus } from "lucide-react";
+import { CreateWorkspaceDialog } from "@/components/app/create-workspace-dialog";
+import { useOrganization } from "@/lib/auth/organization-context";
+import { usePermissions } from "@/lib/permissions";
 import { resetDb } from "@/lib/data/store";
 
 export const Route = createFileRoute("/settings")({
