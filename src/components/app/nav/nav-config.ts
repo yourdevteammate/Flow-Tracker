@@ -68,7 +68,13 @@ export const NAV_SECTIONS: NavSection[] = [
     match: ["/time", "/my-tasks"],
     anyOf: ["time.view_own"],
     rows: [
-      { to: "/my-tasks", label: "My Tasks", icon: ListChecks, capability: "time.view_own" },
+      {
+        to: "/my-tasks",
+        label: "My Tasks",
+        icon: ListChecks,
+        capability: "time.view_own",
+        roles: ["owner", "admin", "manager", "member"],
+      },
       {
         to: "/time",
         label: "My Time",
