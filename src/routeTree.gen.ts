@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AppsRouteImport } from './routes/apps'
 import { Route as ClientsRouteImport } from './routes/clients'
 import { Route as DashboardRouteImport } from './routes/dashboard'
@@ -26,6 +27,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as TimeRouteImport } from './routes/time'
+import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as ProjectsIndexRouteImport } from './routes/projects.index'
 import { Route as ProjectsIdRouteImport } from './routes/projects.$id'
@@ -41,6 +43,11 @@ import { Route as ApiPublicIntegrationsAsanaWebhookConnectionIdRouteImport } fro
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppsRoute = AppsRouteImport.update({
@@ -123,6 +130,11 @@ const TimeRoute = TimeRouteImport.update({
   path: '/time',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AdminRoute,
+} as any)
 const InviteTokenRoute = InviteTokenRouteImport.update({
   id: '/invite/$token',
   path: '/invite/$token',
@@ -185,6 +197,7 @@ const ApiPublicIntegrationsAsanaWebhookConnectionIdRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRouteWithChildren
   '/apps': typeof AppsRoute
   '/clients': typeof ClientsRoute
   '/dashboard': typeof DashboardRoute
@@ -205,6 +218,7 @@ export interface FileRoutesByFullPath {
   '/projects/$id': typeof ProjectsIdRoute
   '/team/time': typeof TeamTimeRoute
   '/teams/$id': typeof TeamsIdRoute
+  '/admin/': typeof AdminIndexRoute
   '/projects/': typeof ProjectsIndexRoute
   '/team/': typeof TeamIndexRoute
   '/teams/': typeof TeamsIndexRoute
@@ -235,6 +249,7 @@ export interface FileRoutesByTo {
   '/projects/$id': typeof ProjectsIdRoute
   '/team/time': typeof TeamTimeRoute
   '/teams/$id': typeof TeamsIdRoute
+  '/admin': typeof AdminIndexRoute
   '/projects': typeof ProjectsIndexRoute
   '/team': typeof TeamIndexRoute
   '/teams': typeof TeamsIndexRoute
@@ -246,6 +261,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/admin': typeof AdminRouteWithChildren
   '/apps': typeof AppsRoute
   '/clients': typeof ClientsRoute
   '/dashboard': typeof DashboardRoute
@@ -266,6 +282,7 @@ export interface FileRoutesById {
   '/projects/$id': typeof ProjectsIdRoute
   '/team/time': typeof TeamTimeRoute
   '/teams/$id': typeof TeamsIdRoute
+  '/admin/': typeof AdminIndexRoute
   '/projects/': typeof ProjectsIndexRoute
   '/team/': typeof TeamIndexRoute
   '/teams/': typeof TeamsIndexRoute
@@ -278,6 +295,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/admin'
     | '/apps'
     | '/clients'
     | '/dashboard'
@@ -298,6 +316,7 @@ export interface FileRouteTypes {
     | '/projects/$id'
     | '/team/time'
     | '/teams/$id'
+    | '/admin/'
     | '/projects/'
     | '/team/'
     | '/teams/'
@@ -328,6 +347,7 @@ export interface FileRouteTypes {
     | '/projects/$id'
     | '/team/time'
     | '/teams/$id'
+    | '/admin'
     | '/projects'
     | '/team'
     | '/teams'
@@ -338,6 +358,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/admin'
     | '/apps'
     | '/clients'
     | '/dashboard'
@@ -358,6 +379,7 @@ export interface FileRouteTypes {
     | '/projects/$id'
     | '/team/time'
     | '/teams/$id'
+    | '/admin/'
     | '/projects/'
     | '/team/'
     | '/teams/'
@@ -369,6 +391,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AdminRoute: typeof AdminRouteWithChildren
   AppsRoute: typeof AppsRoute
   ClientsRoute: typeof ClientsRoute
   DashboardRoute: typeof DashboardRoute
@@ -405,6 +428,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/apps': {
@@ -519,6 +549,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TimeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/': {
+      id: '/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/invite/$token': {
       id: '/invite/$token'
       path: '/invite/$token'
@@ -599,8 +636,19 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AdminRouteChildren {
+  AdminIndexRoute: typeof AdminIndexRoute
+}
+
+const AdminRouteChildren: AdminRouteChildren = {
+  AdminIndexRoute: AdminIndexRoute,
+}
+
+const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AdminRoute: AdminRouteWithChildren,
   AppsRoute: AppsRoute,
   ClientsRoute: ClientsRoute,
   DashboardRoute: DashboardRoute,
