@@ -545,7 +545,7 @@ function InvoiceDetail({
       const detail = detailQuery.data;
       const existing = item.id ? detail?.items.find((i) => i.id === item.id) : undefined;
       return upsertInvoiceItem(invoiceId!, {
-        id: item.id,
+        ...(item.id ? { id: item.id } : {}),
         description: item.description ?? existing?.description ?? "New line item",
         quantity: item.quantity ?? existing?.quantity ?? 1,
         rate: item.rate ?? existing?.rate ?? 0,
