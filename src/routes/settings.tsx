@@ -366,7 +366,8 @@ const FEATURES: { key: AppKey; name: string; description: string; icon: typeof B
 ];
 
 function FeaturesPanel() {
-  const { settings, perms } = useWorkspace();
+  const { perms } = useWorkspace();
+  const { settings, update } = useWorkspaceSettings();
   return (
     <Panel title="Features" bodyClassName="p-0">
       <ul>
