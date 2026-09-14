@@ -32,10 +32,8 @@ import {
   WeekNavigator,
   useWeek,
 } from "@/components/app/common";
-import { useWorkspace } from "@/components/app/workspace";
-import { sumSeconds, utilization } from "@/lib/calc";
-import { formatDuration, formatMoney, isoDate } from "@/lib/format";
-import { LOCAL_ROLE_LABEL, usePermissions } from "@/lib/permissions";
+import { formatDuration, isoDate } from "@/lib/format";
+import { ROLE_LABEL, usePermissions } from "@/lib/permissions";
 import { OrganizationMembersPanel } from "@/components/app/org-members";
 import { PendingInvitationsPanel } from "@/components/app/pending-invitations";
 import { useOrganization } from "@/lib/auth/organization-context";
@@ -114,22 +112,76 @@ function TeamPage() {
 }
 
 export function CapacityTab() {
-  const { db, currency, perms } = useWorkspace();
+  const perms = usePermissions();
+  const { activeOrganization, activeWorkspace } = useOrganization();
   const week = useWeek();
 
-  return (
-    <Panel
-      title="Members"
-      bodyClassName="p-0 overflow-x-auto"
-      actions={
-        <WeekNavigator
-          start={week.start}
-          onPrev={week.prev}
-          onNext={week.next}
-          onToday={week.today}
+  const organizationId = activeOrganization?.id ?? null;
+  const workspaceId = activeWorkspace?.id ?? null;
+  const currency = activeWorkspace?.currency || "USD";
+  const weekIso = isoDate(week.start);
+  const weekEndIso = isoDate(addDays(week.start, 6));
+
+  const membersQuery = useQuery({
+    queryKey: ["workspace-members", workspaceId, organizationId],
+    queryFn: () => fetchWorkspaceMembers(workspaceId!, organizationId!),
+    enabled: !!organizationId && !!workspaceId,
+  });
+
+  const entriesQuery = useQuery({
+    queryKey: ["team-time-entries-for-capacity", workspaceId, weekIso, weekEndIso],
+    queryFn: () =>
+      fetchTeamTimeEntries({ workspaceId: workspaceId!, fromDate: weekIso, toDate: weekEndIso }),
+    enabled: !!workspaceId,
+  });
+
+  const actions = (
+    <WeekNavigator start={week.start} onPrev={week.prev} onNext={week.next} onToday={week.today} />
+  );
+
+  if (!organizationId || !workspaceId) {
+    return (
+      <Panel title="Members" bodyClassName="p-0 overflow-x-auto" actions={actions}>
+        <EmptyState title="No workspace selected" description="Pick a workspace to see capacity." />
+      </Panel>
+    );
+  }
+
+  const isLoading = membersQuery.isLoading || entriesQuery.isLoading;
+  const isError = membersQuery.isError || entriesQuery.isError;
+
+  if (isLoading) {
+    return (
+      <Panel title="Members" bodyClassName="p-0 overflow-x-auto" actions={actions}>
+        <div className="p-6 text-center text-[13px] text-muted-foreground">Loading members…</div>
+      </Panel>
+    );
+  }
+
+  if (isError) {
+    return (
+      <Panel title="Members" bodyClassName="p-0 overflow-x-auto" actions={actions}>
+        <EmptyState
+          title="Couldn't load members"
+          description="Something went wrong fetching capacity. Try refreshing."
         />
-      }
-    >
+      </Panel>
+    );
+  }
+
+  const members = membersQuery.data ?? [];
+  const entries = entriesQuery.data ?? [];
+
+  if (members.length === 0) {
+    return (
+      <Panel title="Members" bodyClassName="p-0 overflow-x-auto" actions={actions}>
+        <EmptyState title="No members yet" />
+      </Panel>
+    );
+  }
+
+  return (
+    <Panel title="Members" bodyClassName="p-0 overflow-x-auto" actions={actions}>
       <table className="w-full min-w-[880px] text-[13px]">
         <thead>
           <tr className="border-b border-border text-[11px] tracking-wide text-muted-foreground uppercase">
@@ -148,44 +200,45 @@ export function CapacityTab() {
           </tr>
         </thead>
         <tbody>
-          {db.members.map((m) => {
-            const u = utilization(db, m, week.start);
-            const group = db.teamGroups.find((g) => g.id === m.teamGroupId);
+          {members.map((m) => {
+            const memberEntries = entries.filter((e) => e.membershipId === m.membershipId);
+            const trackedSeconds = memberEntries.reduce(
+              (sum, e) => sum + e.durationSeconds,
+              0,
+            );
+            const capacityHours = m.capacityMinutes != null ? m.capacityMinutes / 60 : null;
+            const pct =
+              capacityHours && capacityHours > 0 ? (trackedSeconds / 3600 / capacityHours) * 100 : 0;
+            const groupName = m.teams.map((t) => t.name).join(", ") || "—";
             return (
-              <tr key={m.id} className="border-b border-border last:border-0">
+              <tr key={m.membershipId} className="border-b border-border last:border-0">
                 <td className="data-cell">
                   <div className="flex items-center gap-2">
-                    <UserAvatar name={m.name} color={m.color} size={22} />
+                    <UserAvatar name={m.name} size={22} />
                     <div className="min-w-0">
                       <div className="truncate font-medium">{m.name}</div>
-                      <div className="truncate text-[11px] text-muted-foreground">{m.email}</div>
                     </div>
-                    {m.status !== "active" ? (
-                      <StatusBadge tone="neutral">{m.status}</StatusBadge>
-                    ) : null}
                   </div>
                 </td>
-                <td className="data-cell">{LOCAL_ROLE_LABEL[m.role]}</td>
-                <td className="data-cell text-muted-foreground">{group?.name ?? "—"}</td>
-                <td className="data-cell num text-right">{m.weeklyCapacity}h</td>
-                <td className="data-cell num text-right">{formatDuration(u.tracked * 3600)}</td>
+                <td className="data-cell">{ROLE_LABEL[m.role]}</td>
+                <td className="data-cell text-muted-foreground">{groupName}</td>
+                <td className="data-cell num text-right">
+                  {capacityHours != null ? `${capacityHours.toFixed(0)}h` : "—"}
+                </td>
+                <td className="data-cell num text-right">{formatDuration(trackedSeconds)}</td>
                 <td className="data-cell num text-right">
                   <span
                     className={
-                      u.pct > 105 ? "text-destructive" : u.pct < 60 ? "text-muted-foreground" : ""
+                      pct > 105 ? "text-destructive" : pct < 60 ? "text-muted-foreground" : ""
                     }
                   >
-                    {u.pct.toFixed(0)}%
+                    {pct.toFixed(0)}%
                   </span>
                 </td>
                 {perms.canSeeFinancials ? (
                   <>
-                    <td className="data-cell num text-right">
-                      {formatMoney(m.billableRate, currency)}
-                    </td>
-                    <td className="data-cell num text-right">
-                      {formatMoney(m.costRate, currency)}
-                    </td>
+                    <td className="data-cell num text-right text-muted-foreground">—</td>
+                    <td className="data-cell num text-right text-muted-foreground">—</td>
                   </>
                 ) : null}
               </tr>
@@ -198,7 +251,7 @@ export function CapacityTab() {
 }
 
 function ApprovalsTab() {
-  const { perms } = useWorkspace();
+  const perms = usePermissions();
   const { activeOrganization, activeWorkspace } = useOrganization();
   const week = useWeek();
   const weekIso = isoDate(week.start);

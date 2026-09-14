@@ -65,7 +65,7 @@ export function TaskPicker({
     queryFn: () =>
       fetchTasks({
         organizationId: organizationId!,
-        workspaceId: workspaceId ?? undefined,
+        ...(workspaceId ? { workspaceId } : {}),
         status: "open",
         topLevelOnly: true,
         limit: 500,
