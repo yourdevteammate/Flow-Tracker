@@ -10,7 +10,9 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AppsRouteImport } from './routes/apps'
+import { Route as BillingRouteImport } from './routes/billing'
 import { Route as ClientsRouteImport } from './routes/clients'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as ExpensesRouteImport } from './routes/expenses'
@@ -26,6 +28,10 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as TimeRouteImport } from './routes/time'
+import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as AdminCustomersRouteImport } from './routes/admin.customers'
+import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
+import { Route as AdminSubscriptionsRouteImport } from './routes/admin.subscriptions'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as ProjectsIndexRouteImport } from './routes/projects.index'
 import { Route as ProjectsIdRouteImport } from './routes/projects.$id'
@@ -33,6 +39,8 @@ import { Route as TeamIndexRouteImport } from './routes/team.index'
 import { Route as TeamTimeRouteImport } from './routes/team.time'
 import { Route as TeamsIndexRouteImport } from './routes/teams.index'
 import { Route as TeamsIdRouteImport } from './routes/teams.$id'
+import { Route as AdminOrganizationsIndexRouteImport } from './routes/admin.organizations.index'
+import { Route as AdminOrganizationsIdRouteImport } from './routes/admin.organizations.$id'
 import { Route as ApiPublicIntegrationsAsanaCallbackRouteImport } from './routes/api/public/integrations/asana/callback'
 import { Route as ApiPublicIntegrationsAsanaCronRouteImport } from './routes/api/public/integrations/asana/cron'
 import { Route as ApiPublicIntegrationsAsanaProcessRouteImport } from './routes/api/public/integrations/asana/process'
@@ -43,9 +51,19 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppsRoute = AppsRouteImport.update({
   id: '/apps',
   path: '/apps',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BillingRoute = BillingRouteImport.update({
+  id: '/billing',
+  path: '/billing',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ClientsRoute = ClientsRouteImport.update({
@@ -123,6 +141,26 @@ const TimeRoute = TimeRouteImport.update({
   path: '/time',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminCustomersRoute = AdminCustomersRouteImport.update({
+  id: '/customers',
+  path: '/customers',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminSettingsRoute = AdminSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminSubscriptionsRoute = AdminSubscriptionsRouteImport.update({
+  id: '/subscriptions',
+  path: '/subscriptions',
+  getParentRoute: () => AdminRoute,
+} as any)
 const InviteTokenRoute = InviteTokenRouteImport.update({
   id: '/invite/$token',
   path: '/invite/$token',
@@ -158,6 +196,16 @@ const TeamsIdRoute = TeamsIdRouteImport.update({
   path: '/teams/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminOrganizationsIndexRoute = AdminOrganizationsIndexRouteImport.update({
+  id: '/organizations/',
+  path: '/organizations/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminOrganizationsIdRoute = AdminOrganizationsIdRouteImport.update({
+  id: '/organizations/$id',
+  path: '/organizations/$id',
+  getParentRoute: () => AdminRoute,
+} as any)
 const ApiPublicIntegrationsAsanaCallbackRoute =
   ApiPublicIntegrationsAsanaCallbackRouteImport.update({
     id: '/api/public/integrations/asana/callback',
@@ -185,7 +233,9 @@ const ApiPublicIntegrationsAsanaWebhookConnectionIdRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRouteWithChildren
   '/apps': typeof AppsRoute
+  '/billing': typeof BillingRoute
   '/clients': typeof ClientsRoute
   '/dashboard': typeof DashboardRoute
   '/expenses': typeof ExpensesRoute
@@ -201,13 +251,19 @@ export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRoute
   '/signup': typeof SignupRoute
   '/time': typeof TimeRoute
+  '/admin/customers': typeof AdminCustomersRoute
+  '/admin/settings': typeof AdminSettingsRoute
+  '/admin/subscriptions': typeof AdminSubscriptionsRoute
   '/invite/$token': typeof InviteTokenRoute
   '/projects/$id': typeof ProjectsIdRoute
   '/team/time': typeof TeamTimeRoute
   '/teams/$id': typeof TeamsIdRoute
+  '/admin/': typeof AdminIndexRoute
   '/projects/': typeof ProjectsIndexRoute
   '/team/': typeof TeamIndexRoute
   '/teams/': typeof TeamsIndexRoute
+  '/admin/organizations/$id': typeof AdminOrganizationsIdRoute
+  '/admin/organizations/': typeof AdminOrganizationsIndexRoute
   '/api/public/integrations/asana/callback': typeof ApiPublicIntegrationsAsanaCallbackRoute
   '/api/public/integrations/asana/cron': typeof ApiPublicIntegrationsAsanaCronRoute
   '/api/public/integrations/asana/process': typeof ApiPublicIntegrationsAsanaProcessRoute
@@ -216,6 +272,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/apps': typeof AppsRoute
+  '/billing': typeof BillingRoute
   '/clients': typeof ClientsRoute
   '/dashboard': typeof DashboardRoute
   '/expenses': typeof ExpensesRoute
@@ -231,13 +288,19 @@ export interface FileRoutesByTo {
   '/settings': typeof SettingsRoute
   '/signup': typeof SignupRoute
   '/time': typeof TimeRoute
+  '/admin/customers': typeof AdminCustomersRoute
+  '/admin/settings': typeof AdminSettingsRoute
+  '/admin/subscriptions': typeof AdminSubscriptionsRoute
   '/invite/$token': typeof InviteTokenRoute
   '/projects/$id': typeof ProjectsIdRoute
   '/team/time': typeof TeamTimeRoute
   '/teams/$id': typeof TeamsIdRoute
+  '/admin': typeof AdminIndexRoute
   '/projects': typeof ProjectsIndexRoute
   '/team': typeof TeamIndexRoute
   '/teams': typeof TeamsIndexRoute
+  '/admin/organizations/$id': typeof AdminOrganizationsIdRoute
+  '/admin/organizations': typeof AdminOrganizationsIndexRoute
   '/api/public/integrations/asana/callback': typeof ApiPublicIntegrationsAsanaCallbackRoute
   '/api/public/integrations/asana/cron': typeof ApiPublicIntegrationsAsanaCronRoute
   '/api/public/integrations/asana/process': typeof ApiPublicIntegrationsAsanaProcessRoute
@@ -246,7 +309,9 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/admin': typeof AdminRouteWithChildren
   '/apps': typeof AppsRoute
+  '/billing': typeof BillingRoute
   '/clients': typeof ClientsRoute
   '/dashboard': typeof DashboardRoute
   '/expenses': typeof ExpensesRoute
@@ -262,13 +327,19 @@ export interface FileRoutesById {
   '/settings': typeof SettingsRoute
   '/signup': typeof SignupRoute
   '/time': typeof TimeRoute
+  '/admin/customers': typeof AdminCustomersRoute
+  '/admin/settings': typeof AdminSettingsRoute
+  '/admin/subscriptions': typeof AdminSubscriptionsRoute
   '/invite/$token': typeof InviteTokenRoute
   '/projects/$id': typeof ProjectsIdRoute
   '/team/time': typeof TeamTimeRoute
   '/teams/$id': typeof TeamsIdRoute
+  '/admin/': typeof AdminIndexRoute
   '/projects/': typeof ProjectsIndexRoute
   '/team/': typeof TeamIndexRoute
   '/teams/': typeof TeamsIndexRoute
+  '/admin/organizations/$id': typeof AdminOrganizationsIdRoute
+  '/admin/organizations/': typeof AdminOrganizationsIndexRoute
   '/api/public/integrations/asana/callback': typeof ApiPublicIntegrationsAsanaCallbackRoute
   '/api/public/integrations/asana/cron': typeof ApiPublicIntegrationsAsanaCronRoute
   '/api/public/integrations/asana/process': typeof ApiPublicIntegrationsAsanaProcessRoute
@@ -278,7 +349,9 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/admin'
     | '/apps'
+    | '/billing'
     | '/clients'
     | '/dashboard'
     | '/expenses'
@@ -294,13 +367,19 @@ export interface FileRouteTypes {
     | '/settings'
     | '/signup'
     | '/time'
+    | '/admin/customers'
+    | '/admin/settings'
+    | '/admin/subscriptions'
     | '/invite/$token'
     | '/projects/$id'
     | '/team/time'
     | '/teams/$id'
+    | '/admin/'
     | '/projects/'
     | '/team/'
     | '/teams/'
+    | '/admin/organizations/$id'
+    | '/admin/organizations/'
     | '/api/public/integrations/asana/callback'
     | '/api/public/integrations/asana/cron'
     | '/api/public/integrations/asana/process'
@@ -309,6 +388,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/apps'
+    | '/billing'
     | '/clients'
     | '/dashboard'
     | '/expenses'
@@ -324,13 +404,19 @@ export interface FileRouteTypes {
     | '/settings'
     | '/signup'
     | '/time'
+    | '/admin/customers'
+    | '/admin/settings'
+    | '/admin/subscriptions'
     | '/invite/$token'
     | '/projects/$id'
     | '/team/time'
     | '/teams/$id'
+    | '/admin'
     | '/projects'
     | '/team'
     | '/teams'
+    | '/admin/organizations/$id'
+    | '/admin/organizations'
     | '/api/public/integrations/asana/callback'
     | '/api/public/integrations/asana/cron'
     | '/api/public/integrations/asana/process'
@@ -338,7 +424,9 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/admin'
     | '/apps'
+    | '/billing'
     | '/clients'
     | '/dashboard'
     | '/expenses'
@@ -354,13 +442,19 @@ export interface FileRouteTypes {
     | '/settings'
     | '/signup'
     | '/time'
+    | '/admin/customers'
+    | '/admin/settings'
+    | '/admin/subscriptions'
     | '/invite/$token'
     | '/projects/$id'
     | '/team/time'
     | '/teams/$id'
+    | '/admin/'
     | '/projects/'
     | '/team/'
     | '/teams/'
+    | '/admin/organizations/$id'
+    | '/admin/organizations/'
     | '/api/public/integrations/asana/callback'
     | '/api/public/integrations/asana/cron'
     | '/api/public/integrations/asana/process'
@@ -369,7 +463,9 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AdminRoute: typeof AdminRouteWithChildren
   AppsRoute: typeof AppsRoute
+  BillingRoute: typeof BillingRoute
   ClientsRoute: typeof ClientsRoute
   DashboardRoute: typeof DashboardRoute
   ExpensesRoute: typeof ExpensesRoute
@@ -407,11 +503,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/apps': {
       id: '/apps'
       path: '/apps'
       fullPath: '/apps'
       preLoaderRoute: typeof AppsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/billing': {
+      id: '/billing'
+      path: '/billing'
+      fullPath: '/billing'
+      preLoaderRoute: typeof BillingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/clients': {
@@ -519,6 +629,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TimeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/': {
+      id: '/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/customers': {
+      id: '/admin/customers'
+      path: '/customers'
+      fullPath: '/admin/customers'
+      preLoaderRoute: typeof AdminCustomersRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/settings': {
+      id: '/admin/settings'
+      path: '/settings'
+      fullPath: '/admin/settings'
+      preLoaderRoute: typeof AdminSettingsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/subscriptions': {
+      id: '/admin/subscriptions'
+      path: '/subscriptions'
+      fullPath: '/admin/subscriptions'
+      preLoaderRoute: typeof AdminSubscriptionsRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/invite/$token': {
       id: '/invite/$token'
       path: '/invite/$token'
@@ -568,6 +706,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TeamsIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/organizations/': {
+      id: '/admin/organizations/'
+      path: '/organizations'
+      fullPath: '/admin/organizations/'
+      preLoaderRoute: typeof AdminOrganizationsIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/organizations/$id': {
+      id: '/admin/organizations/$id'
+      path: '/organizations/$id'
+      fullPath: '/admin/organizations/$id'
+      preLoaderRoute: typeof AdminOrganizationsIdRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/api/public/integrations/asana/callback': {
       id: '/api/public/integrations/asana/callback'
       path: '/api/public/integrations/asana/callback'
@@ -599,9 +751,31 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AdminRouteChildren {
+  AdminCustomersRoute: typeof AdminCustomersRoute
+  AdminSettingsRoute: typeof AdminSettingsRoute
+  AdminSubscriptionsRoute: typeof AdminSubscriptionsRoute
+  AdminIndexRoute: typeof AdminIndexRoute
+  AdminOrganizationsIdRoute: typeof AdminOrganizationsIdRoute
+  AdminOrganizationsIndexRoute: typeof AdminOrganizationsIndexRoute
+}
+
+const AdminRouteChildren: AdminRouteChildren = {
+  AdminCustomersRoute: AdminCustomersRoute,
+  AdminSettingsRoute: AdminSettingsRoute,
+  AdminSubscriptionsRoute: AdminSubscriptionsRoute,
+  AdminIndexRoute: AdminIndexRoute,
+  AdminOrganizationsIdRoute: AdminOrganizationsIdRoute,
+  AdminOrganizationsIndexRoute: AdminOrganizationsIndexRoute,
+}
+
+const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AdminRoute: AdminRouteWithChildren,
   AppsRoute: AppsRoute,
+  BillingRoute: BillingRoute,
   ClientsRoute: ClientsRoute,
   DashboardRoute: DashboardRoute,
   ExpensesRoute: ExpensesRoute,

@@ -18,6 +18,7 @@ export interface PermissionsValue {
   canViewOrganizationSettings: boolean;
   canManageWorkspace: boolean;
   canManageSubscription: boolean;
+  canViewBilling: boolean;
   canViewAuditLogs: boolean;
   canManageIntegrations: boolean;
   canManageApps: boolean;
@@ -146,6 +147,7 @@ export function usePermissions(): PermissionsValue {
       canViewOrganizationSettings: checks.canViewOrganizationSettings(ctx),
       canManageWorkspace: checks.canManageWorkspace(ctx),
       canManageSubscription: checks.canManageSubscription(ctx),
+      canViewBilling: checks.canViewBilling(ctx),
       canViewAuditLogs: checks.canViewAuditLogs(ctx),
       canManageIntegrations: checks.canManageIntegrations(ctx),
       canManageApps: checks.canManageApps(ctx),

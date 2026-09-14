@@ -56,6 +56,9 @@ export function RouteGate({ children }: { children: ReactNode }) {
   const isPublic = PUBLIC_ROUTES.includes(pathname);
   const isOnboarding = pathname === "/onboarding";
   const isRecoveryRoute = pathname === "/reset-password";
+  // The internal staff portal has its own shell and does not require the
+  // signed-in person to belong to any customer organization.
+  const isPlatformPortal = pathname === "/admin" || pathname.startsWith("/admin/");
 
   const ready = !auth.isLoading && (!auth.isAuthenticated || !org.isLoading);
 
@@ -65,6 +68,7 @@ export function RouteGate({ children }: { children: ReactNode }) {
       if (!isPublic) void navigate({ to: "/login", replace: true });
       return;
     }
+    if (isPlatformPortal) return;
     if (org.error) return;
     if (!org.hasOrganization) {
       if (!isOnboarding) void navigate({ to: "/onboarding", replace: true });
@@ -104,6 +108,15 @@ export function RouteGate({ children }: { children: ReactNode }) {
       </>
     ) : (
       <FullScreenLoader label="Redirecting to sign in…" />
+    );
+  }
+
+  if (isPlatformPortal) {
+    return (
+      <>
+        {progress}
+        {children}
+      </>
     );
   }
 

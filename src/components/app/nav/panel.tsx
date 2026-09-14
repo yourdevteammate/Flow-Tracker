@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { CircleDot, Pin, PinOff, Plus, Search, Star } from "lucide-react";
+import { CircleDot, Pin, PinOff, Plus, Search, Shield, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -9,6 +9,7 @@ import { useIdentity } from "../workspace";
 import { UserAvatar } from "../common";
 import { useOrganization } from "@/lib/auth/organization-context";
 import { usePermissions, ROLE_LABEL } from "@/lib/permissions";
+import { usePlatformPermissions } from "@/lib/platform";
 import { useSignOut } from "@/lib/auth/use-sign-out";
 import { fetchProjects } from "@/lib/projects/api";
 import { fetchConnections } from "@/lib/integrations/api";
@@ -132,6 +133,7 @@ function ConnectionList() {
 function AccountBlock() {
   const identity = useIdentity();
   const perms = usePermissions();
+  const platform = usePlatformPermissions();
   const signOut = useSignOut();
   const { organizations, workspaces, activeOrganization, activeWorkspace, switchOrganization, switchWorkspace } =
     useOrganization();
@@ -173,6 +175,19 @@ function AccountBlock() {
               <span className="truncate">{w.name}</span>
             </button>
           ))}
+        </>
+      ) : null}
+
+      {platform.isPlatformAdmin ? (
+        <>
+          <SectionHeading>Timeflow staff</SectionHeading>
+          <Link
+            to="/admin"
+            className="mb-0.5 flex items-center gap-2 rounded px-2 py-1.5 text-[12px] hover:bg-accent"
+          >
+            <Shield className="h-3.5 w-3.5" />
+            <span className="min-w-0 flex-1 truncate">Platform admin</span>
+          </Link>
         </>
       ) : null}
 

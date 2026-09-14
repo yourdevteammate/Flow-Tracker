@@ -31,15 +31,14 @@ import {
 } from "@/lib/members/api";
 import { InvitationLink } from "@/components/app/invitation-link";
 
-const INVITABLE: Record<"owner" | "admin", OrganizationRole[]> = {
-  owner: ["admin", "manager", "member", "guest"],
-  admin: ["manager", "member", "guest"],
-};
+// Only Manager / Member / Guest can ever be invited. "Admin" is not a client
+// role any more — it means Timeflow platform staff.
+const INVITABLE: OrganizationRole[] = ["manager", "member", "guest"];
 
 /** Plain-language explanation shown under each role choice. */
 export const ROLE_DESCRIPTION: Record<OrganizationRole, string> = {
   owner: "Full control of the organization.",
-  admin: "Manages company members and settings.",
+  admin: "Full control of the organization.",
   manager: "Manages work and reviews team time.",
   member: "Works on projects and tracks own time.",
   guest: "Limited external collaborator.",
@@ -62,8 +61,8 @@ export function InviteMemberDialog({ onInvited }: { onInvited: () => void }) {
 
   const orgId = activeOrganization?.id ?? null;
   const roleOptions = useMemo(
-    () => (perms.role === "owner" ? INVITABLE.owner : perms.role === "admin" ? INVITABLE.admin : []),
-    [perms.role],
+    () => (perms.canManageMemberRoles ? INVITABLE : []),
+    [perms.canManageMemberRoles],
   );
 
   useEffect(() => {

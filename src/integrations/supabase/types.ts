@@ -640,11 +640,14 @@ export type Database = {
       }
       organization_subscriptions: {
         Row: {
+          billing_type: Database["public"]["Enums"]["billing_type"]
           cancel_at_period_end: boolean
           created_at: string
           current_period_end: string | null
           current_period_start: string | null
           id: string
+          last_payment_at: string | null
+          last_payment_status: string | null
           organization_id: string
           plan_key: string | null
           provider: string | null
@@ -652,14 +655,18 @@ export type Database = {
           provider_subscription_id: string | null
           seat_quantity: number | null
           status: string | null
+          trial_ends_at: string | null
           updated_at: string
         }
         Insert: {
+          billing_type?: Database["public"]["Enums"]["billing_type"]
           cancel_at_period_end?: boolean
           created_at?: string
           current_period_end?: string | null
           current_period_start?: string | null
           id?: string
+          last_payment_at?: string | null
+          last_payment_status?: string | null
           organization_id: string
           plan_key?: string | null
           provider?: string | null
@@ -667,14 +674,18 @@ export type Database = {
           provider_subscription_id?: string | null
           seat_quantity?: number | null
           status?: string | null
+          trial_ends_at?: string | null
           updated_at?: string
         }
         Update: {
+          billing_type?: Database["public"]["Enums"]["billing_type"]
           cancel_at_period_end?: boolean
           created_at?: string
           current_period_end?: string | null
           current_period_start?: string | null
           id?: string
+          last_payment_at?: string | null
+          last_payment_status?: string | null
           organization_id?: string
           plan_key?: string | null
           provider?: string | null
@@ -682,6 +693,7 @@ export type Database = {
           provider_subscription_id?: string | null
           seat_quantity?: number | null
           status?: string | null
+          trial_ends_at?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -743,6 +755,57 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      platform_admin_invites: {
+        Row: {
+          created_at: string
+          email: string
+          id: string
+          role: Database["public"]["Enums"]["platform_admin_role"]
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          id?: string
+          role?: Database["public"]["Enums"]["platform_admin_role"]
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          id?: string
+          role?: Database["public"]["Enums"]["platform_admin_role"]
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      platform_admins: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["platform_admin_role"]
+          status: Database["public"]["Enums"]["platform_admin_status"]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["platform_admin_role"]
+          status?: Database["public"]["Enums"]["platform_admin_status"]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["platform_admin_role"]
+          status?: Database["public"]["Enums"]["platform_admin_status"]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       profiles: {
         Row: {
@@ -2368,6 +2431,84 @@ export type Database = {
         Args: { p_position?: number; p_section_id?: string; p_task_id: string }
         Returns: Json
       }
+      my_platform_admin: {
+        Args: never
+        Returns: {
+          role: Database["public"]["Enums"]["platform_admin_role"]
+          status: Database["public"]["Enums"]["platform_admin_status"]
+        }[]
+      }
+      platform_list_admins: {
+        Args: never
+        Returns: {
+          created_at: string
+          email: string
+          full_name: string
+          id: string
+          role: Database["public"]["Enums"]["platform_admin_role"]
+          status: Database["public"]["Enums"]["platform_admin_status"]
+          user_id: string
+        }[]
+      }
+      platform_list_customers: {
+        Args: never
+        Returns: {
+          email: string
+          full_name: string
+          joined_at: string
+          organization_id: string
+          organization_name: string
+          role: Database["public"]["Enums"]["org_role"]
+          status: Database["public"]["Enums"]["membership_status"]
+          user_id: string
+        }[]
+      }
+      platform_list_organizations: {
+        Args: never
+        Returns: {
+          billing_type: Database["public"]["Enums"]["billing_type"]
+          created_at: string
+          current_period_end: string
+          current_period_start: string
+          id: string
+          last_payment_at: string
+          last_payment_status: string
+          member_count: number
+          name: string
+          owner_email: string
+          owner_name: string
+          plan_key: string
+          seat_quantity: number
+          status: Database["public"]["Enums"]["org_status"]
+          subscription_status: string
+          workspace_count: number
+        }[]
+      }
+      platform_set_organization_status: {
+        Args: {
+          _organization_id: string
+          _status: Database["public"]["Enums"]["org_status"]
+        }
+        Returns: {
+          created_at: string
+          created_by: string | null
+          default_currency: string
+          default_timezone: string
+          deleted_at: string | null
+          id: string
+          logo_url: string | null
+          name: string
+          slug: string | null
+          status: Database["public"]["Enums"]["org_status"]
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "organizations"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       record_sync_conflict: {
         Args: {
           p_connection_id: string
@@ -2741,6 +2882,7 @@ export type Database = {
         | "project_rate"
         | "member_rate"
         | "fixed_fee"
+      billing_type: "stripe" | "internal" | "comped"
       budget_reset:
         | "never"
         | "daily"
@@ -2761,6 +2903,8 @@ export type Database = {
       membership_status: "invited" | "active" | "suspended" | "removed"
       org_role: "owner" | "admin" | "manager" | "member" | "guest"
       org_status: "active" | "suspended" | "cancelled"
+      platform_admin_role: "super_admin" | "support"
+      platform_admin_status: "active" | "suspended"
       project_member_role: "owner" | "manager" | "member"
       project_status:
         | "planned"
@@ -2929,6 +3073,7 @@ export const Constants = {
         "member_rate",
         "fixed_fee",
       ],
+      billing_type: ["stripe", "internal", "comped"],
       budget_reset: [
         "never",
         "daily",
@@ -2951,6 +3096,8 @@ export const Constants = {
       membership_status: ["invited", "active", "suspended", "removed"],
       org_role: ["owner", "admin", "manager", "member", "guest"],
       org_status: ["active", "suspended", "cancelled"],
+      platform_admin_role: ["super_admin", "support"],
+      platform_admin_status: ["active", "suspended"],
       project_member_role: ["owner", "manager", "member"],
       project_status: ["planned", "active", "on_hold", "completed", "archived"],
       project_visibility: ["workspace", "private"],

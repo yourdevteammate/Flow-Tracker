@@ -44,8 +44,10 @@ export interface NavSection {
   extra?: "recentProjects" | "myTimer" | "projectList" | "connections" | "account";
 }
 
+// "admin" is the retired legacy value, treated everywhere as Owner.
 const STAFF: OrganizationRole[] = ["owner", "admin", "manager"];
 const ADMINS: OrganizationRole[] = ["owner", "admin"];
+const OWNERS: OrganizationRole[] = ["owner", "admin"];
 
 /**
  * Two-tier navigation map. Every entry points at a route that already exists —
@@ -200,12 +202,11 @@ export const NAV_SECTIONS: NavSection[] = [
         roles: ADMINS,
       },
       {
-        to: "/settings",
+        to: "/billing",
         label: "Billing",
         icon: Wallet,
-        capability: "organization.settings.view",
-        hash: "billing",
-        roles: ADMINS,
+        capability: "billing.view",
+        roles: OWNERS,
       },
       {
         to: "/planner",

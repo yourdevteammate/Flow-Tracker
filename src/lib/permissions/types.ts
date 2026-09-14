@@ -1,5 +1,16 @@
-/** Organization-level role, always resolved from `organization_memberships.role`. */
+/**
+ * Organization-level role, always resolved from `organization_memberships.role`.
+ *
+ * "admin" is RETIRED as a client role — "Admin" now means Timeflow platform
+ * staff, which lives in `platform_admins` and is never an organization role.
+ * The value still exists in the database enum (forward-only migrations), so it
+ * stays in the type and is treated exactly like an Owner wherever it appears.
+ */
 export type OrganizationRole = "owner" | "admin" | "manager" | "member" | "guest";
+
+/** The only roles offered anywhere in the product. */
+export const CLIENT_ROLES = ["owner", "manager", "member", "guest"] as const;
+export type ClientRole = (typeof CLIENT_ROLES)[number];
 
 /** Project-scoped role from `project_members.project_role`. */
 export type ProjectRole = "owner" | "manager" | "member";
@@ -16,6 +27,7 @@ export const CAPABILITIES = [
   "organization.settings.manage",
   "organization.settings.view",
   "organization.billing.manage",
+  "billing.view",
   "workspace.manage",
   "members.view",
   "members.manage",

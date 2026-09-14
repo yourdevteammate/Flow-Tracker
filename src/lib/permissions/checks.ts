@@ -36,6 +36,8 @@ export const canManageOrganizationSettings = (c: RoleContext) =>
 export const canViewOrganizationSettings = (c: RoleContext) => can(c, "organization.settings.view");
 export const canManageWorkspace = (c: RoleContext) => can(c, "workspace.manage");
 export const canManageSubscription = (c: RoleContext) => can(c, "organization.billing.manage");
+/** Owner-only for now: the client Billing page. */
+export const canViewBilling = (c: RoleContext) => can(c, "billing.view");
 export const canViewAuditLogs = (c: RoleContext) => can(c, "audit.view");
 export const canManageIntegrations = (c: RoleContext) => can(c, "integrations.manage");
 export const canManageApps = (c: RoleContext) => can(c, "apps.manage");
@@ -58,8 +60,8 @@ export function assignableRoles(args: {
   const { actorRole, targetRole, isSelf } = args;
   if (isSelf) return [];
   if (targetRole === "owner") return [];
-  if (actorRole === "owner") return ["admin", "manager", "member", "guest"];
-  if (actorRole === "admin") {
+  // "admin" is never assignable — Admin means Timeflow platform staff now.
+  if (actorRole === "owner" || actorRole === "admin") {
     if (targetRole === "admin") return [];
     return ["manager", "member", "guest"];
   }

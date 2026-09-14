@@ -10,6 +10,7 @@ export const ROLE_CAPABILITIES: Record<OrganizationRole, readonly Capability[]> 
     "organization.settings.manage",
     "organization.settings.view",
     "organization.billing.manage",
+    "billing.view",
     "workspace.manage",
     "members.view",
     "members.manage",
@@ -51,9 +52,14 @@ export const ROLE_CAPABILITIES: Record<OrganizationRole, readonly Capability[]> 
     "apps.manage",
     "audit.view",
   ],
+  // Legacy value only — no one can be given this role any more. Kept at
+  // Owner-equivalent so historic rows never silently lose access.
   admin: [
+    "organization.manage",
     "organization.settings.manage",
     "organization.settings.view",
+    "organization.billing.manage",
+    "billing.view",
     "workspace.manage",
     "members.view",
     "members.manage",
@@ -126,16 +132,18 @@ export const ROLE_CAPABILITIES: Record<OrganizationRole, readonly Capability[]> 
     "reports.view",
     "reports.view_team",
   ],
+  // Standard employee: own work and own time only. No reports, no billing,
+  // no visibility of anyone else's time.
   member: [
     "members.view",
-    "reports.view",
     "teams.view",
     "projects.view",
     "tasks.create",
     "time.view_own",
     "time.edit_own",
   ],
-  guest: ["projects.view", "reports.view", "time.view_own", "time.edit_own"],
+  // External collaborator: explicitly shared projects plus own time.
+  guest: ["projects.view", "time.view_own", "time.edit_own"],
 };
 
 export function hasCapability(
@@ -148,10 +156,11 @@ export function hasCapability(
 
 export const ROLE_LABEL: Record<OrganizationRole, string> = {
   owner: "Owner",
-  admin: "Admin",
+  admin: "Owner", // legacy value, shown as Owner
   manager: "Manager",
   member: "Member",
   guest: "Guest",
 };
 
-export const ROLE_ORDER: OrganizationRole[] = ["owner", "admin", "manager", "member", "guest"];
+/** Display order. "admin" is legacy-only and never offered. */
+export const ROLE_ORDER: OrganizationRole[] = ["owner", "manager", "member", "guest"];
