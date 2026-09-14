@@ -111,6 +111,9 @@ function SettingsPage() {
 
             <ProfilePanel />
 
+            <WorkspacesPanel />
+
+
             <Panel title="Workspace data" bodyClassName="grid gap-3 p-3 md:grid-cols-2">
               <Field label="Sample data">
                 <Button
