@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { format } from "date-fns";
 import { Loader2, Search } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -114,7 +113,7 @@ export function OrganizationMembersPanel() {
   return (
     <div className="space-y-4">
       <Panel
-        title={`Members${status === "active" ? ` · ${activeCount}` : ""}`}
+        title={`People${status === "active" ? ` · ${activeCount}` : ""}`}
         actions={<InviteMemberDialog onInvited={onChanged} />}
         bodyClassName="p-0"
       >
