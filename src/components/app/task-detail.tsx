@@ -433,43 +433,6 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-function AssigneePicker({
-  people,
-  selected,
-  disabled,
-  onChange,
-}: {
-  people: ProjectMemberRow[];
-  selected: string[];
-  disabled: boolean;
-  onChange: (ids: string[]) => void;
-}) {
-  const toggle = (id: string) =>
-    onChange(selected.includes(id) ? selected.filter((s) => s !== id) : [...selected, id]);
-  if (!people.length)
-    return <p className="text-[12px] text-muted-foreground">No project members yet.</p>;
-  return (
-    <div className="flex flex-wrap gap-1.5">
-      {people.map((p) => {
-        const on = selected.includes(p.membershipId);
-        return (
-          <button
-            key={p.membershipId}
-            type="button"
-            disabled={disabled}
-            onClick={() => toggle(p.membershipId)}
-            className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-1 text-[12px] transition ${
-              on ? "border-primary bg-primary/10 text-foreground" : "border-border text-muted-foreground"
-            } ${disabled ? "opacity-60" : "hover:border-primary"}`}
-          >
-            <UserAvatar name={p.name} size={16} />
-            {p.name}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
 
 function TagsSection({
   task,
