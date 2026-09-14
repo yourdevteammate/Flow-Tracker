@@ -212,6 +212,167 @@ export type Database = {
           },
         ]
       }
+      expense_categories: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          organization_id: string
+          unit_label: string | null
+          unit_rate: number | null
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          organization_id: string
+          unit_label?: string | null
+          unit_rate?: number | null
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          organization_id?: string
+          unit_label?: string | null
+          unit_rate?: number | null
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "expense_categories_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expense_categories_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      expenses: {
+        Row: {
+          amount: number
+          billable: boolean
+          category_id: string
+          count_as_cost: boolean
+          created_at: string
+          created_by_membership_id: string | null
+          description: string
+          expense_date: string
+          id: string
+          invoice_id: string | null
+          organization_id: string
+          organization_membership_id: string | null
+          project_id: string | null
+          quantity: number | null
+          receipt_name: string | null
+          unit_rate: number | null
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          amount: number
+          billable?: boolean
+          category_id: string
+          count_as_cost?: boolean
+          created_at?: string
+          created_by_membership_id?: string | null
+          description?: string
+          expense_date: string
+          id?: string
+          invoice_id?: string | null
+          organization_id: string
+          organization_membership_id?: string | null
+          project_id?: string | null
+          quantity?: number | null
+          receipt_name?: string | null
+          unit_rate?: number | null
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          amount?: number
+          billable?: boolean
+          category_id?: string
+          count_as_cost?: boolean
+          created_at?: string
+          created_by_membership_id?: string | null
+          description?: string
+          expense_date?: string
+          id?: string
+          invoice_id?: string | null
+          organization_id?: string
+          organization_membership_id?: string | null
+          project_id?: string | null
+          quantity?: number | null
+          receipt_name?: string | null
+          unit_rate?: number | null
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "expenses_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "expense_categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expenses_created_by_membership_id_fkey"
+            columns: ["created_by_membership_id"]
+            isOneToOne: false
+            referencedRelation: "organization_memberships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expenses_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expenses_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expenses_organization_membership_id_fkey"
+            columns: ["organization_membership_id"]
+            isOneToOne: false
+            referencedRelation: "organization_memberships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expenses_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expenses_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       external_entity_mappings: {
         Row: {
           created_at: string
@@ -348,6 +509,207 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "workspaces"
             referencedColumns: ["id", "organization_id"]
+          },
+        ]
+      }
+      invoice_items: {
+        Row: {
+          created_at: string
+          description: string
+          id: string
+          invoice_id: string
+          kind: string
+          quantity: number
+          rate: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description: string
+          id?: string
+          invoice_id: string
+          kind?: string
+          quantity?: number
+          rate?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          id?: string
+          invoice_id?: string
+          kind?: string
+          quantity?: number
+          rate?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoice_items_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      invoice_payments: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          invoice_id: string
+          note: string
+          payment_date: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: string
+          invoice_id: string
+          note?: string
+          payment_date: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          invoice_id?: string
+          note?: string
+          payment_date?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoice_payments_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      invoice_projects: {
+        Row: {
+          created_at: string
+          invoice_id: string
+          project_id: string
+        }
+        Insert: {
+          created_at?: string
+          invoice_id: string
+          project_id: string
+        }
+        Update: {
+          created_at?: string
+          invoice_id?: string
+          project_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoice_projects_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoice_projects_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      invoices: {
+        Row: {
+          client_id: string
+          created_at: string
+          created_by_membership_id: string | null
+          currency: string
+          discount_rate: number
+          due_date: string
+          id: string
+          invoice_number: string
+          issue_date: string
+          notes: string
+          organization_id: string
+          period_end: string | null
+          period_start: string | null
+          reference: string
+          status: string
+          tax_rate: number
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          client_id: string
+          created_at?: string
+          created_by_membership_id?: string | null
+          currency: string
+          discount_rate?: number
+          due_date: string
+          id?: string
+          invoice_number: string
+          issue_date: string
+          notes?: string
+          organization_id: string
+          period_end?: string | null
+          period_start?: string | null
+          reference?: string
+          status?: string
+          tax_rate?: number
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          created_by_membership_id?: string | null
+          currency?: string
+          discount_rate?: number
+          due_date?: string
+          id?: string
+          invoice_number?: string
+          issue_date?: string
+          notes?: string
+          organization_id?: string
+          period_end?: string | null
+          period_start?: string | null
+          reference?: string
+          status?: string
+          tax_rate?: number
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoices_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoices_created_by_membership_id_fkey"
+            columns: ["created_by_membership_id"]
+            isOneToOne: false
+            referencedRelation: "organization_memberships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoices_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoices_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -752,6 +1114,110 @@ export type Database = {
             columns: ["created_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      planner_assignments: {
+        Row: {
+          created_at: string
+          created_by_membership_id: string | null
+          end_date: string
+          hours_per_day: number
+          id: string
+          kind: string
+          note: string
+          organization_id: string
+          organization_membership_id: string
+          project_id: string | null
+          start_date: string
+          task_id: string | null
+          time_off_type_id: string | null
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by_membership_id?: string | null
+          end_date: string
+          hours_per_day?: number
+          id?: string
+          kind?: string
+          note?: string
+          organization_id: string
+          organization_membership_id: string
+          project_id?: string | null
+          start_date: string
+          task_id?: string | null
+          time_off_type_id?: string | null
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by_membership_id?: string | null
+          end_date?: string
+          hours_per_day?: number
+          id?: string
+          kind?: string
+          note?: string
+          organization_id?: string
+          organization_membership_id?: string
+          project_id?: string | null
+          start_date?: string
+          task_id?: string | null
+          time_off_type_id?: string | null
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "planner_assignments_created_by_membership_id_fkey"
+            columns: ["created_by_membership_id"]
+            isOneToOne: false
+            referencedRelation: "organization_memberships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "planner_assignments_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "planner_assignments_organization_membership_id_fkey"
+            columns: ["organization_membership_id"]
+            isOneToOne: false
+            referencedRelation: "organization_memberships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "planner_assignments_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "planner_assignments_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "planner_assignments_time_off_type_id_fkey"
+            columns: ["time_off_type_id"]
+            isOneToOne: false
+            referencedRelation: "time_off_types"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "planner_assignments_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
             referencedColumns: ["id"]
           },
         ]
@@ -1986,6 +2452,147 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "workspaces"
             referencedColumns: ["id", "organization_id"]
+          },
+        ]
+      }
+      time_off_requests: {
+        Row: {
+          created_at: string
+          custom_hours: number | null
+          end_date: string
+          id: string
+          note: string
+          organization_id: string
+          organization_membership_id: string
+          portion: string
+          reviewed_at: string | null
+          reviewed_by_membership_id: string | null
+          start_date: string
+          status: string
+          time_off_type_id: string
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          created_at?: string
+          custom_hours?: number | null
+          end_date: string
+          id?: string
+          note?: string
+          organization_id: string
+          organization_membership_id: string
+          portion?: string
+          reviewed_at?: string | null
+          reviewed_by_membership_id?: string | null
+          start_date: string
+          status?: string
+          time_off_type_id: string
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          custom_hours?: number | null
+          end_date?: string
+          id?: string
+          note?: string
+          organization_id?: string
+          organization_membership_id?: string
+          portion?: string
+          reviewed_at?: string | null
+          reviewed_by_membership_id?: string | null
+          start_date?: string
+          status?: string
+          time_off_type_id?: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "time_off_requests_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "time_off_requests_organization_membership_id_fkey"
+            columns: ["organization_membership_id"]
+            isOneToOne: false
+            referencedRelation: "organization_memberships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "time_off_requests_reviewed_by_membership_id_fkey"
+            columns: ["reviewed_by_membership_id"]
+            isOneToOne: false
+            referencedRelation: "organization_memberships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "time_off_requests_time_off_type_id_fkey"
+            columns: ["time_off_type_id"]
+            isOneToOne: false
+            referencedRelation: "time_off_types"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "time_off_requests_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      time_off_types: {
+        Row: {
+          color: string | null
+          created_at: string
+          id: string
+          kind: string
+          name: string
+          organization_id: string
+          paid: boolean
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          color?: string | null
+          created_at?: string
+          id?: string
+          kind: string
+          name: string
+          organization_id: string
+          paid?: boolean
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          color?: string | null
+          created_at?: string
+          id?: string
+          kind?: string
+          name?: string
+          organization_id?: string
+          paid?: boolean
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "time_off_types_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "time_off_types_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
           },
         ]
       }
