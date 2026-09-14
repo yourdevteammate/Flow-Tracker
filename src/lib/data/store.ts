@@ -56,7 +56,15 @@ export function mutate(fn: (draft: Database) => void) {
   emit();
 }
 
+/** Clears everything back to an empty workspace. */
 export function resetDb() {
+  db = buildEmptyDb();
+  persist();
+  emit();
+}
+
+/** Loads the built-in example company so people can explore the features. */
+export function loadSampleData() {
   db = buildSeed();
   persist();
   emit();
