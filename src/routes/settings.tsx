@@ -47,7 +47,18 @@ export const Route = createFileRoute("/settings")({
 });
 
 function SettingsPage() {
-  const { db, settings, workspace, perms } = useWorkspace();
+  const { perms, workspace } = useWorkspace();
+  const { settings, update, updateWorkspaceProfile } = useWorkspaceSettings();
+  const updateSettings = (recipe: (draft: SharedWorkspaceSettings) => void) => {
+    update(recipe)
+      .then(() => toast.success("Settings saved"))
+      .catch((e: Error) => toast.error(e.message || "Could not save settings"));
+  };
+  const updateWorkspace = (patch: { name?: string; currency?: string }) => {
+    updateWorkspaceProfile(patch)
+      .then(() => toast.success("Workspace updated"))
+      .catch((e: Error) => toast.error(e.message || "Could not update the workspace"));
+  };
   const canViewOrgSettings = perms.has("organization.settings.view");
   const disabled = !perms.has("organization.settings.manage");
   const hash = useRouterState({ select: (state) => state.location.hash });
