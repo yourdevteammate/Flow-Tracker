@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Loader2, Plus } from "lucide-react";
+import { ChevronDown, Loader2, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -36,6 +36,15 @@ const INVITABLE: Record<"owner" | "admin", OrganizationRole[]> = {
   admin: ["manager", "member", "guest"],
 };
 
+/** Plain-language explanation shown under each role choice. */
+export const ROLE_DESCRIPTION: Record<OrganizationRole, string> = {
+  owner: "Full control of the organization.",
+  admin: "Manages company members and settings.",
+  manager: "Manages work and reviews team time.",
+  member: "Works on projects and tracks own time.",
+  guest: "Limited external collaborator.",
+};
+
 export function InviteMemberDialog({ onInvited }: { onInvited: () => void }) {
   const { activeOrganization, activeWorkspace, workspaces } = useOrganization();
   const perms = usePermissions();
@@ -47,6 +56,7 @@ export function InviteMemberDialog({ onInvited }: { onInvited: () => void }) {
   const [workspaceIds, setWorkspaceIds] = useState<string[]>([]);
   const [teamIds, setTeamIds] = useState<string[]>([]);
   const [teams, setTeams] = useState<OrgTeam[]>([]);
+  const [advanced, setAdvanced] = useState(false);
   const [busy, setBusy] = useState(false);
   const [issued, setIssued] = useState<IssuedInvitation | null>(null);
 
@@ -58,6 +68,7 @@ export function InviteMemberDialog({ onInvited }: { onInvited: () => void }) {
 
   useEffect(() => {
     if (!open || !orgId) return;
+    // Default access is always the current workspace — never asked for up front.
     setWorkspaceIds(activeWorkspace ? [activeWorkspace.id] : []);
     void fetchTeams(orgId).then(setTeams);
   }, [open, orgId, activeWorkspace]);
@@ -72,6 +83,7 @@ export function InviteMemberDialog({ onInvited }: { onInvited: () => void }) {
     setEmployment("employee");
     setJobTitle("");
     setTeamIds([]);
+    setAdvanced(false);
     setIssued(null);
   };
 
@@ -112,12 +124,12 @@ export function InviteMemberDialog({ onInvited }: { onInvited: () => void }) {
     >
       <DialogTrigger asChild>
         <Button size="sm" className="h-8">
-          <Plus className="h-3.5 w-3.5" /> Invite member
+          <Plus className="h-3.5 w-3.5" /> Invite people
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-[520px]">
+      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-[480px]">
         <DialogHeader>
-          <DialogTitle className="text-[15px]">Invite member</DialogTitle>
+          <DialogTitle className="text-[15px]">Invite people</DialogTitle>
         </DialogHeader>
 
         {issued ? (
@@ -137,7 +149,7 @@ export function InviteMemberDialog({ onInvited }: { onInvited: () => void }) {
         ) : (
           <div className="space-y-3">
             <div className="space-y-1.5">
-              <Label className="text-[12px]">Email *</Label>
+              <Label className="text-[12px]">Email</Label>
               <Input
                 type="email"
                 value={email}
@@ -147,83 +159,103 @@ export function InviteMemberDialog({ onInvited }: { onInvited: () => void }) {
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label className="text-[12px]">Role *</Label>
-                <Select value={role} onValueChange={(v) => setRole(v as OrganizationRole)}>
-                  <SelectTrigger className="h-8 text-[12px]">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {roleOptions.map((r) => (
-                      <SelectItem key={r} value={r}>
-                        {ROLE_LABEL[r]}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-1.5">
-                <Label className="text-[12px]">Employment type *</Label>
-                <Select value={employment} onValueChange={(v) => setEmployment(v as EmploymentType)}>
-                  <SelectTrigger className="h-8 text-[12px]">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="employee">Employee</SelectItem>
-                    <SelectItem value="contractor">Contractor</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-
             <div className="space-y-1.5">
-              <Label className="text-[12px]">Job title</Label>
-              <Input
-                value={jobTitle}
-                onChange={(e) => setJobTitle(e.target.value)}
-                placeholder="Optional"
-                className="h-8"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label className="text-[12px]">Workspace access *</Label>
-              <div className="space-y-1.5 rounded-md border border-border p-2">
-                {workspaces.map((w) => (
-                  <label key={w.id} className="flex items-center gap-2 text-[12px]">
-                    <Checkbox
-                      checked={workspaceIds.includes(w.id)}
-                      onCheckedChange={(v) =>
-                        setWorkspaceIds((prev) =>
-                          v ? [...prev, w.id] : prev.filter((id) => id !== w.id),
-                        )
-                      }
-                    />
-                    {w.name}
-                  </label>
-                ))}
-              </div>
-            </div>
-
-            {availableTeams.length > 0 ? (
-              <div className="space-y-1.5">
-                <Label className="text-[12px]">Teams</Label>
-                <div className="space-y-1.5 rounded-md border border-border p-2">
-                  {availableTeams.map((t) => (
-                    <label key={t.id} className="flex items-center gap-2 text-[12px]">
-                      <Checkbox
-                        checked={teamIds.includes(t.id)}
-                        onCheckedChange={(v) =>
-                          setTeamIds((prev) =>
-                            v ? [...prev, t.id] : prev.filter((id) => id !== t.id),
-                          )
-                        }
-                      />
-                      {t.name}
-                    </label>
+              <Label className="text-[12px]">Role</Label>
+              <Select value={role} onValueChange={(v) => setRole(v as OrganizationRole)}>
+                <SelectTrigger className="h-8 text-[12px]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {roleOptions.map((r) => (
+                    <SelectItem key={r} value={r}>
+                      {ROLE_LABEL[r]}
+                    </SelectItem>
                   ))}
+                </SelectContent>
+              </Select>
+              <p className="text-[11px] text-muted-foreground">{ROLE_DESCRIPTION[role]}</p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setAdvanced((v) => !v)}
+              className="flex items-center gap-1 text-[12px] font-medium text-muted-foreground hover:text-foreground"
+            >
+              <ChevronDown
+                className={`h-3.5 w-3.5 transition-transform ${advanced ? "rotate-180" : ""}`}
+              />
+              More options
+            </button>
+
+            {advanced ? (
+              <div className="space-y-3 rounded-md border border-border p-3">
+                <div className="space-y-1.5">
+                  <Label className="text-[12px]">Employment type</Label>
+                  <Select
+                    value={employment}
+                    onValueChange={(v) => setEmployment(v as EmploymentType)}
+                  >
+                    <SelectTrigger className="h-8 text-[12px]">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="employee">Employee</SelectItem>
+                      <SelectItem value="contractor">Contractor</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
+
+                <div className="space-y-1.5">
+                  <Label className="text-[12px]">Job title</Label>
+                  <Input
+                    value={jobTitle}
+                    onChange={(e) => setJobTitle(e.target.value)}
+                    placeholder="Optional"
+                    className="h-8"
+                  />
+                </div>
+
+                {workspaces.length > 1 ? (
+                  <div className="space-y-1.5">
+                    <Label className="text-[12px]">Workspace access</Label>
+                    <div className="space-y-1.5 rounded-md border border-border p-2">
+                      {workspaces.map((w) => (
+                        <label key={w.id} className="flex items-center gap-2 text-[12px]">
+                          <Checkbox
+                            checked={workspaceIds.includes(w.id)}
+                            onCheckedChange={(v) =>
+                              setWorkspaceIds((prev) =>
+                                v ? [...prev, w.id] : prev.filter((id) => id !== w.id),
+                              )
+                            }
+                          />
+                          {w.name}
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
+
+                {availableTeams.length > 0 ? (
+                  <div className="space-y-1.5">
+                    <Label className="text-[12px]">Teams (optional)</Label>
+                    <div className="space-y-1.5 rounded-md border border-border p-2">
+                      {availableTeams.map((t) => (
+                        <label key={t.id} className="flex items-center gap-2 text-[12px]">
+                          <Checkbox
+                            checked={teamIds.includes(t.id)}
+                            onCheckedChange={(v) =>
+                              setTeamIds((prev) =>
+                                v ? [...prev, t.id] : prev.filter((id) => id !== t.id),
+                              )
+                            }
+                          />
+                          {t.name}
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
               </div>
             ) : null}
           </div>
@@ -235,7 +267,7 @@ export function InviteMemberDialog({ onInvited }: { onInvited: () => void }) {
               Cancel
             </Button>
             <Button size="sm" className="h-8" disabled={busy} onClick={() => void submit()}>
-              {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null} Send invitation
+              {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null} Create invitation
             </Button>
           </DialogFooter>
         )}

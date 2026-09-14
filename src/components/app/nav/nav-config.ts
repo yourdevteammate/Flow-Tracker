@@ -14,7 +14,7 @@ import {
   UsersRound,
   Wallet,
 } from "lucide-react";
-import type { Capability } from "@/lib/permissions";
+import type { Capability, OrganizationRole } from "@/lib/permissions";
 import type { AppKey } from "@/lib/data/types";
 
 export interface NavRow {
@@ -25,6 +25,8 @@ export interface NavRow {
   capability?: Capability;
   app?: AppKey;
   hash?: string;
+  /** Roles that see this row. Omitted means every role. */
+  roles?: OrganizationRole[];
 }
 
 export interface NavSection {
@@ -35,10 +37,15 @@ export interface NavSection {
   match: string[];
   /** Section is hidden entirely unless the person holds one of these. */
   anyOf?: Capability[];
+  /** Roles that see this section. Omitted means every role. */
+  roles?: OrganizationRole[];
   rows: NavRow[];
   /** Extra panel content rendered under the rows. */
   extra?: "recentProjects" | "myTimer" | "projectList" | "connections" | "account";
 }
+
+const STAFF: OrganizationRole[] = ["owner", "admin", "manager"];
+const ADMINS: OrganizationRole[] = ["owner", "admin"];
 
 /**
  * Two-tier navigation map. Every entry points at a route that already exists —
