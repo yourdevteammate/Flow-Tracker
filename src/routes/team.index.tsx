@@ -33,9 +33,8 @@ import {
   useWeek,
 } from "@/components/app/common";
 import { useWorkspace } from "@/components/app/workspace";
-import { reviewTimesheet, saveMember } from "@/lib/data/actions";
 import { sumSeconds, utilization } from "@/lib/calc";
-import { formatDuration, formatMoney, isoDate, weekStartOf } from "@/lib/format";
+import { formatDuration, formatMoney, isoDate } from "@/lib/format";
 import { LOCAL_ROLE_LABEL, usePermissions } from "@/lib/permissions";
 import { OrganizationMembersPanel } from "@/components/app/org-members";
 import { PendingInvitationsPanel } from "@/components/app/pending-invitations";
@@ -46,9 +45,9 @@ import {
   reviewTimeOffRequest,
   type TimeOffRequestRow,
 } from "@/lib/time-off/api";
-import { fetchWorkspaceMembers } from "@/lib/team-time/api";
+import { fetchTeamTimeEntries, fetchWorkspaceMembers } from "@/lib/team-time/api";
 import type { IssuedInvitation } from "@/lib/members/api";
-import type { Member, Role } from "@/lib/data/types";
+import { approveTimesheet, fetchWorkspaceTimesheets, rejectTimesheet } from "@/lib/timesheets/api";
 
 export const Route = createFileRoute("/team/")({
   head: () => ({
@@ -199,11 +198,60 @@ export function CapacityTab() {
 }
 
 function ApprovalsTab() {
-  const { db, me, perms } = useWorkspace();
+  const { perms } = useWorkspace();
+  const { activeOrganization, activeWorkspace } = useOrganization();
   const week = useWeek();
   const weekIso = isoDate(week.start);
+  const weekEndIso = isoDate(addDays(week.start, 6));
   const [reject, setReject] = useState<string | null>(null);
   const [reason, setReason] = useState("");
+  const queryClient = useQueryClient();
+
+  const organizationId = activeOrganization?.id ?? null;
+  const workspaceId = activeWorkspace?.id ?? null;
+
+  const membersQuery = useQuery({
+    queryKey: ["workspace-members", workspaceId, organizationId],
+    queryFn: () => fetchWorkspaceMembers(workspaceId!, organizationId!),
+    enabled: !!organizationId && !!workspaceId && perms.canApprove,
+  });
+
+  const timesheetsQuery = useQuery({
+    queryKey: ["workspace-timesheets", workspaceId, weekIso],
+    queryFn: () => fetchWorkspaceTimesheets({ workspaceId: workspaceId!, periodStart: weekIso }),
+    enabled: !!workspaceId && perms.canApprove,
+  });
+
+  const entriesQuery = useQuery({
+    queryKey: ["team-time-entries-for-approvals", workspaceId, weekIso, weekEndIso],
+    queryFn: () =>
+      fetchTeamTimeEntries({ workspaceId: workspaceId!, fromDate: weekIso, toDate: weekEndIso }),
+    enabled: !!workspaceId && perms.canApprove,
+  });
+
+  const invalidateTimesheets = () =>
+    queryClient.invalidateQueries({ queryKey: ["workspace-timesheets", workspaceId, weekIso] });
+
+  const approveMutation = useMutation({
+    mutationFn: (timesheetId: string) => approveTimesheet(timesheetId),
+    onSuccess: () => {
+      toast.success("Timesheet approved");
+      invalidateTimesheets();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const rejectMutation = useMutation({
+    mutationFn: ({ timesheetId, reason }: { timesheetId: string; reason: string }) =>
+      rejectTimesheet(timesheetId, reason),
+    onSuccess: () => {
+      toast.success("Timesheet returned to the member");
+      setReason("");
+      setReject(null);
+      invalidateTimesheets();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
 
   if (!perms.canApprove) {
     return (
@@ -215,6 +263,41 @@ function ApprovalsTab() {
       </Panel>
     );
   }
+
+  if (!organizationId || !workspaceId) {
+    return (
+      <Panel>
+        <EmptyState title="No workspace selected" description="Pick a workspace to review timesheets." />
+      </Panel>
+    );
+  }
+
+  const isLoading =
+    membersQuery.isLoading || timesheetsQuery.isLoading || entriesQuery.isLoading;
+  const isError = membersQuery.isError || timesheetsQuery.isError || entriesQuery.isError;
+
+  if (isLoading) {
+    return (
+      <Panel>
+        <div className="p-6 text-center text-[13px] text-muted-foreground">Loading timesheets…</div>
+      </Panel>
+    );
+  }
+
+  if (isError) {
+    return (
+      <Panel>
+        <EmptyState
+          title="Couldn't load timesheets"
+          description="Something went wrong fetching timesheets. Try refreshing."
+        />
+      </Panel>
+    );
+  }
+
+  const members = membersQuery.data ?? [];
+  const timesheets = timesheetsQuery.data ?? [];
+  const entries = entriesQuery.data ?? [];
 
   return (
     <Panel
@@ -229,74 +312,76 @@ function ApprovalsTab() {
         />
       }
     >
-      <table className="w-full text-[13px]">
-        <tbody>
-          {db.members.map((m) => {
-            const entries = db.timeEntries.filter(
-              (e) => e.memberId === m.id && weekStartOf(e.date).getTime() === week.start.getTime(),
-            );
-            const sheet = db.timesheets.find((t) => t.memberId === m.id && t.weekStart === weekIso);
-            const status = sheet?.status ?? "draft";
-            return (
-              <tr key={m.id} className="border-b border-border last:border-0">
-                <td className="data-cell">
-                  <div className="flex items-center gap-2">
-                    <UserAvatar name={m.name} color={m.color} size={20} />
-                    <span>{m.name}</span>
-                  </div>
-                </td>
-                <td className="data-cell num w-[90px] text-right">
-                  {formatDuration(sumSeconds(entries))}
-                </td>
-                <td className="data-cell w-[120px]">
-                  <StatusBadge
-                    tone={
-                      status === "approved"
-                        ? "success"
-                        : status === "submitted"
-                          ? "primary"
-                          : status === "rejected"
-                            ? "danger"
-                            : "neutral"
-                    }
-                  >
-                    {status}
-                  </StatusBadge>
-                </td>
-                <td className="data-cell w-[190px] text-right">
-                  {status === "submitted" ? (
-                    <div className="flex justify-end gap-1">
-                      <Button
-                        size="sm"
-                        className="h-6 gap-1 px-2 text-[11px]"
-                        onClick={() => {
-                          reviewTimesheet(m.id, weekIso, "approved", me.id);
-                          toast.success(`Approved ${m.name}'s timesheet`);
-                        }}
-                      >
-                        <Check className="h-3 w-3" /> Approve
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="h-6 gap-1 px-2 text-[11px]"
-                        onClick={() => setReject(m.id)}
-                      >
-                        <X className="h-3 w-3" /> Reject
-                      </Button>
+      {members.length === 0 ? (
+        <EmptyState title="No members yet" />
+      ) : (
+        <table className="w-full text-[13px]">
+          <tbody>
+            {members.map((m) => {
+              const memberEntries = entries.filter((e) => e.membershipId === m.membershipId);
+              const sheet = timesheets.find((t) => t.membershipId === m.membershipId);
+              const status = sheet?.status ?? "draft";
+              return (
+                <tr key={m.membershipId} className="border-b border-border last:border-0">
+                  <td className="data-cell">
+                    <div className="flex items-center gap-2">
+                      <UserAvatar name={m.name} size={20} />
+                      <span>{m.name}</span>
                     </div>
-                  ) : status === "approved" ? (
-                    <span className="text-[11px] text-muted-foreground">
-                      Locked
-                      {sheet?.reviewedAt ? ` · ${format(new Date(sheet.reviewedAt), "MMM d")}` : ""}
-                    </span>
-                  ) : null}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+                  </td>
+                  <td className="data-cell num w-[90px] text-right">
+                    {formatDuration(
+                      memberEntries.reduce((sum, e) => sum + e.durationSeconds, 0),
+                    )}
+                  </td>
+                  <td className="data-cell w-[120px]">
+                    <StatusBadge
+                      tone={
+                        status === "approved"
+                          ? "success"
+                          : status === "submitted"
+                            ? "primary"
+                            : status === "rejected"
+                              ? "danger"
+                              : "neutral"
+                      }
+                    >
+                      {status}
+                    </StatusBadge>
+                  </td>
+                  <td className="data-cell w-[190px] text-right">
+                    {status === "submitted" && sheet ? (
+                      <div className="flex justify-end gap-1">
+                        <Button
+                          size="sm"
+                          className="h-6 gap-1 px-2 text-[11px]"
+                          disabled={approveMutation.isPending}
+                          onClick={() => approveMutation.mutate(sheet.id)}
+                        >
+                          <Check className="h-3 w-3" /> Approve
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-6 gap-1 px-2 text-[11px]"
+                          onClick={() => setReject(sheet.id)}
+                        >
+                          <X className="h-3 w-3" /> Reject
+                        </Button>
+                      </div>
+                    ) : status === "approved" ? (
+                      <span className="text-[11px] text-muted-foreground">
+                        Locked
+                        {sheet?.approvedAt ? ` · ${format(new Date(sheet.approvedAt), "MMM d")}` : ""}
+                      </span>
+                    ) : null}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
 
       <Dialog open={!!reject} onOpenChange={(v) => !v && setReject(null)}>
         <DialogContent className="sm:max-w-[420px]">
@@ -317,12 +402,8 @@ function ApprovalsTab() {
             </Button>
             <Button
               size="sm"
-              onClick={() => {
-                reviewTimesheet(reject!, weekIso, "rejected", me.id, reason);
-                toast.success("Timesheet returned to the member");
-                setReason("");
-                setReject(null);
-              }}
+              disabled={rejectMutation.isPending}
+              onClick={() => reject && rejectMutation.mutate({ timesheetId: reject, reason })}
             >
               Reject
             </Button>
