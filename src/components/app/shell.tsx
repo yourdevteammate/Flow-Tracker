@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
+  BarChart3,
   Clock,
   FolderKanban,
   Home,
@@ -10,6 +11,7 @@ import {
   Settings,
   Sun,
   Users,
+  ChevronsUpDown,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -19,6 +21,13 @@ import { useHydrated, useWorkspace } from "./workspace";
 import { GlobalTimer } from "./global-timer";
 import { usePermissions, type Capability } from "@/lib/permissions";
 import { useOrganization } from "@/lib/auth/organization-context";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { NavRail } from "./nav/rail";
 import { NavPanel } from "./nav/panel";
 import {
@@ -47,7 +56,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const ready = useHydrated();
   const { settings } = useWorkspace();
   const perms = usePermissions();
-  const { activeWorkspace } = useOrganization();
+  const { activeOrganization, activeWorkspace, workspaces, switchWorkspace } = useOrganization();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [pref, setPref] = useNavPreference();
 
@@ -111,7 +120,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           activeSection={activeSection}
           selected={currentKey ?? ""}
           onSelect={(key) => setSelected((prev) => (prev === key && !pref.pinned ? null : key))}
-          orgInitials={(activeWorkspace?.name ?? "CH").slice(0, 2).toUpperCase()}
+          orgInitials={(activeOrganization?.name ?? "CH").slice(0, 2).toUpperCase()}
         />
         {panelVisible ? (
           <NavPanel
@@ -141,6 +150,24 @@ export function AppShell({ children }: { children: ReactNode }) {
               <PanelLeftOpen className="h-4 w-4" />
             )}
           </Button>
+          {workspaces.length > 1 ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="sm" className="hidden h-7 max-w-[180px] gap-1 px-2 text-xs md:inline-flex">
+                  <span className="truncate">{activeWorkspace?.name ?? "Choose workspace"}</span>
+                  <ChevronsUpDown className="h-3.5 w-3.5 shrink-0" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="w-56">
+                <DropdownMenuLabel>Workspace</DropdownMenuLabel>
+                {workspaces.map((workspace) => (
+                  <DropdownMenuItem key={workspace.id} onSelect={() => switchWorkspace(workspace.id)}>
+                    {workspace.name}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : null}
           <GlobalTimer className="max-w-[620px] flex-1" />
           <div className="md:hidden">
             <ThemeToggle />
@@ -174,14 +201,17 @@ function ThemeToggle() {
 function MobileNav() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const perms = usePermissions();
-  const all: { to: string; label: string; icon: typeof Home; capability?: Capability }[] = [
+  const all: { to: string; label: string; icon: typeof Home; capability?: Capability; roles?: string[] }[] = [
     { to: "/dashboard", label: "Home", icon: Home },
-    { to: "/time", label: "Time", icon: Clock, capability: "time.view_own" },
-    { to: "/projects", label: "Work", icon: FolderKanban },
-    { to: "/team", label: "Team", icon: Users, capability: "time.view_team" },
-    { to: "/settings", label: "More", icon: Settings, capability: "organization.settings.view" },
+    { to: "/my-tasks", label: "My Work", icon: Clock, capability: "time.view_own" },
+    { to: "/projects", label: "Projects", icon: FolderKanban, capability: "projects.view" },
+    { to: "/team/time", label: "Team", icon: Users, capability: "time.view_team" },
+    { to: "/reports", label: "Insights", icon: BarChart3, capability: "reports.view" },
+    { to: "/settings", label: "Admin", icon: Settings, capability: "organization.settings.view", roles: ["owner", "admin"] },
   ];
-  const items = all.filter((i) => !i.capability || perms.has(i.capability));
+  const items = all.filter((i) =>
+    (!i.capability || perms.has(i.capability)) && (!i.roles || (perms.role && i.roles.includes(perms.role))),
+  );
   return (
     <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t border-border bg-surface md:hidden">
       {items.map((i) => {
