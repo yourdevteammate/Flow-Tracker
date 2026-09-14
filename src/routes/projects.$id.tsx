@@ -409,9 +409,33 @@ function TasksTab({
   };
 
   const add = useMutation({
-    mutationFn: ({ title, sectionId }: { title: string; sectionId: string | null }) =>
-      createTask(project.id, { title: title.trim(), sectionId }),
-    onSuccess: refresh,
+    mutationFn: async ({
+      title,
+      sectionId,
+      assigneeIds,
+    }: {
+      title: string;
+      sectionId: string | null;
+      assigneeIds?: string[];
+    }) => {
+      // People picked in the inline row may not belong to the project yet;
+      // the create RPC only accepts eligible project members.
+      const ids = assigneeIds ?? [];
+      if (ids.length) {
+        const current = new Set((peopleQuery.data ?? []).map((m) => m.membershipId));
+        const missing = ids.filter((id) => !current.has(id));
+        if (missing.length) await addProjectMembers(project.id, missing);
+      }
+      await createTask(project.id, {
+        title: title.trim(),
+        sectionId,
+        ...(ids.length ? { assigneeIds: ids } : {}),
+      });
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["project-members", project.id] });
+      refresh();
+    },
     onError: (e: Error) => toast.error(e.message),
   });
 
