@@ -193,7 +193,7 @@ function MyTasksPage() {
         onOpenChange={(open) => (!open ? setOpenTaskId(null) : null)}
         canEdit
         canDelete={false}
-        people={[]}
+        
         sections={[]}
         onChanged={() => void refresh()}
         onOpenTask={(id) => setOpenTaskId(id)}

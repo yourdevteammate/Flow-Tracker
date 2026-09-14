@@ -53,6 +53,10 @@ import { AccessDenied } from "@/components/app/permission";
 import { useOrganization } from "@/lib/auth/organization-context";
 import { useIdentity } from "@/components/app/workspace";
 import { TaskTimerButton } from "@/components/app/task-timer-button";
+import {
+  NewTaskAssigneePicker,
+  TaskAssigneeControl,
+} from "@/components/app/task-assignee-picker";
 import { fetchMyTaskTotals } from "@/lib/time/api";
 import { formatDuration } from "@/lib/format";
 import { usePermissions } from "@/lib/permissions";
@@ -405,9 +409,33 @@ function TasksTab({
   };
 
   const add = useMutation({
-    mutationFn: ({ title, sectionId }: { title: string; sectionId: string | null }) =>
-      createTask(project.id, { title: title.trim(), sectionId }),
-    onSuccess: refresh,
+    mutationFn: async ({
+      title,
+      sectionId,
+      assigneeIds,
+    }: {
+      title: string;
+      sectionId: string | null;
+      assigneeIds?: string[];
+    }) => {
+      // People picked in the inline row may not belong to the project yet;
+      // the create RPC only accepts eligible project members.
+      const ids = assigneeIds ?? [];
+      if (ids.length) {
+        const current = new Set((peopleQuery.data ?? []).map((m) => m.membershipId));
+        const missing = ids.filter((id) => !current.has(id));
+        if (missing.length) await addProjectMembers(project.id, missing);
+      }
+      await createTask(project.id, {
+        title: title.trim(),
+        sectionId,
+        ...(ids.length ? { assigneeIds: ids } : {}),
+      });
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["project-members", project.id] });
+      refresh();
+    },
     onError: (e: Error) => toast.error(e.message),
   });
 
@@ -682,9 +710,15 @@ function TasksTab({
                     <TaskCard
                       key={t.id}
                       task={t}
+                      projectId={project.id}
+                      organizationId={project.organizationId}
+                      workspaceId={project.workspaceId}
+                      canEdit={canEdit}
+                      canManageMembers={canManage}
                       draggable={canEdit}
                       onDragStart={() => setDragId(t.id)}
                       onOpen={() => setOpenTaskId(t.id)}
+                      onChanged={refresh}
                     />
                   ))}
               </div>
@@ -731,12 +765,16 @@ function TasksTab({
                         key={t.id}
                         task={t}
                         projectId={project.id}
+                        organizationId={project.organizationId}
+                        workspaceId={project.workspaceId}
                         trackedSeconds={taskTotals[t.id] ?? 0}
                         canEdit={canEdit}
+                        canManageMembers={canManage}
                         draggable={canEdit && sort === "position"}
                         onDragStart={() => setDragId(t.id)}
                         onOpen={() => setOpenTaskId(t.id)}
                         onToggle={(next) => changeStatus.mutate({ id: t.id, next })}
+                        onChanged={refresh}
                       />
                     ))}
                     {canEdit ? (
@@ -744,8 +782,16 @@ function TasksTab({
                         sectionName={group.name}
                         pending={add.isPending}
                         focusNonce={groupIndex === 0 ? focusNonce : 0}
-                        onAdd={(newTitle) =>
-                          add.mutateAsync({ title: newTitle, sectionId: group.id })
+                        projectId={project.id}
+                        organizationId={project.organizationId}
+                        workspaceId={project.workspaceId}
+                        canManageMembers={canManage}
+                        onAdd={(newTitle, assigneeIds) =>
+                          add.mutateAsync({
+                            title: newTitle,
+                            sectionId: group.id,
+                            assigneeIds,
+                          })
                         }
                       />
                     ) : !group.tasks.length ? (
@@ -767,6 +813,7 @@ function TasksTab({
         canEdit={canEdit}
         canDelete={canManage}
         people={people}
+        canManageMembers={canManage}
         sections={sections}
         onChanged={refresh}
         onOpenTask={(id) => setOpenTaskId(id)}
@@ -849,14 +896,23 @@ function InlineTaskInput({
   sectionName,
   pending,
   focusNonce = 0,
+  projectId,
+  organizationId,
+  workspaceId,
+  canManageMembers,
   onAdd,
 }: {
   sectionName: string;
   pending: boolean;
   focusNonce?: number;
-  onAdd: (title: string) => Promise<unknown>;
+  projectId: string;
+  organizationId: string | null;
+  workspaceId: string | null;
+  canManageMembers: boolean;
+  onAdd: (title: string, assigneeIds: string[]) => Promise<unknown>;
 }) {
   const [value, setValue] = useState("");
+  const [assigneeIds, setAssigneeIds] = useState<string[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (focusNonce > 0) inputRef.current?.focus();
@@ -864,8 +920,9 @@ function InlineTaskInput({
   const submit = async () => {
     const next = value.trim();
     if (!next || pending) return;
-    await onAdd(next);
+    await onAdd(next, assigneeIds);
     setValue("");
+    setAssigneeIds([]);
   };
   return (
     <div className={`${TASK_GRID} h-11 items-center px-3`}>
@@ -885,6 +942,16 @@ function InlineTaskInput({
         />
       </div>
       <span />
+      <div className="flex min-w-0 items-center pr-3">
+        <NewTaskAssigneePicker
+          projectId={projectId}
+          organizationId={organizationId}
+          workspaceId={workspaceId}
+          selected={assigneeIds}
+          canManageMembers={canManageMembers}
+          onChange={setAssigneeIds}
+        />
+      </div>
     </div>
   );
 }
@@ -892,21 +959,29 @@ function InlineTaskInput({
 function TaskRowLine({
   task,
   projectId,
+  organizationId,
+  workspaceId,
   trackedSeconds,
   canEdit,
+  canManageMembers,
   draggable,
   onDragStart,
   onOpen,
   onToggle,
+  onChanged,
 }: {
   task: TaskRow;
   projectId: string;
+  organizationId: string | null;
+  workspaceId: string | null;
   trackedSeconds: number;
   canEdit: boolean;
+  canManageMembers: boolean;
   draggable: boolean;
   onDragStart: () => void;
   onOpen: () => void;
   onToggle: (next: TaskStatus) => void;
+  onChanged: () => void;
 }) {
   const overdue =
     task.dueDate &&
@@ -953,19 +1028,16 @@ function TaskRowLine({
         />
       </div>
       <div className="flex min-w-0 items-center gap-1.5 pr-3 text-[12px] text-muted-foreground">
-        {task.assignees[0] ? (
-          <>
-            <UserAvatar name={task.assignees[0].name} size={22} />
-            <span className="truncate">{task.assignees[0].name}</span>
-            {task.assignees.length > 1 ? (
-              <span className="shrink-0">+{task.assignees.length - 1}</span>
-            ) : null}
-          </>
-        ) : (
-          <span className="flex items-center gap-1.5">
-            <CircleUser className="h-4 w-4 shrink-0 opacity-60" />
-          </span>
-        )}
+        <TaskAssigneeControl
+          taskId={task.id}
+          projectId={projectId}
+          organizationId={organizationId}
+          workspaceId={workspaceId}
+          assignees={task.assignees}
+          canEdit={canEdit}
+          canManageMembers={canManageMembers}
+          onChanged={onChanged}
+        />
       </div>
       <span
         className={`flex min-w-0 items-center gap-1.5 text-[12px] ${overdue ? "text-destructive" : "text-muted-foreground"}`}
@@ -1008,33 +1080,54 @@ function TaskRowLine({
 
 function TaskCard({
   task,
+  projectId,
+  organizationId,
+  workspaceId,
+  canEdit,
+  canManageMembers,
   draggable,
   onDragStart,
   onOpen,
+  onChanged,
 }: {
   task: TaskRow;
+  projectId: string;
+  organizationId: string | null;
+  workspaceId: string | null;
+  canEdit: boolean;
+  canManageMembers: boolean;
   draggable: boolean;
   onDragStart: () => void;
   onOpen: () => void;
+  onChanged: () => void;
 }) {
   return (
-    <button
-      type="button"
+    <div
       draggable={draggable}
       onDragStart={onDragStart}
-      onClick={onOpen}
-      className="block w-full rounded border border-border bg-surface p-2.5 text-left hover:border-primary"
+      className="w-full rounded border border-border bg-surface p-2.5 text-left hover:border-primary"
     >
-      <div className="text-[13px]">{task.title}</div>
+      <button type="button" onClick={onOpen} className="block w-full text-left text-[13px]">
+        {task.title}
+      </button>
       <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
         <StatusBadge tone={PRIORITY_TONE[task.priority]}>
           {TASK_PRIORITY_LABEL[task.priority]}
         </StatusBadge>
         {task.blocked ? <StatusBadge tone="warning">Blocked</StatusBadge> : null}
-        <span>{task.assignees.map((a) => a.name).join(", ") || "Unassigned"}</span>
+        <TaskAssigneeControl
+          taskId={task.id}
+          projectId={projectId}
+          organizationId={organizationId}
+          workspaceId={workspaceId}
+          assignees={task.assignees}
+          canEdit={canEdit}
+          canManageMembers={canManageMembers}
+          onChanged={onChanged}
+        />
         {task.dueDate ? <span>· {task.dueDate}</span> : null}
       </div>
-    </button>
+    </div>
   );
 }
 

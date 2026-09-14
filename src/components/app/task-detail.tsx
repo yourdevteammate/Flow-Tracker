@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/select";
 import { ConfirmDialog, EmptyState, StatusBadge, UserAvatar } from "@/components/app/common";
 import type { ProjectMemberRow, SectionRow } from "@/lib/projects/api";
+import { TaskAssigneeControl } from "@/components/app/task-assignee-picker";
 import {
   TASK_ACTION_LABEL,
   TASK_PRIORITIES,
@@ -53,7 +54,6 @@ import {
   mentionSegments,
   removeTaskDependency,
   removeTaskTag,
-  setTaskAssignees,
   setTaskStatus,
   signedAttachmentUrl,
   updateTask,
@@ -79,7 +79,9 @@ export interface TaskDetailProps {
   onOpenChange: (open: boolean) => void;
   canEdit: boolean;
   canDelete: boolean;
-  people: ProjectMemberRow[];
+  /** Whether the viewer may add people to the project while assigning. */
+  canManageMembers?: boolean;
+  people?: ProjectMemberRow[];
   sections: SectionRow[];
   onChanged: () => void;
   /** Opens a different task inside the same drawer (subtasks, dependencies). */
@@ -101,7 +103,7 @@ function TaskDetailBody({
   taskId,
   canEdit,
   canDelete,
-  people,
+  canManageMembers,
   sections,
   onChanged,
   onOpenTask,
@@ -152,11 +154,6 @@ function TaskDetailBody({
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const assignees = useMutation({
-    mutationFn: (ids: string[]) => setTaskAssignees(taskId, ids),
-    onSuccess: refresh,
-    onError: (e: Error) => toast.error(e.message),
-  });
 
   const remove = useMutation({
     mutationFn: () => deleteTask(taskId),
@@ -236,9 +233,7 @@ function TaskDetailBody({
             ) : null}
           </div>
         </div>
-        <Button size="sm" variant="ghost" className="h-8" onClick={() => onOpenChange(false)}>
-          <X className="h-4 w-4" />
-        </Button>
+        {/* The sheet renders its own close control; a second one is duplicate UI. */}
       </div>
 
       <div className="flex-1 space-y-4 p-4">
@@ -334,11 +329,16 @@ function TaskDetailBody({
         </div>
 
         <Field label="Assignees">
-          <AssigneePicker
-            people={people}
-            selected={task.assignees.map((a) => a.membershipId)}
-            disabled={!canEdit}
-            onChange={(ids) => assignees.mutate(ids)}
+          <TaskAssigneeControl
+            taskId={task.id}
+            projectId={task.projectId}
+            organizationId={task.organizationId}
+            workspaceId={task.workspaceId}
+            assignees={task.assignees}
+            canEdit={canEdit}
+            canManageMembers={canManageMembers ?? canDelete}
+            variant="field"
+            onChanged={refresh}
           />
         </Field>
 
@@ -430,43 +430,6 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-function AssigneePicker({
-  people,
-  selected,
-  disabled,
-  onChange,
-}: {
-  people: ProjectMemberRow[];
-  selected: string[];
-  disabled: boolean;
-  onChange: (ids: string[]) => void;
-}) {
-  const toggle = (id: string) =>
-    onChange(selected.includes(id) ? selected.filter((s) => s !== id) : [...selected, id]);
-  if (!people.length)
-    return <p className="text-[12px] text-muted-foreground">No project members yet.</p>;
-  return (
-    <div className="flex flex-wrap gap-1.5">
-      {people.map((p) => {
-        const on = selected.includes(p.membershipId);
-        return (
-          <button
-            key={p.membershipId}
-            type="button"
-            disabled={disabled}
-            onClick={() => toggle(p.membershipId)}
-            className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-1 text-[12px] transition ${
-              on ? "border-primary bg-primary/10 text-foreground" : "border-border text-muted-foreground"
-            } ${disabled ? "opacity-60" : "hover:border-primary"}`}
-          >
-            <UserAvatar name={p.name} size={16} />
-            {p.name}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
 
 function TagsSection({
   task,
