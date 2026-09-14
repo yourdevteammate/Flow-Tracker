@@ -132,16 +132,18 @@ export const ROLE_CAPABILITIES: Record<OrganizationRole, readonly Capability[]> 
     "reports.view",
     "reports.view_team",
   ],
+  // Standard employee: own work and own time only. No reports, no billing,
+  // no visibility of anyone else's time.
   member: [
     "members.view",
-    "reports.view",
     "teams.view",
     "projects.view",
     "tasks.create",
     "time.view_own",
     "time.edit_own",
   ],
-  guest: ["projects.view", "reports.view", "time.view_own", "time.edit_own"],
+  // External collaborator: explicitly shared projects plus own time.
+  guest: ["projects.view", "time.view_own", "time.edit_own"],
 };
 
 export function hasCapability(
@@ -160,4 +162,5 @@ export const ROLE_LABEL: Record<OrganizationRole, string> = {
   guest: "Guest",
 };
 
-export const ROLE_ORDER: OrganizationRole[] = ["owner", "admin", "manager", "member", "guest"];
+/** Display order. "admin" is legacy-only and never offered. */
+export const ROLE_ORDER: OrganizationRole[] = ["owner", "manager", "member", "guest"];
