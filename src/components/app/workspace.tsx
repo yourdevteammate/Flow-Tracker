@@ -4,6 +4,7 @@ import { usePermissions } from "@/lib/permissions";
 import type { Member, Role } from "@/lib/data/types";
 import { useAuth } from "@/lib/auth/auth-context";
 import { useOrganization, type OrgRole } from "@/lib/auth/organization-context";
+import { useWorkspaceSettings } from "@/lib/settings/use-workspace-settings";
 
 /** Maps the production organization role onto the local UI role vocabulary. */
 const ROLE_MAP: Record<OrgRole, Role> = {
