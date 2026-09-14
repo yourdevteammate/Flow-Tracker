@@ -14,6 +14,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { RouteGate } from "@/components/app/route-gate";
 import { AuthProvider } from "@/lib/auth/auth-context";
 import { OrganizationProvider } from "@/lib/auth/organization-context";
+import { PlatformProvider } from "@/lib/platform";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
@@ -144,13 +145,15 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <OrganizationProvider>
-          <TooltipProvider delayDuration={200}>
-            <RouteGate>
-              {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-              <Outlet />
-            </RouteGate>
-            <Toaster position="bottom-right" />
-          </TooltipProvider>
+          <PlatformProvider>
+            <TooltipProvider delayDuration={200}>
+              <RouteGate>
+                {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+                <Outlet />
+              </RouteGate>
+              <Toaster position="bottom-right" />
+            </TooltipProvider>
+          </PlatformProvider>
         </OrganizationProvider>
       </AuthProvider>
     </QueryClientProvider>
