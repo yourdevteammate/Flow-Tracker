@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AuthError, AuthShell } from "@/components/auth/auth-shell";
 import { useAuth } from "@/lib/auth/auth-context";
+import { readInviteToken } from "@/lib/members/pending-invite";
 
 interface AuthSearch {
   invite?: string;
@@ -61,8 +62,9 @@ function SignupPage() {
       setSentTo(mail);
       return;
     }
-    if (invite) {
-      void navigate({ to: "/invite/$token", params: { token: invite }, replace: true });
+    const pendingInvite = invite ?? readInviteToken();
+    if (pendingInvite) {
+      void navigate({ to: "/invite/$token", params: { token: pendingInvite }, replace: true });
       return;
     }
     void navigate({ to: "/onboarding", replace: true });
