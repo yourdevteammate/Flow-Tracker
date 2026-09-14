@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { addDays, format } from "date-fns";
 import { CalendarPlus, Square, TimerOff } from "lucide-react";
 import { toast } from "sonner";
@@ -24,22 +25,39 @@ import {
   WeekNavigator,
   useWeek,
 } from "@/components/app/common";
-import { useTick, useWorkspace } from "@/components/app/workspace";
+import { useIdentity, useTick } from "@/components/app/workspace";
+import { useOrganization } from "@/lib/auth/organization-context";
+import { usePermissions } from "@/lib/permissions/use-permissions";
+import { useWorkspaceSettings } from "@/lib/settings/use-workspace-settings";
 import { MyDay } from "@/components/app/my-day";
 import { TimeEntryFormDialog } from "@/components/app/time-entry-form";
-import { useIdentity } from "@/components/app/workspace";
-import { createTimeOff, stopTimer } from "@/lib/data/actions";
+import { stopTimer } from "@/lib/time/api";
 import {
-  billableSeconds,
-  costOf,
-  projectStats,
-  revenueOf,
-  runningSeconds,
-  sumSeconds,
-  utilization,
-} from "@/lib/calc";
-import { formatDuration, formatMoney, formatStopwatch, isoDate, weekStartOf } from "@/lib/format";
-import type { ID } from "@/lib/data/types";
+  fetchWorkspaceMembers,
+  fetchWorkspaceProjects,
+  fetchWorkspaceTeams,
+  fetchWorkspaceTimers,
+  fetchTeamTimeEntries,
+  summarizeByMember,
+  type TeamMemberInfo,
+  type TeamTimeEntry,
+} from "@/lib/team-time/api";
+import {
+  fetchProjectMeta,
+  fetchProjectMemberRates,
+  fetchMemberRates,
+  type ProjectMeta,
+  type MemberRate,
+  type ProjectMemberRate,
+} from "@/lib/reports/api";
+import {
+  fetchTimeOffRequests,
+  fetchTimeOffTypes,
+  createTimeOffRequest,
+  type TimeOffRequestRow,
+} from "@/lib/time-off/api";
+import { fetchExpenses, fetchExpenseCategories } from "@/lib/expenses/api";
+import { formatDuration, formatMoney, formatStopwatch, isoDate } from "@/lib/format";
 
 export const Route = createFileRoute("/dashboard")({
   head: () => ({
@@ -63,20 +81,25 @@ export const Route = createFileRoute("/dashboard")({
 });
 
 function HomePage() {
-  const { db, me, perms } = useWorkspace();
+  const identity = useIdentity();
+  const perms = usePermissions();
+  const { activeOrganization, activeWorkspace } = useOrganization();
   const week = useWeek();
   const [addTimeOpen, setAddTimeOpen] = useState(false);
-  const identity = useIdentity();
-  const [timeDefaults, setTimeDefaults] = useState<{ date: string; memberId: ID } | null>(null);
+  const [timeDefaults, setTimeDefaults] = useState<{ date: string; memberId: string } | null>(null);
+
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening";
 
   return (
     <div>
       <div className="border-b border-border bg-surface px-5 py-4">
         <h1 className="text-[17px] font-semibold">
-          Good {new Date().getHours() < 12 ? "morning" : new Date().getHours() < 18 ? "afternoon" : "evening"}, {me.name.split(" ")[0]}
+          Good {greeting}, {identity.name.split(" ")[0]}
         </h1>
         <p className="mt-0.5 text-xs text-muted-foreground">
-          {db.workspace.name} · {format(new Date(), "EEEE, MMMM d, yyyy")}
+          {activeWorkspace?.name || activeOrganization?.name || "Workspace"} ·{" "}
+          {format(new Date(), "EEEE, MMMM d, yyyy")}
         </p>
       </div>
 
@@ -111,44 +134,104 @@ function HomePage() {
       <TimeEntryFormDialog
         open={addTimeOpen}
         onOpenChange={setAddTimeOpen}
-        workspaceId={identity.workspaceId}
+        workspaceId={identity.workspaceId ?? ""}
         defaults={{ date: timeDefaults?.date }}
       />
     </div>
   );
 }
 
+/* ------------------------------------------------------------------ *
+ * Live timers
+ * ------------------------------------------------------------------ */
+
 function LiveTimers() {
-  const { db, me, perms } = useWorkspace();
+  const identity = useIdentity();
+  const perms = usePermissions();
+  const queryClient = useQueryClient();
   useTick();
+  const workspaceId = identity.workspaceId;
+  const organizationId = identity.organizationId;
   const today = isoDate(new Date());
-  const [stopTarget, setStopTarget] = useState<ID | null>(null);
+  const [stopTarget, setStopTarget] = useState<{ timerId: string; name: string } | null>(null);
   const [reason, setReason] = useState("");
 
-  // Members and guests only ever see their own tracking activity.
-  const visible = perms.canSeeOthersTime ? db.members : db.members.filter((m) => m.id === me.id);
-  const rows = visible.map((m) => {
-    const timer = db.activeTimers.find((t) => t.memberId === m.id);
-    const todaySeconds = sumSeconds(db.timeEntries.filter((e) => e.memberId === m.id && e.date === today));
-    const onLeave = db.timeOffRequests.some(
-      (r) => r.memberId === m.id && r.status === "approved" && today >= r.startDate && today <= r.endDate,
-    );
-    const task = db.tasks.find((t) => t.id === timer?.taskId);
-    const project = db.projects.find((p) => p.id === timer?.projectId);
+  const membersQuery = useQuery({
+    queryKey: ["workspace-members", workspaceId, organizationId],
+    queryFn: () => fetchWorkspaceMembers(workspaceId!, organizationId!),
+    enabled: !!workspaceId && !!organizationId,
+  });
+  const timersQuery = useQuery({
+    queryKey: ["workspace-timers", workspaceId],
+    queryFn: () => fetchWorkspaceTimers(workspaceId!),
+    enabled: !!workspaceId,
+    refetchInterval: 15_000,
+  });
+  const todayEntriesQuery = useQuery({
+    queryKey: ["dashboard-today-entries", workspaceId, today],
+    queryFn: () =>
+      fetchTeamTimeEntries({ workspaceId: workspaceId!, fromDate: today, toDate: today }),
+    enabled: !!workspaceId,
+  });
+  const timeOffTodayQuery = useQuery({
+    queryKey: ["dashboard-timeoff-today", organizationId, workspaceId, today],
+    queryFn: () =>
+      fetchTimeOffRequests({
+        organizationId: organizationId!,
+        workspaceId: workspaceId!,
+        status: "approved",
+        fromDate: today,
+        toDate: today,
+      }),
+    enabled: !!organizationId && !!workspaceId,
+  });
+
+  const stopMutation = useMutation({
+    mutationFn: (timerId: string) => stopTimer(timerId, true),
+    onSuccess: () => {
+      toast.success("Timer stopped");
+      queryClient.invalidateQueries({ queryKey: ["workspace-timers"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard-today-entries"] });
+      setReason("");
+      setStopTarget(null);
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const isLoading =
+    membersQuery.isLoading || timersQuery.isLoading || todayEntriesQuery.isLoading || timeOffTodayQuery.isLoading;
+  const isError =
+    membersQuery.isError || timersQuery.isError || todayEntriesQuery.isError || timeOffTodayQuery.isError;
+
+  const members = membersQuery.data ?? [];
+  const timers = timersQuery.data ?? [];
+  const todayEntries = todayEntriesQuery.data ?? [];
+  const onLeaveIds = new Set((timeOffTodayQuery.data ?? []).map((r) => r.membershipId));
+
+  const rows = members.map((m) => {
+    const timer = timers.find((t) => t.membershipId === m.membershipId);
+    const todaySeconds = todayEntries
+      .filter((e) => e.membershipId === m.membershipId)
+      .reduce((a, e) => a + e.durationSeconds, 0);
+    const status = timer
+      ? "working"
+      : onLeaveIds.has(m.membershipId)
+        ? "time_off"
+        : todaySeconds > 0
+          ? "idle"
+          : "none";
     return {
       member: m,
       timer,
       todaySeconds,
-      status: timer ? "working" : onLeave ? "time_off" : todaySeconds > 0 ? "idle" : "none",
-      taskLabel: task?.title ?? timer?.note ?? "—",
-      projectLabel: project?.name ?? "—",
+      status,
+      taskLabel: timer?.taskTitle ?? timer?.description ?? "—",
+      projectLabel: timer?.projectName ?? "—",
     };
   });
 
   const order = { working: 0, idle: 1, time_off: 2, none: 3 } as const;
   rows.sort((a, b) => order[a.status as keyof typeof order] - order[b.status as keyof typeof order]);
-
-  const target = db.members.find((m) => m.id === stopTarget);
 
   return (
     <Panel
@@ -160,61 +243,73 @@ function LiveTimers() {
         </Link>
       }
     >
-      <table className="w-full text-[13px]">
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.member.id} className="border-b border-border last:border-0 hover:bg-accent/50">
-              <td className="data-cell w-[220px]">
-                <div className="flex items-center gap-2">
-                  <UserAvatar name={r.member.name} color={r.member.color} />
-                  <span className="truncate font-medium">{r.member.name}</span>
-                </div>
-              </td>
-              <td className="data-cell">
-                <div className="truncate">{r.taskLabel}</div>
-                <div className="truncate text-[11px] text-muted-foreground">{r.projectLabel}</div>
-              </td>
-              <td className="data-cell w-[130px]">
-                {r.status === "working" ? (
-                  <StatusBadge tone="success">Working</StatusBadge>
-                ) : r.status === "idle" ? (
-                  <StatusBadge tone="neutral">Idle</StatusBadge>
-                ) : r.status === "time_off" ? (
-                  <StatusBadge tone="primary">Time off</StatusBadge>
-                ) : (
-                  <StatusBadge tone="warning">No time today</StatusBadge>
-                )}
-              </td>
-              <td className="data-cell num w-[90px] text-right text-muted-foreground">
-                {formatDuration(r.todaySeconds)}
-              </td>
-              <td className="data-cell num w-[90px] text-right font-semibold">
-                {r.timer ? formatStopwatch(runningSeconds(r.timer.startedAt)) : "—"}
-              </td>
-              <td className="data-cell w-[70px] text-right">
-                {r.timer && perms.canApprove && r.member.id !== me.id ? (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    className="h-6 px-1.5 text-[11px]"
-                    onClick={() => setStopTarget(r.member.id)}
-                  >
-                    <Square className="mr-1 h-3 w-3" /> Stop
-                  </Button>
-                ) : null}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {isLoading ? (
+        <div className="p-6 text-center text-[13px] text-muted-foreground">Loading live timers…</div>
+      ) : isError ? (
+        <EmptyState title="Couldn't load live timers" description="Try refreshing the page." />
+      ) : rows.length === 0 ? (
+        <EmptyState title="No team members yet" />
+      ) : (
+        <table className="w-full text-[13px]">
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.member.membershipId} className="border-b border-border last:border-0 hover:bg-accent/50">
+                <td className="data-cell w-[220px]">
+                  <div className="flex items-center gap-2">
+                    <UserAvatar name={r.member.name} />
+                    <span className="truncate font-medium">{r.member.name}</span>
+                  </div>
+                </td>
+                <td className="data-cell">
+                  <div className="truncate">{r.taskLabel}</div>
+                  <div className="truncate text-[11px] text-muted-foreground">{r.projectLabel}</div>
+                </td>
+                <td className="data-cell w-[130px]">
+                  {r.status === "working" ? (
+                    <StatusBadge tone="success">Working</StatusBadge>
+                  ) : r.status === "idle" ? (
+                    <StatusBadge tone="neutral">Idle</StatusBadge>
+                  ) : r.status === "time_off" ? (
+                    <StatusBadge tone="primary">Time off</StatusBadge>
+                  ) : (
+                    <StatusBadge tone="warning">No time today</StatusBadge>
+                  )}
+                </td>
+                <td className="data-cell num w-[90px] text-right text-muted-foreground">
+                  {formatDuration(r.todaySeconds)}
+                </td>
+                <td className="data-cell num w-[90px] text-right font-semibold">
+                  {r.timer
+                    ? formatStopwatch(
+                        Math.max(0, Math.floor((Date.now() - new Date(r.timer.startedAt).getTime()) / 1000)),
+                      )
+                    : "—"}
+                </td>
+                <td className="data-cell w-[70px] text-right">
+                  {r.timer && perms.canApprove && r.member.membershipId !== identity.membershipId ? (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-6 px-1.5 text-[11px]"
+                      onClick={() => setStopTarget({ timerId: r.timer!.id, name: r.member.name })}
+                    >
+                      <Square className="mr-1 h-3 w-3" /> Stop
+                    </Button>
+                  ) : null}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
 
       <Dialog open={!!stopTarget} onOpenChange={(v) => !v && setStopTarget(null)}>
         <DialogContent className="sm:max-w-[420px]">
           <DialogHeader>
-            <DialogTitle>Stop {target?.name}'s timer</DialogTitle>
+            <DialogTitle>Stop {stopTarget?.name}'s timer</DialogTitle>
           </DialogHeader>
           <div className="space-y-1.5">
-            <Label className="text-xs">Reason (recorded in activity history)</Label>
+            <Label className="text-xs">Reason (for your own reference)</Label>
             <Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. forgot to stop timer" />
           </div>
           <DialogFooter>
@@ -223,15 +318,13 @@ function LiveTimers() {
             </Button>
             <Button
               size="sm"
+              disabled={stopMutation.isPending}
               onClick={() => {
                 if (!reason.trim()) {
                   toast.error("A short reason is required.");
                   return;
                 }
-                stopTimer(stopTarget!, me.id, reason.trim());
-                toast.success("Timer stopped", { description: "Recorded in activity history." });
-                setReason("");
-                setStopTarget(null);
+                stopMutation.mutate(stopTarget!.timerId);
               }}
             >
               Stop timer
@@ -243,16 +336,40 @@ function LiveTimers() {
   );
 }
 
+/* ------------------------------------------------------------------ *
+ * Team timesheet snapshot
+ * ------------------------------------------------------------------ */
+
 function TeamSnapshot({
   week,
   onCell,
 }: {
   week: ReturnType<typeof useWeek>;
-  onCell: (memberId: ID, date: string) => void;
+  onCell: (memberId: string, date: string) => void;
 }) {
-  const { db } = useWorkspace();
+  const identity = useIdentity();
+  const workspaceId = identity.workspaceId;
+  const organizationId = identity.organizationId;
   const days = Array.from({ length: 7 }, (_, i) => addDays(week.start, i));
-  const normal = db.settings.tracking;
+  const fromDate = isoDate(week.start);
+  const toDate = isoDate(days[6]!);
+
+  const membersQuery = useQuery({
+    queryKey: ["workspace-members", workspaceId, organizationId],
+    queryFn: () => fetchWorkspaceMembers(workspaceId!, organizationId!),
+    enabled: !!workspaceId && !!organizationId,
+  });
+  const entriesQuery = useQuery({
+    queryKey: ["dashboard-week-entries", workspaceId, fromDate, toDate],
+    queryFn: () => fetchTeamTimeEntries({ workspaceId: workspaceId!, fromDate, toDate }),
+    enabled: !!workspaceId,
+  });
+
+  const isLoading = membersQuery.isLoading || entriesQuery.isLoading;
+  const isError = membersQuery.isError || entriesQuery.isError;
+  const members = membersQuery.data ?? [];
+  const entries = entriesQuery.data ?? [];
+  const summaries = summarizeByMember(members, entries, days.map((d) => isoDate(d)));
 
   return (
     <Panel
@@ -262,73 +379,120 @@ function TeamSnapshot({
         <WeekNavigator start={week.start} onPrev={week.prev} onNext={week.next} onToday={week.today} />
       }
     >
-      <table className="w-full min-w-[640px] text-[13px]">
-        <thead>
-          <tr className="border-b border-border text-[11px] tracking-wide text-muted-foreground uppercase">
-            <th className="data-cell text-left font-medium">Member</th>
-            {days.map((d) => (
-              <th key={d.toISOString()} className="data-cell text-right font-medium">
-                {format(d, "EEE")}
-              </th>
-            ))}
-            <th className="data-cell text-right font-medium">Total</th>
-          </tr>
-        </thead>
-        <tbody>
-          {db.members.map((m) => {
-            const weekEntries = db.timeEntries.filter(
-              (e) => e.memberId === m.id && weekStartOf(e.date).getTime() === week.start.getTime(),
-            );
-            const total = sumSeconds(weekEntries);
-            return (
-              <tr key={m.id} className="border-b border-border last:border-0">
+      {isLoading ? (
+        <div className="p-6 text-center text-[13px] text-muted-foreground">Loading timesheet…</div>
+      ) : isError ? (
+        <EmptyState title="Couldn't load the team timesheet" description="Try refreshing the page." />
+      ) : members.length === 0 ? (
+        <EmptyState title="No team members yet" />
+      ) : (
+        <table className="w-full min-w-[640px] text-[13px]">
+          <thead>
+            <tr className="border-b border-border text-[11px] tracking-wide text-muted-foreground uppercase">
+              <th className="data-cell text-left font-medium">Member</th>
+              {days.map((d) => (
+                <th key={d.toISOString()} className="data-cell text-right font-medium">
+                  {format(d, "EEE")}
+                </th>
+              ))}
+              <th className="data-cell text-right font-medium">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            {summaries.map((s) => (
+              <tr key={s.member.membershipId} className="border-b border-border last:border-0">
                 <td className="data-cell">
                   <div className="flex items-center gap-2">
-                    <UserAvatar name={m.name} color={m.color} size={20} />
-                    <span className="truncate">{m.name}</span>
+                    <UserAvatar name={s.member.name} size={20} />
+                    <span className="truncate">{s.member.name}</span>
                   </div>
                 </td>
                 {days.map((d) => {
                   const iso = isoDate(d);
-                  const secs = sumSeconds(weekEntries.filter((e) => e.date === iso));
-                  const hours = secs / 3600;
-                  const unusual =
-                    hours > 0 && (hours < normal.normalDayMin || hours > normal.normalDayMax);
+                  const secs = s.byDay[iso] ?? 0;
                   return (
                     <td key={iso} className="data-cell text-right">
                       <button
-                        className={`num rounded px-1 py-0.5 text-xs hover:bg-primary-soft ${
-                          unusual ? "text-warning-foreground bg-warning-soft" : ""
-                        } ${!secs ? "text-muted-foreground" : ""}`}
-                        onClick={() => onCell(m.id, iso)}
+                        className={`num rounded px-1 py-0.5 text-xs hover:bg-primary-soft ${!secs ? "text-muted-foreground" : ""}`}
+                        onClick={() => onCell(s.member.membershipId, iso)}
                       >
                         {secs ? formatDuration(secs) : "—"}
                       </button>
                     </td>
                   );
                 })}
-                <td className="data-cell num text-right font-semibold">{formatDuration(total)}</td>
+                <td className="data-cell num text-right font-semibold">{formatDuration(s.total)}</td>
               </tr>
-            );
-          })}
-        </tbody>
-      </table>
+            ))}
+          </tbody>
+        </table>
+      )}
     </Panel>
   );
 }
 
+/* ------------------------------------------------------------------ *
+ * Upcoming time off
+ * ------------------------------------------------------------------ */
+
 function UpcomingTimeOff() {
-  const { db, perms, me } = useWorkspace();
+  const identity = useIdentity();
+  const perms = usePermissions();
+  const queryClient = useQueryClient();
+  const organizationId = identity.organizationId;
+  const workspaceId = identity.workspaceId;
   const [open, setOpen] = useState(false);
-  const [memberId, setMemberId] = useState(me.id);
-  const [typeId, setTypeId] = useState(db.timeOffTypes[0]!.id);
+  const [memberId, setMemberId] = useState<string>(identity.membershipId ?? "");
+  const [typeId, setTypeId] = useState<string>("");
   const [start, setStart] = useState(isoDate(new Date()));
   const [end, setEnd] = useState(isoDate(addDays(new Date(), 1)));
 
-  const upcoming = db.timeOffRequests
-    .filter((r) => r.endDate >= isoDate(addDays(new Date(), -3)))
-    .sort((a, b) => a.startDate.localeCompare(b.startDate))
-    .slice(0, 8);
+  const membersQuery = useQuery({
+    queryKey: ["workspace-members", workspaceId, organizationId],
+    queryFn: () => fetchWorkspaceMembers(workspaceId!, organizationId!),
+    enabled: !!workspaceId && !!organizationId,
+  });
+  const typesQuery = useQuery({
+    queryKey: ["time-off-types", organizationId, workspaceId],
+    queryFn: () => fetchTimeOffTypes(organizationId!, workspaceId!),
+    enabled: !!organizationId && !!workspaceId,
+  });
+  const requestsQuery = useQuery({
+    queryKey: ["dashboard-timeoff-upcoming", organizationId, workspaceId],
+    queryFn: () =>
+      fetchTimeOffRequests({
+        organizationId: organizationId!,
+        workspaceId: workspaceId!,
+        status: "all",
+        fromDate: isoDate(addDays(new Date(), -3)),
+      }),
+    enabled: !!organizationId && !!workspaceId,
+  });
+
+  const createMutation = useMutation({
+    mutationFn: () =>
+      createTimeOffRequest({
+        organizationId: organizationId!,
+        workspaceId: workspaceId!,
+        membershipId: memberId,
+        timeOffTypeId: typeId,
+        startDate: start,
+        endDate: end,
+      }),
+    onSuccess: () => {
+      toast.success("Time off added");
+      queryClient.invalidateQueries({ queryKey: ["dashboard-timeoff-upcoming"] });
+      setOpen(false);
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const isLoading = membersQuery.isLoading || typesQuery.isLoading || requestsQuery.isLoading;
+  const isError = membersQuery.isError || typesQuery.isError || requestsQuery.isError;
+  const members = membersQuery.data ?? [];
+  const types = typesQuery.data ?? [];
+  const nameById = new Map(members.map((m) => [m.membershipId, m.name]));
+  const upcoming = (requestsQuery.data ?? []).slice(0, 8);
 
   return (
     <Panel
@@ -336,35 +500,44 @@ function UpcomingTimeOff() {
       bodyClassName="p-0"
       actions={
         perms.canApprove ? (
-          <Button size="sm" variant="outline" className="h-6 gap-1 px-2 text-[11px]" onClick={() => setOpen(true)}>
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-6 gap-1 px-2 text-[11px]"
+            onClick={() => {
+              setMemberId(identity.membershipId ?? members[0]?.membershipId ?? "");
+              setTypeId(types[0]?.id ?? "");
+              setOpen(true);
+            }}
+          >
             <CalendarPlus className="h-3 w-3" /> Add
           </Button>
         ) : null
       }
     >
-      {upcoming.length === 0 ? (
+      {isLoading ? (
+        <div className="p-6 text-center text-[13px] text-muted-foreground">Loading time off…</div>
+      ) : isError ? (
+        <EmptyState title="Couldn't load time off" description="Try refreshing the page." />
+      ) : upcoming.length === 0 ? (
         <EmptyState title="No upcoming time off" description="Approved and pending leave shows up here." />
       ) : (
         <ul className="divide-y divide-border">
-          {upcoming.map((r) => {
-            const member = db.members.find((m) => m.id === r.memberId)!;
-            const type = db.timeOffTypes.find((t) => t.id === r.typeId)!;
-            return (
-              <li key={r.id} className="flex items-center gap-2 px-3 py-2">
-                <UserAvatar name={member.name} color={member.color} size={20} />
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-[13px]">{member.name}</div>
-                  <div className="text-[11px] text-muted-foreground">
-                    {type.name} · {format(new Date(`${r.startDate}T12:00`), "MMM d")} –{" "}
-                    {format(new Date(`${r.endDate}T12:00`), "MMM d")}
-                  </div>
+          {upcoming.map((r: TimeOffRequestRow) => (
+            <li key={r.id} className="flex items-center gap-2 px-3 py-2">
+              <UserAvatar name={nameById.get(r.membershipId) ?? "Unknown"} size={20} />
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-[13px]">{nameById.get(r.membershipId) ?? "Unknown"}</div>
+                <div className="text-[11px] text-muted-foreground">
+                  {r.typeName ?? "Time off"} · {format(new Date(`${r.startDate}T12:00`), "MMM d")} –{" "}
+                  {format(new Date(`${r.endDate}T12:00`), "MMM d")}
                 </div>
-                <StatusBadge tone={r.status === "approved" ? "success" : r.status === "pending" ? "warning" : "danger"}>
-                  {r.status}
-                </StatusBadge>
-              </li>
-            );
-          })}
+              </div>
+              <StatusBadge tone={r.status === "approved" ? "success" : r.status === "pending" ? "warning" : "danger"}>
+                {r.status}
+              </StatusBadge>
+            </li>
+          ))}
         </ul>
       )}
 
@@ -381,8 +554,8 @@ function UpcomingTimeOff() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {db.members.map((m) => (
-                    <SelectItem key={m.id} value={m.id}>
+                  {members.map((m) => (
+                    <SelectItem key={m.membershipId} value={m.membershipId}>
                       {m.name}
                     </SelectItem>
                   ))}
@@ -396,7 +569,7 @@ function UpcomingTimeOff() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {db.timeOffTypes.map((t) => (
+                  {types.map((t) => (
                     <SelectItem key={t.id} value={t.id}>
                       {t.name}
                     </SelectItem>
@@ -421,11 +594,8 @@ function UpcomingTimeOff() {
             </Button>
             <Button
               size="sm"
-              onClick={() => {
-                createTimeOff({ memberId, typeId, startDate: start, endDate: end, status: "approved" });
-                toast.success("Time off added");
-                setOpen(false);
-              }}
+              disabled={createMutation.isPending || !memberId || !typeId}
+              onClick={() => createMutation.mutate()}
             >
               Add
             </Button>
@@ -436,49 +606,163 @@ function UpcomingTimeOff() {
   );
 }
 
+/* ------------------------------------------------------------------ *
+ * Financial metrics helpers
+ * ------------------------------------------------------------------ */
+
+function rateFor(
+  membershipId: string,
+  projectId: string | null,
+  projectRates: ProjectMemberRate[],
+  memberRates: MemberRate[],
+): number {
+  const override = projectId
+    ? projectRates.find((r) => r.projectId === projectId && r.membershipId === membershipId)
+    : undefined;
+  if (override?.billableRate != null) return override.billableRate;
+  const member = memberRates.find((r) => r.membershipId === membershipId);
+  return member?.billableRate ?? 0;
+}
+
+function costRateFor(membershipId: string, memberRates: MemberRate[]): number {
+  return memberRates.find((r) => r.membershipId === membershipId)?.costRate ?? 0;
+}
+
+function revenueFor(
+  entries: TeamTimeEntry[],
+  project: ProjectMeta | undefined,
+  projectRates: ProjectMemberRate[],
+  memberRates: MemberRate[],
+): number {
+  if (!project) {
+    return entries
+      .filter((e) => e.billable)
+      .reduce((sum, e) => sum + (e.durationSeconds / 3600) * rateFor(e.membershipId, null, projectRates, memberRates), 0);
+  }
+  if (project.billingMethod === "fixed_fee") return project.fixedFee ?? 0;
+  if (project.billingMethod === "project_rate") {
+    const billableHours = entries.filter((e) => e.billable).reduce((s, e) => s + e.durationSeconds / 3600, 0);
+    return billableHours * (project.projectRate ?? 0);
+  }
+  if (project.billingMethod === "non_billable") return 0;
+  return entries
+    .filter((e) => e.billable)
+    .reduce((sum, e) => sum + (e.durationSeconds / 3600) * rateFor(e.membershipId, project.id, projectRates, memberRates), 0);
+}
+
+function costFor(entries: TeamTimeEntry[], memberRates: MemberRate[]): number {
+  return entries.reduce((sum, e) => sum + (e.durationSeconds / 3600) * costRateFor(e.membershipId, memberRates), 0);
+}
+
+/** Wide-enough window to cover "all tracked history" without unbounded queries. */
+function metricsWindow() {
+  return { fromDate: "2000-01-01", toDate: isoDate(addDays(new Date(), 1)) };
+}
+
+function useFinancialsData() {
+  const identity = useIdentity();
+  const workspaceId = identity.workspaceId;
+  const organizationId = identity.organizationId;
+  const { fromDate, toDate } = metricsWindow();
+
+  const projectsQuery = useQuery({
+    queryKey: ["dashboard-project-meta", workspaceId],
+    queryFn: () => fetchProjectMeta(workspaceId!),
+    enabled: !!workspaceId,
+  });
+  const entriesQuery = useQuery({
+    queryKey: ["dashboard-financial-entries", workspaceId, fromDate, toDate],
+    queryFn: () => fetchTeamTimeEntries({ workspaceId: workspaceId!, fromDate, toDate }),
+    enabled: !!workspaceId,
+  });
+  const membersQuery = useQuery({
+    queryKey: ["workspace-members", workspaceId, organizationId],
+    queryFn: () => fetchWorkspaceMembers(workspaceId!, organizationId!),
+    enabled: !!workspaceId && !!organizationId,
+  });
+  const projects = projectsQuery.data ?? [];
+  const members = membersQuery.data ?? [];
+  const projectIds = useMemo(() => projects.map((p) => p.id), [projects]);
+  const membershipIds = useMemo(() => members.map((m) => m.membershipId), [members]);
+
+  const projectRatesQuery = useQuery({
+    queryKey: ["dashboard-project-rates", projectIds],
+    queryFn: () => fetchProjectMemberRates(projectIds),
+    enabled: projectIds.length > 0,
+  });
+  const memberRatesQuery = useQuery({
+    queryKey: ["dashboard-member-rates", membershipIds],
+    queryFn: () => fetchMemberRates(membershipIds),
+    enabled: membershipIds.length > 0,
+  });
+
+  return {
+    isLoading:
+      projectsQuery.isLoading || entriesQuery.isLoading || membersQuery.isLoading ||
+      (projectIds.length > 0 && projectRatesQuery.isLoading) ||
+      (membershipIds.length > 0 && memberRatesQuery.isLoading),
+    isError:
+      projectsQuery.isError || entriesQuery.isError || membersQuery.isError ||
+      projectRatesQuery.isError || memberRatesQuery.isError,
+    projects,
+    entries: entriesQuery.data ?? [],
+    members,
+    projectRates: projectRatesQuery.data ?? [],
+    memberRates: memberRatesQuery.data ?? [],
+  };
+}
+
 function ProjectMetrics() {
-  const { db, currency } = useWorkspace();
+  const identity = useIdentity();
+  const currency = "USD";
   const [group, setGroup] = useState<"projects" | "clients" | "tasks">("projects");
   const [metric, setMetric] = useState<"tracked" | "billable" | "amount" | "cost" | "profit">("tracked");
+  const { isLoading, isError, projects, entries, projectRates, memberRates } = useFinancialsData();
+  void identity;
 
   const rows = useMemo(() => {
-    const buckets = new Map<string, { label: string; tracked: number; billable: number; amount: number; cost: number; profit: number }>();
-    db.projects
-      .filter((p) => !p.archived)
-      .forEach((p) => {
-        const stats = projectStats(db, p);
-        const client = db.clients.find((c) => c.id === p.clientId);
-        const key =
-          group === "clients" ? (client?.id ?? "internal") : group === "projects" ? p.id : `p-${p.id}`;
-        const label =
-          group === "clients" ? (client?.name ?? "Internal") : p.name;
-        const b = buckets.get(key) ?? { label, tracked: 0, billable: 0, amount: 0, cost: 0, profit: 0 };
-        b.tracked += stats.seconds / 3600;
-        b.billable += stats.billableSeconds / 3600;
-        b.amount += stats.revenue;
-        b.cost += stats.cost;
-        b.profit += stats.profit;
-        buckets.set(key, b);
-      });
+    const buckets = new Map<
+      string,
+      { label: string; tracked: number; billable: number; amount: number; cost: number; profit: number }
+    >();
     if (group === "tasks") {
-      buckets.clear();
-      db.tasks.forEach((t) => {
-        const entries = db.timeEntries.filter((e) => e.taskId === t.id);
-        if (!entries.length) return;
-        buckets.set(t.id, {
-          label: t.title,
-          tracked: sumSeconds(entries) / 3600,
-          billable: billableSeconds(entries) / 3600,
-          amount: revenueOf(db, entries),
-          cost: costOf(db, entries),
-          profit: revenueOf(db, entries) - costOf(db, entries),
+      const byTask = new Map<string, TeamTimeEntry[]>();
+      for (const e of entries) {
+        const key = e.taskId ?? "none";
+        (byTask.get(key) ?? byTask.set(key, []).get(key)!).push(e);
+      }
+      for (const [key, taskEntries] of byTask) {
+        if (key === "none") continue;
+        const project = projects.find((p) => p.id === taskEntries[0]!.projectId);
+        buckets.set(key, {
+          label: taskEntries[0]!.taskTitle ?? "Task",
+          tracked: taskEntries.reduce((s, e) => s + e.durationSeconds, 0) / 3600,
+          billable: taskEntries.filter((e) => e.billable).reduce((s, e) => s + e.durationSeconds, 0) / 3600,
+          amount: revenueFor(taskEntries, project, projectRates, memberRates),
+          cost: costFor(taskEntries, memberRates),
+          profit: revenueFor(taskEntries, project, projectRates, memberRates) - costFor(taskEntries, memberRates),
         });
-      });
+      }
+    } else {
+      for (const p of projects.filter((p) => !p.archived)) {
+        const projectEntries = entries.filter((e) => e.projectId === p.id);
+        const key = group === "clients" ? (p.clientId ?? "internal") : p.id;
+        const label = group === "clients" ? (p.clientId ? p.clientId : "Internal") : p.name;
+        const revenue = revenueFor(projectEntries, p, projectRates, memberRates);
+        const cost = costFor(projectEntries, memberRates);
+        const b = buckets.get(key) ?? { label, tracked: 0, billable: 0, amount: 0, cost: 0, profit: 0 };
+        b.tracked += projectEntries.reduce((s, e) => s + e.durationSeconds, 0) / 3600;
+        b.billable += projectEntries.filter((e) => e.billable).reduce((s, e) => s + e.durationSeconds, 0) / 3600;
+        b.amount += revenue;
+        b.cost += cost;
+        b.profit += revenue - cost;
+        buckets.set(key, b);
+      }
     }
     return [...buckets.values()]
       .sort((a, b) => b[metricKey(metric)] - a[metricKey(metric)])
       .slice(0, 8);
-  }, [db, group, metric]);
+  }, [entries, projects, projectRates, memberRates, group, metric]);
 
   const max = Math.max(1, ...rows.map((r) => r[metricKey(metric)]));
 
@@ -512,7 +796,11 @@ function ProjectMetrics() {
         </div>
       }
     >
-      {rows.length === 0 ? (
+      {isLoading ? (
+        <div className="p-6 text-center text-[13px] text-muted-foreground">Loading metrics…</div>
+      ) : isError ? (
+        <EmptyState title="Couldn't load project metrics" description="Try refreshing the page." />
+      ) : rows.length === 0 ? (
         <EmptyState title="No tracked data yet" />
       ) : (
         rows.map((r) => (
@@ -539,40 +827,63 @@ function metricKey(metric: string) {
 }
 
 function TeamMetrics({ weekStart }: { weekStart: Date }) {
-  const { db, currency } = useWorkspace();
-  const [group, setGroup] = useState<"members" | "groups">("members");
+  const currency = "USD";
+  const [group, setGroup] = useState<"members" | "teams">("members");
+  const { isLoading, isError, entries, members, projectRates, memberRates } = useFinancialsData();
 
-  const rows = useMemo(() => {
-    if (group === "members") {
-      return db.members.map((m) => {
-        const u = utilization(db, m, weekStart);
-        return { label: m.name, ...u, profit: u.revenue - u.cost };
-      });
-    }
-    return db.teamGroups.map((g) => {
-      const members = db.members.filter((m) => m.teamGroupId === g.id);
-      const agg = members.reduce(
-        (acc, m) => {
-          const u = utilization(db, m, weekStart);
-          return {
-            tracked: acc.tracked + u.tracked,
-            billable: acc.billable + u.billable,
-            capacity: acc.capacity + u.capacity,
-            cost: acc.cost + u.cost,
-            revenue: acc.revenue + u.revenue,
-          };
-        },
-        { tracked: 0, billable: 0, capacity: 0, cost: 0, revenue: 0 },
-      );
+  const days = Array.from({ length: 7 }, (_, i) => isoDate(addDays(weekStart, i)));
+  const weekEntries = entries.filter((e) => days.includes(e.entryDate));
+
+  const memberRows = useMemo(() => {
+    return members.map((m: TeamMemberInfo) => {
+      const mine = weekEntries.filter((e) => e.membershipId === m.membershipId);
+      const tracked = mine.reduce((s, e) => s + e.durationSeconds, 0) / 3600;
+      const billable = mine.filter((e) => e.billable).reduce((s, e) => s + e.durationSeconds, 0) / 3600;
+      const revenue = revenueFor(mine, undefined, projectRates, memberRates);
+      const cost = costFor(mine, memberRates);
+      const capacity = m.capacityMinutes ? m.capacityMinutes / 60 : 0;
       return {
-        label: g.name,
-        ...agg,
-        pct: agg.capacity ? (agg.tracked / agg.capacity) * 100 : 0,
-        billablePct: 0,
-        profit: agg.revenue - agg.cost,
+        label: m.name,
+        tracked,
+        billable,
+        pct: capacity ? (tracked / capacity) * 100 : 0,
+        cost,
+        revenue,
+        profit: revenue - cost,
       };
     });
-  }, [db, group, weekStart]);
+  }, [members, weekEntries, projectRates, memberRates]);
+
+  const teamRows = useMemo(() => {
+    const byTeam = new Map<string, TeamMemberInfo[]>();
+    for (const m of members) {
+      for (const t of m.teams.length ? m.teams : [{ id: "none", name: "No team" }]) {
+        (byTeam.get(t.id) ?? byTeam.set(t.id, []).get(t.id)!).push(m);
+      }
+    }
+    const teamNames = new Map<string, string>();
+    for (const m of members) for (const t of m.teams) teamNames.set(t.id, t.name);
+    return [...byTeam.entries()].map(([id, groupMembers]) => {
+      const memberIds = new Set(groupMembers.map((m) => m.membershipId));
+      const mine = weekEntries.filter((e) => memberIds.has(e.membershipId));
+      const tracked = mine.reduce((s, e) => s + e.durationSeconds, 0) / 3600;
+      const billable = mine.filter((e) => e.billable).reduce((s, e) => s + e.durationSeconds, 0) / 3600;
+      const revenue = revenueFor(mine, undefined, projectRates, memberRates);
+      const cost = costFor(mine, memberRates);
+      const capacity = groupMembers.reduce((s, m) => s + (m.capacityMinutes ?? 0), 0) / 60;
+      return {
+        label: id === "none" ? "No team" : (teamNames.get(id) ?? "Unknown team"),
+        tracked,
+        billable,
+        pct: capacity ? (tracked / capacity) * 100 : 0,
+        cost,
+        revenue,
+        profit: revenue - cost,
+      };
+    });
+  }, [members, weekEntries, projectRates, memberRates]);
+
+  const rows = group === "members" ? memberRows : teamRows;
 
   return (
     <Panel
@@ -585,58 +896,105 @@ function TeamMetrics({ weekStart }: { weekStart: Date }) {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="members">Members</SelectItem>
-            <SelectItem value="groups">Team groups</SelectItem>
+            <SelectItem value="teams">Teams</SelectItem>
           </SelectContent>
         </Select>
       }
     >
-      <table className="w-full min-w-[520px] text-[13px]">
-        <thead>
-          <tr className="border-b border-border text-[11px] tracking-wide text-muted-foreground uppercase">
-            <th className="data-cell text-left font-medium">{group === "members" ? "Member" : "Group"}</th>
-            <th className="data-cell text-right font-medium">Hours</th>
-            <th className="data-cell text-right font-medium">Billable</th>
-            <th className="data-cell text-right font-medium">Utilization</th>
-            <th className="data-cell text-right font-medium">Cost</th>
-            <th className="data-cell text-right font-medium">Revenue</th>
-            <th className="data-cell text-right font-medium">Profit</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.label} className="border-b border-border last:border-0">
-              <td className="data-cell truncate">{r.label}</td>
-              <td className="data-cell num text-right">{formatDuration(r.tracked * 3600)}</td>
-              <td className="data-cell num text-right">{formatDuration(r.billable * 3600)}</td>
-              <td className="data-cell num text-right">{r.pct.toFixed(0)}%</td>
-              <td className="data-cell num text-right">{formatMoney(r.cost, currency, true)}</td>
-              <td className="data-cell num text-right">{formatMoney(r.revenue, currency, true)}</td>
-              <td className={`data-cell num text-right ${r.profit < 0 ? "text-destructive" : ""}`}>
-                {formatMoney(r.profit, currency, true)}
-              </td>
+      {isLoading ? (
+        <div className="p-6 text-center text-[13px] text-muted-foreground">Loading team metrics…</div>
+      ) : isError ? (
+        <EmptyState title="Couldn't load team metrics" description="Try refreshing the page." />
+      ) : rows.length === 0 ? (
+        <EmptyState title="No team data yet" />
+      ) : (
+        <table className="w-full min-w-[520px] text-[13px]">
+          <thead>
+            <tr className="border-b border-border text-[11px] tracking-wide text-muted-foreground uppercase">
+              <th className="data-cell text-left font-medium">{group === "members" ? "Member" : "Team"}</th>
+              <th className="data-cell text-right font-medium">Hours</th>
+              <th className="data-cell text-right font-medium">Billable</th>
+              <th className="data-cell text-right font-medium">Utilization</th>
+              <th className="data-cell text-right font-medium">Cost</th>
+              <th className="data-cell text-right font-medium">Revenue</th>
+              <th className="data-cell text-right font-medium">Profit</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.label} className="border-b border-border last:border-0">
+                <td className="data-cell truncate">{r.label}</td>
+                <td className="data-cell num text-right">{formatDuration(r.tracked * 3600)}</td>
+                <td className="data-cell num text-right">{formatDuration(r.billable * 3600)}</td>
+                <td className="data-cell num text-right">{r.pct.toFixed(0)}%</td>
+                <td className="data-cell num text-right">{formatMoney(r.cost, currency, true)}</td>
+                <td className="data-cell num text-right">{formatMoney(r.revenue, currency, true)}</td>
+                <td className={`data-cell num text-right ${r.profit < 0 ? "text-destructive" : ""}`}>
+                  {formatMoney(r.profit, currency, true)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
     </Panel>
   );
 }
 
+/* ------------------------------------------------------------------ *
+ * Expenses (read-only)
+ * ------------------------------------------------------------------ */
+
 function ExpensesSection() {
-  const { db, currency, settings } = useWorkspace();
+  const identity = useIdentity();
+  const { settings } = useWorkspaceSettings();
+  const currency = "USD";
   const [group, setGroup] = useState<"category" | "project" | "member">("category");
+  const organizationId = identity.organizationId;
+  const workspaceId = identity.workspaceId;
+
+  const expensesQuery = useQuery({
+    queryKey: ["dashboard-expenses", organizationId, workspaceId],
+    queryFn: () => fetchExpenses({ organizationId: organizationId!, workspaceId: workspaceId! }),
+    enabled: !!organizationId && !!workspaceId && settings.apps.expenses,
+  });
+  const categoriesQuery = useQuery({
+    queryKey: ["dashboard-expense-categories", organizationId, workspaceId],
+    queryFn: () => fetchExpenseCategories({ organizationId: organizationId!, workspaceId: workspaceId! }),
+    enabled: !!organizationId && !!workspaceId && settings.apps.expenses,
+  });
+  const projectsQuery = useQuery({
+    queryKey: ["dashboard-expense-projects", workspaceId],
+    queryFn: () => fetchWorkspaceProjects(workspaceId!),
+    enabled: !!workspaceId && settings.apps.expenses,
+  });
+  const membersQuery = useQuery({
+    queryKey: ["workspace-members", workspaceId, organizationId],
+    queryFn: () => fetchWorkspaceMembers(workspaceId!, organizationId!),
+    enabled: !!workspaceId && !!organizationId && settings.apps.expenses,
+  });
+
   if (!settings.apps.expenses) return null;
 
+  const isLoading =
+    expensesQuery.isLoading || categoriesQuery.isLoading || projectsQuery.isLoading || membersQuery.isLoading;
+  const isError = expensesQuery.isError || categoriesQuery.isError || projectsQuery.isError || membersQuery.isError;
+
+  const categories = categoriesQuery.data ?? [];
+  const projects = projectsQuery.data ?? [];
+  const members = membersQuery.data ?? [];
+  const expenses = expensesQuery.data ?? [];
+
   const buckets = new Map<string, number>();
-  db.expenses.forEach((e) => {
+  for (const e of expenses) {
     const key =
       group === "category"
-        ? (db.expenseCategories.find((c) => c.id === e.categoryId)?.name ?? "Other")
+        ? (categories.find((c) => c.id === e.categoryId)?.name ?? "Other")
         : group === "project"
-          ? (db.projects.find((p) => p.id === e.projectId)?.name ?? "No project")
-          : (db.members.find((m) => m.id === e.memberId)?.name ?? "Unassigned");
+          ? (projects.find((p) => p.id === e.projectId)?.name ?? "No project")
+          : (members.find((m) => m.membershipId === e.memberId)?.name ?? "Unassigned");
     buckets.set(key, (buckets.get(key) ?? 0) + e.amount);
-  });
+  }
   const rows = [...buckets.entries()].sort((a, b) => b[1] - a[1]);
   const max = Math.max(1, ...rows.map((r) => r[1]));
   const total = rows.reduce((a, r) => a + r[1], 0);
@@ -660,7 +1018,11 @@ function ExpensesSection() {
         </div>
       }
     >
-      {rows.length === 0 ? (
+      {isLoading ? (
+        <div className="p-6 text-center text-[13px] text-muted-foreground">Loading expenses…</div>
+      ) : isError ? (
+        <EmptyState title="Couldn't load expenses" description="Try refreshing the page." />
+      ) : rows.length === 0 ? (
         <EmptyState title="No expenses recorded" icon={<TimerOff className="h-5 w-5" />} />
       ) : (
         rows.map(([label, amount]) => (

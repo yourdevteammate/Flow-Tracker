@@ -25,6 +25,9 @@ export interface ProjectMeta {
   clientId: string | null;
   teamId: string | null;
   archived: boolean;
+  billingMethod: Database["public"]["Enums"]["billing_method"];
+  projectRate: number | null;
+  fixedFee: number | null;
 }
 
 export interface ReportFilters extends TeamTimeFilters {}
@@ -37,7 +40,9 @@ export async function fetchReportEntries(f: ReportFilters): Promise<TeamTimeEntr
 export async function fetchProjectMeta(workspaceId: string): Promise<ProjectMeta[]> {
   const { data, error } = await supabase
     .from("projects")
-    .select("id, name, color, client_id, team_id, status, deleted_at")
+    .select(
+      "id, name, color, client_id, team_id, status, deleted_at, billing_method, project_rate, fixed_fee",
+    )
     .eq("workspace_id", workspaceId)
     .order("name");
   if (error) throw new Error(error.message);
@@ -48,6 +53,51 @@ export async function fetchProjectMeta(workspaceId: string): Promise<ProjectMeta
     clientId: p.client_id,
     teamId: p.team_id,
     archived: Boolean(p.deleted_at) || p.status === "archived",
+    billingMethod: p.billing_method,
+    projectRate: p.project_rate,
+    fixedFee: p.fixed_fee,
+  }));
+}
+
+export interface ProjectMemberRate {
+  projectId: string;
+  membershipId: string;
+  billableRate: number | null;
+}
+
+/** Per-project override rates — only used when a project bills at member rates. */
+export async function fetchProjectMemberRates(projectIds: string[]): Promise<ProjectMemberRate[]> {
+  if (projectIds.length === 0) return [];
+  const { data, error } = await supabase
+    .from("project_members")
+    .select("project_id, organization_membership_id, billable_rate")
+    .in("project_id", projectIds);
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((r) => ({
+    projectId: r.project_id,
+    membershipId: r.organization_membership_id,
+    billableRate: r.billable_rate,
+  }));
+}
+
+export interface MemberRate {
+  membershipId: string;
+  costRate: number | null;
+  billableRate: number | null;
+}
+
+/** Cost/bill rates from member_work_settings — the fallback when no project override exists. */
+export async function fetchMemberRates(membershipIds: string[]): Promise<MemberRate[]> {
+  if (membershipIds.length === 0) return [];
+  const { data, error } = await supabase
+    .from("member_work_settings")
+    .select("organization_membership_id, cost_rate, billable_rate")
+    .in("organization_membership_id", membershipIds);
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((r) => ({
+    membershipId: r.organization_membership_id,
+    costRate: r.cost_rate,
+    billableRate: r.billable_rate,
   }));
 }
 

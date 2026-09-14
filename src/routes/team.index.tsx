@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { RequirePermission } from "@/components/app/permission";
 import { createFileRoute } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { addDays, format } from "date-fns";
 import { Check, Plus, X } from "lucide-react";
 import { toast } from "sonner";
@@ -31,15 +32,20 @@ import {
   WeekNavigator,
   useWeek,
 } from "@/components/app/common";
-import { useWorkspace } from "@/components/app/workspace";
-import { reviewTimeOff, reviewTimesheet, saveMember } from "@/lib/data/actions";
-import { sumSeconds, timeOffBalance, utilization } from "@/lib/calc";
-import { formatDuration, formatMoney, isoDate, weekStartOf } from "@/lib/format";
-import { LOCAL_ROLE_LABEL, usePermissions } from "@/lib/permissions";
+import { formatDuration, isoDate } from "@/lib/format";
+import { ROLE_LABEL, usePermissions } from "@/lib/permissions";
 import { OrganizationMembersPanel } from "@/components/app/org-members";
 import { PendingInvitationsPanel } from "@/components/app/pending-invitations";
+import { useOrganization } from "@/lib/auth/organization-context";
+import {
+  fetchTimeOffRequests,
+  fetchTimeOffTypes,
+  reviewTimeOffRequest,
+  type TimeOffRequestRow,
+} from "@/lib/time-off/api";
+import { fetchTeamTimeEntries, fetchWorkspaceMembers } from "@/lib/team-time/api";
 import type { IssuedInvitation } from "@/lib/members/api";
-import type { Member, Role } from "@/lib/data/types";
+import { approveTimesheet, fetchWorkspaceTimesheets, rejectTimesheet } from "@/lib/timesheets/api";
 
 export const Route = createFileRoute("/team/")({
   head: () => ({
@@ -106,22 +112,76 @@ function TeamPage() {
 }
 
 export function CapacityTab() {
-  const { db, currency, perms } = useWorkspace();
+  const perms = usePermissions();
+  const { activeOrganization, activeWorkspace } = useOrganization();
   const week = useWeek();
 
-  return (
-    <Panel
-      title="Members"
-      bodyClassName="p-0 overflow-x-auto"
-      actions={
-        <WeekNavigator
-          start={week.start}
-          onPrev={week.prev}
-          onNext={week.next}
-          onToday={week.today}
+  const organizationId = activeOrganization?.id ?? null;
+  const workspaceId = activeWorkspace?.id ?? null;
+  const currency = activeWorkspace?.currency || "USD";
+  const weekIso = isoDate(week.start);
+  const weekEndIso = isoDate(addDays(week.start, 6));
+
+  const membersQuery = useQuery({
+    queryKey: ["workspace-members", workspaceId, organizationId],
+    queryFn: () => fetchWorkspaceMembers(workspaceId!, organizationId!),
+    enabled: !!organizationId && !!workspaceId,
+  });
+
+  const entriesQuery = useQuery({
+    queryKey: ["team-time-entries-for-capacity", workspaceId, weekIso, weekEndIso],
+    queryFn: () =>
+      fetchTeamTimeEntries({ workspaceId: workspaceId!, fromDate: weekIso, toDate: weekEndIso }),
+    enabled: !!workspaceId,
+  });
+
+  const actions = (
+    <WeekNavigator start={week.start} onPrev={week.prev} onNext={week.next} onToday={week.today} />
+  );
+
+  if (!organizationId || !workspaceId) {
+    return (
+      <Panel title="Members" bodyClassName="p-0 overflow-x-auto" actions={actions}>
+        <EmptyState title="No workspace selected" description="Pick a workspace to see capacity." />
+      </Panel>
+    );
+  }
+
+  const isLoading = membersQuery.isLoading || entriesQuery.isLoading;
+  const isError = membersQuery.isError || entriesQuery.isError;
+
+  if (isLoading) {
+    return (
+      <Panel title="Members" bodyClassName="p-0 overflow-x-auto" actions={actions}>
+        <div className="p-6 text-center text-[13px] text-muted-foreground">Loading members…</div>
+      </Panel>
+    );
+  }
+
+  if (isError) {
+    return (
+      <Panel title="Members" bodyClassName="p-0 overflow-x-auto" actions={actions}>
+        <EmptyState
+          title="Couldn't load members"
+          description="Something went wrong fetching capacity. Try refreshing."
         />
-      }
-    >
+      </Panel>
+    );
+  }
+
+  const members = membersQuery.data ?? [];
+  const entries = entriesQuery.data ?? [];
+
+  if (members.length === 0) {
+    return (
+      <Panel title="Members" bodyClassName="p-0 overflow-x-auto" actions={actions}>
+        <EmptyState title="No members yet" />
+      </Panel>
+    );
+  }
+
+  return (
+    <Panel title="Members" bodyClassName="p-0 overflow-x-auto" actions={actions}>
       <table className="w-full min-w-[880px] text-[13px]">
         <thead>
           <tr className="border-b border-border text-[11px] tracking-wide text-muted-foreground uppercase">
@@ -140,44 +200,45 @@ export function CapacityTab() {
           </tr>
         </thead>
         <tbody>
-          {db.members.map((m) => {
-            const u = utilization(db, m, week.start);
-            const group = db.teamGroups.find((g) => g.id === m.teamGroupId);
+          {members.map((m) => {
+            const memberEntries = entries.filter((e) => e.membershipId === m.membershipId);
+            const trackedSeconds = memberEntries.reduce(
+              (sum, e) => sum + e.durationSeconds,
+              0,
+            );
+            const capacityHours = m.capacityMinutes != null ? m.capacityMinutes / 60 : null;
+            const pct =
+              capacityHours && capacityHours > 0 ? (trackedSeconds / 3600 / capacityHours) * 100 : 0;
+            const groupName = m.teams.map((t) => t.name).join(", ") || "—";
             return (
-              <tr key={m.id} className="border-b border-border last:border-0">
+              <tr key={m.membershipId} className="border-b border-border last:border-0">
                 <td className="data-cell">
                   <div className="flex items-center gap-2">
-                    <UserAvatar name={m.name} color={m.color} size={22} />
+                    <UserAvatar name={m.name} size={22} />
                     <div className="min-w-0">
                       <div className="truncate font-medium">{m.name}</div>
-                      <div className="truncate text-[11px] text-muted-foreground">{m.email}</div>
                     </div>
-                    {m.status !== "active" ? (
-                      <StatusBadge tone="neutral">{m.status}</StatusBadge>
-                    ) : null}
                   </div>
                 </td>
-                <td className="data-cell">{LOCAL_ROLE_LABEL[m.role]}</td>
-                <td className="data-cell text-muted-foreground">{group?.name ?? "—"}</td>
-                <td className="data-cell num text-right">{m.weeklyCapacity}h</td>
-                <td className="data-cell num text-right">{formatDuration(u.tracked * 3600)}</td>
+                <td className="data-cell">{ROLE_LABEL[m.role]}</td>
+                <td className="data-cell text-muted-foreground">{groupName}</td>
+                <td className="data-cell num text-right">
+                  {capacityHours != null ? `${capacityHours.toFixed(0)}h` : "—"}
+                </td>
+                <td className="data-cell num text-right">{formatDuration(trackedSeconds)}</td>
                 <td className="data-cell num text-right">
                   <span
                     className={
-                      u.pct > 105 ? "text-destructive" : u.pct < 60 ? "text-muted-foreground" : ""
+                      pct > 105 ? "text-destructive" : pct < 60 ? "text-muted-foreground" : ""
                     }
                   >
-                    {u.pct.toFixed(0)}%
+                    {pct.toFixed(0)}%
                   </span>
                 </td>
                 {perms.canSeeFinancials ? (
                   <>
-                    <td className="data-cell num text-right">
-                      {formatMoney(m.billableRate, currency)}
-                    </td>
-                    <td className="data-cell num text-right">
-                      {formatMoney(m.costRate, currency)}
-                    </td>
+                    <td className="data-cell num text-right text-muted-foreground">—</td>
+                    <td className="data-cell num text-right text-muted-foreground">—</td>
                   </>
                 ) : null}
               </tr>
@@ -190,11 +251,60 @@ export function CapacityTab() {
 }
 
 function ApprovalsTab() {
-  const { db, me, perms } = useWorkspace();
+  const perms = usePermissions();
+  const { activeOrganization, activeWorkspace } = useOrganization();
   const week = useWeek();
   const weekIso = isoDate(week.start);
+  const weekEndIso = isoDate(addDays(week.start, 6));
   const [reject, setReject] = useState<string | null>(null);
   const [reason, setReason] = useState("");
+  const queryClient = useQueryClient();
+
+  const organizationId = activeOrganization?.id ?? null;
+  const workspaceId = activeWorkspace?.id ?? null;
+
+  const membersQuery = useQuery({
+    queryKey: ["workspace-members", workspaceId, organizationId],
+    queryFn: () => fetchWorkspaceMembers(workspaceId!, organizationId!),
+    enabled: !!organizationId && !!workspaceId && perms.canApprove,
+  });
+
+  const timesheetsQuery = useQuery({
+    queryKey: ["workspace-timesheets", workspaceId, weekIso],
+    queryFn: () => fetchWorkspaceTimesheets({ workspaceId: workspaceId!, periodStart: weekIso }),
+    enabled: !!workspaceId && perms.canApprove,
+  });
+
+  const entriesQuery = useQuery({
+    queryKey: ["team-time-entries-for-approvals", workspaceId, weekIso, weekEndIso],
+    queryFn: () =>
+      fetchTeamTimeEntries({ workspaceId: workspaceId!, fromDate: weekIso, toDate: weekEndIso }),
+    enabled: !!workspaceId && perms.canApprove,
+  });
+
+  const invalidateTimesheets = () =>
+    queryClient.invalidateQueries({ queryKey: ["workspace-timesheets", workspaceId, weekIso] });
+
+  const approveMutation = useMutation({
+    mutationFn: (timesheetId: string) => approveTimesheet(timesheetId),
+    onSuccess: () => {
+      toast.success("Timesheet approved");
+      invalidateTimesheets();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const rejectMutation = useMutation({
+    mutationFn: ({ timesheetId, reason }: { timesheetId: string; reason: string }) =>
+      rejectTimesheet(timesheetId, reason),
+    onSuccess: () => {
+      toast.success("Timesheet returned to the member");
+      setReason("");
+      setReject(null);
+      invalidateTimesheets();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
 
   if (!perms.canApprove) {
     return (
@@ -206,6 +316,41 @@ function ApprovalsTab() {
       </Panel>
     );
   }
+
+  if (!organizationId || !workspaceId) {
+    return (
+      <Panel>
+        <EmptyState title="No workspace selected" description="Pick a workspace to review timesheets." />
+      </Panel>
+    );
+  }
+
+  const isLoading =
+    membersQuery.isLoading || timesheetsQuery.isLoading || entriesQuery.isLoading;
+  const isError = membersQuery.isError || timesheetsQuery.isError || entriesQuery.isError;
+
+  if (isLoading) {
+    return (
+      <Panel>
+        <div className="p-6 text-center text-[13px] text-muted-foreground">Loading timesheets…</div>
+      </Panel>
+    );
+  }
+
+  if (isError) {
+    return (
+      <Panel>
+        <EmptyState
+          title="Couldn't load timesheets"
+          description="Something went wrong fetching timesheets. Try refreshing."
+        />
+      </Panel>
+    );
+  }
+
+  const members = membersQuery.data ?? [];
+  const timesheets = timesheetsQuery.data ?? [];
+  const entries = entriesQuery.data ?? [];
 
   return (
     <Panel
@@ -220,74 +365,76 @@ function ApprovalsTab() {
         />
       }
     >
-      <table className="w-full text-[13px]">
-        <tbody>
-          {db.members.map((m) => {
-            const entries = db.timeEntries.filter(
-              (e) => e.memberId === m.id && weekStartOf(e.date).getTime() === week.start.getTime(),
-            );
-            const sheet = db.timesheets.find((t) => t.memberId === m.id && t.weekStart === weekIso);
-            const status = sheet?.status ?? "draft";
-            return (
-              <tr key={m.id} className="border-b border-border last:border-0">
-                <td className="data-cell">
-                  <div className="flex items-center gap-2">
-                    <UserAvatar name={m.name} color={m.color} size={20} />
-                    <span>{m.name}</span>
-                  </div>
-                </td>
-                <td className="data-cell num w-[90px] text-right">
-                  {formatDuration(sumSeconds(entries))}
-                </td>
-                <td className="data-cell w-[120px]">
-                  <StatusBadge
-                    tone={
-                      status === "approved"
-                        ? "success"
-                        : status === "submitted"
-                          ? "primary"
-                          : status === "rejected"
-                            ? "danger"
-                            : "neutral"
-                    }
-                  >
-                    {status}
-                  </StatusBadge>
-                </td>
-                <td className="data-cell w-[190px] text-right">
-                  {status === "submitted" ? (
-                    <div className="flex justify-end gap-1">
-                      <Button
-                        size="sm"
-                        className="h-6 gap-1 px-2 text-[11px]"
-                        onClick={() => {
-                          reviewTimesheet(m.id, weekIso, "approved", me.id);
-                          toast.success(`Approved ${m.name}'s timesheet`);
-                        }}
-                      >
-                        <Check className="h-3 w-3" /> Approve
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="h-6 gap-1 px-2 text-[11px]"
-                        onClick={() => setReject(m.id)}
-                      >
-                        <X className="h-3 w-3" /> Reject
-                      </Button>
+      {members.length === 0 ? (
+        <EmptyState title="No members yet" />
+      ) : (
+        <table className="w-full text-[13px]">
+          <tbody>
+            {members.map((m) => {
+              const memberEntries = entries.filter((e) => e.membershipId === m.membershipId);
+              const sheet = timesheets.find((t) => t.membershipId === m.membershipId);
+              const status = sheet?.status ?? "draft";
+              return (
+                <tr key={m.membershipId} className="border-b border-border last:border-0">
+                  <td className="data-cell">
+                    <div className="flex items-center gap-2">
+                      <UserAvatar name={m.name} size={20} />
+                      <span>{m.name}</span>
                     </div>
-                  ) : status === "approved" ? (
-                    <span className="text-[11px] text-muted-foreground">
-                      Locked
-                      {sheet?.reviewedAt ? ` · ${format(new Date(sheet.reviewedAt), "MMM d")}` : ""}
-                    </span>
-                  ) : null}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+                  </td>
+                  <td className="data-cell num w-[90px] text-right">
+                    {formatDuration(
+                      memberEntries.reduce((sum, e) => sum + e.durationSeconds, 0),
+                    )}
+                  </td>
+                  <td className="data-cell w-[120px]">
+                    <StatusBadge
+                      tone={
+                        status === "approved"
+                          ? "success"
+                          : status === "submitted"
+                            ? "primary"
+                            : status === "rejected"
+                              ? "danger"
+                              : "neutral"
+                      }
+                    >
+                      {status}
+                    </StatusBadge>
+                  </td>
+                  <td className="data-cell w-[190px] text-right">
+                    {status === "submitted" && sheet ? (
+                      <div className="flex justify-end gap-1">
+                        <Button
+                          size="sm"
+                          className="h-6 gap-1 px-2 text-[11px]"
+                          disabled={approveMutation.isPending}
+                          onClick={() => approveMutation.mutate(sheet.id)}
+                        >
+                          <Check className="h-3 w-3" /> Approve
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-6 gap-1 px-2 text-[11px]"
+                          onClick={() => setReject(sheet.id)}
+                        >
+                          <X className="h-3 w-3" /> Reject
+                        </Button>
+                      </div>
+                    ) : status === "approved" ? (
+                      <span className="text-[11px] text-muted-foreground">
+                        Locked
+                        {sheet?.approvedAt ? ` · ${format(new Date(sheet.approvedAt), "MMM d")}` : ""}
+                      </span>
+                    ) : null}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
 
       <Dialog open={!!reject} onOpenChange={(v) => !v && setReject(null)}>
         <DialogContent className="sm:max-w-[420px]">
@@ -308,12 +455,8 @@ function ApprovalsTab() {
             </Button>
             <Button
               size="sm"
-              onClick={() => {
-                reviewTimesheet(reject!, weekIso, "rejected", me.id, reason);
-                toast.success("Timesheet returned to the member");
-                setReason("");
-                setReject(null);
-              }}
+              disabled={rejectMutation.isPending}
+              onClick={() => reject && rejectMutation.mutate({ timesheetId: reject, reason })}
             >
               Reject
             </Button>
@@ -325,11 +468,103 @@ function ApprovalsTab() {
 }
 
 export function TimeOffTab() {
-  const { db, perms } = useWorkspace();
-  const pending = db.timeOffRequests.filter((r) => r.status === "pending");
-  const upcoming = db.timeOffRequests
+  const { activeOrganization, activeWorkspace, activeOrganizationMembership } = useOrganization();
+  const perms = usePermissions();
+  const queryClient = useQueryClient();
+
+  const organizationId = activeOrganization?.id ?? null;
+  const workspaceId = activeWorkspace?.id ?? null;
+  const reviewerMembershipId = activeOrganizationMembership?.id ?? null;
+
+  const typesQuery = useQuery({
+    queryKey: ["time-off-types", organizationId, workspaceId],
+    queryFn: () => fetchTimeOffTypes(organizationId!, workspaceId!),
+    enabled: !!organizationId && !!workspaceId,
+  });
+
+  const requestsQuery = useQuery({
+    queryKey: ["time-off-requests", organizationId, workspaceId],
+    queryFn: () =>
+      fetchTimeOffRequests({
+        organizationId: organizationId!,
+        workspaceId: workspaceId!,
+        status: "all",
+      }),
+    enabled: !!organizationId && !!workspaceId,
+  });
+
+  const membersQuery = useQuery({
+    queryKey: ["workspace-members", workspaceId, organizationId],
+    queryFn: () => fetchWorkspaceMembers(workspaceId!, organizationId!),
+    enabled: !!organizationId && !!workspaceId,
+  });
+
+  const reviewMutation = useMutation({
+    mutationFn: ({ id, decision }: { id: string; decision: "approved" | "rejected" }) =>
+      reviewTimeOffRequest(id, decision, reviewerMembershipId!),
+    onSuccess: (_data, variables) => {
+      toast.success(variables.decision === "approved" ? "Time off approved" : "Time off rejected");
+      queryClient.invalidateQueries({ queryKey: ["time-off-requests"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  if (!organizationId || !workspaceId) {
+    return (
+      <Panel>
+        <EmptyState title="No workspace selected" description="Pick a workspace to review time off." />
+      </Panel>
+    );
+  }
+
+  const isLoading = typesQuery.isLoading || requestsQuery.isLoading || membersQuery.isLoading;
+  const isError = typesQuery.isError || requestsQuery.isError || membersQuery.isError;
+
+  if (isLoading) {
+    return (
+      <Panel>
+        <div className="p-6 text-center text-[13px] text-muted-foreground">Loading time off…</div>
+      </Panel>
+    );
+  }
+
+  if (isError) {
+    return (
+      <Panel>
+        <EmptyState
+          title="Couldn't load time off"
+          description="Something went wrong fetching requests. Try refreshing."
+        />
+      </Panel>
+    );
+  }
+
+  const types = typesQuery.data ?? [];
+  const requests = requestsQuery.data ?? [];
+  const members = membersQuery.data ?? [];
+  const nameById = new Map(members.map((m) => [m.membershipId, m.name]));
+
+  const pending = requests.filter((r) => r.status === "pending");
+  const upcoming = requests
     .filter((r) => r.status === "approved" && r.endDate >= isoDate(addDays(new Date(), -1)))
     .sort((a, b) => a.startDate.localeCompare(b.startDate));
+
+  const usedThisYear = new Map<string, Map<string, number>>();
+  const currentYear = new Date().getFullYear();
+  for (const r of requests) {
+    if (r.status !== "approved") continue;
+    if (new Date(`${r.startDate}T00:00`).getFullYear() !== currentYear) continue;
+    const days =
+      (new Date(`${r.endDate}T00:00`).getTime() - new Date(`${r.startDate}T00:00`).getTime()) /
+        86400000 +
+      1;
+    const byType = usedThisYear.get(r.membershipId) ?? new Map<string, number>();
+    byType.set(r.timeOffTypeId, (byType.get(r.timeOffTypeId) ?? 0) + days);
+    usedThisYear.set(r.membershipId, byType);
+  }
+
+  const requesterName = (r: TimeOffRequestRow) => nameById.get(r.membershipId) ?? "Unknown";
+  const typeName = (r: TimeOffRequestRow) => r.typeName ?? "Time off";
 
   return (
     <div className="grid gap-3 lg:grid-cols-2">
@@ -338,80 +573,73 @@ export function TimeOffTab() {
           <EmptyState title="Nothing to review" />
         ) : (
           <ul className="divide-y divide-border">
-            {pending.map((r) => {
-              const m = db.members.find((x) => x.id === r.memberId)!;
-              const t = db.timeOffTypes.find((x) => x.id === r.typeId)!;
-              return (
-                <li key={r.id} className="flex items-center gap-2 px-3 py-2">
-                  <UserAvatar name={m.name} color={m.color} size={20} />
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-[13px]">{m.name}</div>
-                    <div className="text-[11px] text-muted-foreground">
-                      {t.name} · {format(new Date(`${r.startDate}T12:00`), "MMM d")} –{" "}
-                      {format(new Date(`${r.endDate}T12:00`), "MMM d")}
-                    </div>
+            {pending.map((r) => (
+              <li key={r.id} className="flex items-center gap-2 px-3 py-2">
+                <UserAvatar name={requesterName(r)} size={20} />
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-[13px]">{requesterName(r)}</div>
+                  <div className="text-[11px] text-muted-foreground">
+                    {typeName(r)} · {format(new Date(`${r.startDate}T12:00`), "MMM d")} –{" "}
+                    {format(new Date(`${r.endDate}T12:00`), "MMM d")}
                   </div>
-                  {perms.canApprove ? (
-                    <div className="flex gap-1">
-                      <Button
-                        size="sm"
-                        className="h-6 px-2 text-[11px]"
-                        onClick={() => {
-                          reviewTimeOff(r.id, "approved");
-                          toast.success("Time off approved");
-                        }}
-                      >
-                        Approve
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="h-6 px-2 text-[11px]"
-                        onClick={() => {
-                          reviewTimeOff(r.id, "rejected");
-                          toast.success("Time off rejected");
-                        }}
-                      >
-                        Reject
-                      </Button>
-                    </div>
-                  ) : null}
-                </li>
-              );
-            })}
+                </div>
+                {perms.canApprove ? (
+                  <div className="flex gap-1">
+                    <Button
+                      size="sm"
+                      className="h-6 px-2 text-[11px]"
+                      disabled={reviewMutation.isPending}
+                      onClick={() => reviewMutation.mutate({ id: r.id, decision: "approved" })}
+                    >
+                      Approve
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-6 px-2 text-[11px]"
+                      disabled={reviewMutation.isPending}
+                      onClick={() => reviewMutation.mutate({ id: r.id, decision: "rejected" })}
+                    >
+                      Reject
+                    </Button>
+                  </div>
+                ) : null}
+              </li>
+            ))}
           </ul>
         )}
       </Panel>
 
-      <Panel title="Balances" bodyClassName="p-0 overflow-x-auto">
-        <table className="w-full min-w-[420px] text-[13px]">
-          <thead>
-            <tr className="border-b border-border text-[11px] tracking-wide text-muted-foreground uppercase">
-              <th className="data-cell text-left font-medium">Member</th>
-              {db.timeOffTypes.map((t) => (
-                <th key={t.id} className="data-cell text-right font-medium">
-                  {t.name}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {db.members.map((m) => (
-              <tr key={m.id} className="border-b border-border last:border-0">
-                <td className="data-cell truncate">{m.name}</td>
-                {db.timeOffTypes.map((t) => {
-                  const b = timeOffBalance(db, m.id, t.id);
-                  return (
-                    <td key={t.id} className="data-cell num text-right">
-                      {b.available.toFixed(1)}
-                      <span className="text-[11px] text-muted-foreground">/{b.allocated}</span>
-                    </td>
-                  );
-                })}
+      <Panel title="Used this year" bodyClassName="p-0 overflow-x-auto">
+        {members.length === 0 || types.length === 0 ? (
+          <EmptyState title="Nothing to show" description="No members or time off types yet." />
+        ) : (
+          <table className="w-full min-w-[420px] text-[13px]">
+            <thead>
+              <tr className="border-b border-border text-[11px] tracking-wide text-muted-foreground uppercase">
+                <th className="data-cell text-left font-medium">Member</th>
+                {types.map((t) => (
+                  <th key={t.id} className="data-cell text-right font-medium">
+                    {t.name}
+                  </th>
+                ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {members.map((m) => (
+                <tr key={m.membershipId} className="border-b border-border last:border-0">
+                  <td className="data-cell truncate">{m.name}</td>
+                  {types.map((t) => (
+                    <td key={t.id} className="data-cell num text-right">
+                      {(usedThisYear.get(m.membershipId)?.get(t.id) ?? 0).toFixed(1)}
+                      <span className="text-[11px] text-muted-foreground"> days</span>
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </Panel>
 
       <Panel title="Upcoming approved leave" bodyClassName="p-0" className="lg:col-span-2">
@@ -419,21 +647,17 @@ export function TimeOffTab() {
           <EmptyState title="No upcoming leave" />
         ) : (
           <ul className="divide-y divide-border">
-            {upcoming.map((r) => {
-              const m = db.members.find((x) => x.id === r.memberId)!;
-              const t = db.timeOffTypes.find((x) => x.id === r.typeId)!;
-              return (
-                <li key={r.id} className="flex items-center gap-2 px-3 py-2 text-[13px]">
-                  <UserAvatar name={m.name} color={m.color} size={20} />
-                  <span className="flex-1 truncate">{m.name}</span>
-                  <span className="text-[11px] text-muted-foreground">{t.name}</span>
-                  <span className="num text-[11px]">
-                    {format(new Date(`${r.startDate}T12:00`), "MMM d")} –{" "}
-                    {format(new Date(`${r.endDate}T12:00`), "MMM d")}
-                  </span>
-                </li>
-              );
-            })}
+            {upcoming.map((r) => (
+              <li key={r.id} className="flex items-center gap-2 px-3 py-2 text-[13px]">
+                <UserAvatar name={requesterName(r)} size={20} />
+                <span className="flex-1 truncate">{requesterName(r)}</span>
+                <span className="text-[11px] text-muted-foreground">{typeName(r)}</span>
+                <span className="num text-[11px]">
+                  {format(new Date(`${r.startDate}T12:00`), "MMM d")} –{" "}
+                  {format(new Date(`${r.endDate}T12:00`), "MMM d")}
+                </span>
+              </li>
+            ))}
           </ul>
         )}
       </Panel>

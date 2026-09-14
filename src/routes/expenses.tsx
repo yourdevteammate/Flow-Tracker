@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react";
 import { RequirePermission } from "@/components/app/permission";
 import { createFileRoute } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -31,10 +32,20 @@ import {
   Panel,
   StatusBadge,
 } from "@/components/app/common";
-import { useWorkspace } from "@/components/app/workspace";
-import { deleteExpense, saveExpense } from "@/lib/data/actions";
+import { useOrganization } from "@/lib/auth/organization-context";
+import { usePermissions } from "@/lib/permissions";
+import { fetchProjects, type ProjectRow } from "@/lib/projects/api";
+import { fetchWorkspaceMembers, type TeamMemberInfo } from "@/lib/team-time/api";
+import {
+  createExpense,
+  deleteExpense,
+  fetchExpenseCategories,
+  fetchExpenses,
+  updateExpense,
+  type ExpenseCategoryRow,
+  type ExpenseRow,
+} from "@/lib/expenses/api";
 import { formatMoney, isoDate } from "@/lib/format";
-import type { Expense } from "@/lib/data/types";
 
 export const Route = createFileRoute("/expenses")({
   head: () => ({
@@ -56,18 +67,85 @@ export const Route = createFileRoute("/expenses")({
 });
 
 function ExpensesPage() {
-  const { db, currency, perms } = useWorkspace();
+  const { activeOrganization, activeWorkspace, activeOrganizationMembership } = useOrganization();
+  const perms = usePermissions();
+  const queryClient = useQueryClient();
+
+  const orgId = activeOrganization?.id ?? null;
+  const workspaceId = activeWorkspace?.id ?? null;
+  const currency = activeWorkspace?.currency ?? "USD";
+
   const [open, setOpen] = useState(false);
-  const [editing, setEditing] = useState<Expense | null>(null);
-  const [confirm, setConfirm] = useState<Expense | null>(null);
+  const [editing, setEditing] = useState<ExpenseRow | null>(null);
+  const [confirm, setConfirm] = useState<ExpenseRow | null>(null);
   const [projectFilter, setProjectFilter] = useState("all");
+
+  const expensesQuery = useQuery({
+    queryKey: ["expenses", orgId, workspaceId],
+    queryFn: () => fetchExpenses({ organizationId: orgId!, workspaceId: workspaceId ?? "all" }),
+    enabled: Boolean(orgId),
+  });
+
+  const categoriesQuery = useQuery({
+    queryKey: ["expense-categories", orgId, workspaceId],
+    queryFn: () =>
+      fetchExpenseCategories({ organizationId: orgId!, workspaceId: workspaceId ?? "all" }),
+    enabled: Boolean(orgId),
+  });
+
+  const projectsQuery = useQuery({
+    queryKey: ["projects", orgId, workspaceId, "expenses"],
+    queryFn: () =>
+      fetchProjects({
+        organizationId: orgId!,
+        membershipId: activeOrganizationMembership?.id ?? null,
+        workspaceId: workspaceId ?? "all",
+        status: "all",
+      }),
+    enabled: Boolean(orgId),
+  });
+
+  const membersQuery = useQuery({
+    queryKey: ["workspace-members", workspaceId, orgId],
+    queryFn: () => fetchWorkspaceMembers(workspaceId!, orgId!),
+    enabled: Boolean(workspaceId && orgId),
+  });
+
+  const isLoading =
+    expensesQuery.isLoading ||
+    categoriesQuery.isLoading ||
+    projectsQuery.isLoading ||
+    membersQuery.isLoading;
+  const error = expensesQuery.error || categoriesQuery.error || projectsQuery.error;
+
+  const expenses = expensesQuery.data ?? [];
+  const categories = categoriesQuery.data ?? [];
+  const projects = projectsQuery.data ?? [];
+  const members = membersQuery.data ?? [];
+
+  const invalidate = () => {
+    void queryClient.invalidateQueries({ queryKey: ["expenses", orgId] });
+  };
+
+  const remove = useMutation({
+    mutationFn: (id: string) => deleteExpense(id),
+    onSuccess: () => {
+      toast.success("Expense deleted");
+      invalidate();
+      setConfirm(null);
+    },
+    onError: (e: Error) => {
+      toast.error(e.message);
+      setConfirm(null);
+    },
+  });
 
   const rows = useMemo(
     () =>
-      db.expenses
+      expenses
         .filter((e) => (projectFilter === "all" ? true : (e.projectId ?? "none") === projectFilter))
         .sort((a, b) => b.date.localeCompare(a.date)),
-    [db.expenses, projectFilter],
+    [expenses, projectFilter],
   );
 
   const total = rows.reduce((a, e) => a + e.amount, 0);
@@ -85,6 +163,7 @@ function ExpensesPage() {
           <Button
             size="sm"
             className="h-7 gap-1 text-xs"
+            disabled={!orgId || !workspaceId || categories.length === 0}
             onClick={() => {
               setEditing(null);
               setOpen(true);
@@ -114,7 +193,7 @@ function ExpensesPage() {
               <SelectContent>
                 <SelectItem value="all">All projects</SelectItem>
                 <SelectItem value="none">No project</SelectItem>
-                {db.projects.map((p) => (
+                {projects.map((p) => (
                   <SelectItem key={p.id} value={p.id}>
                     {p.name}
                   </SelectItem>
@@ -123,7 +202,16 @@ function ExpensesPage() {
             </Select>
           }
         >
-          {rows.length === 0 ? (
+          {isLoading ? (
+            <div className="flex items-center justify-center gap-2 p-8 text-sm text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin" /> Loading expenses…
+            </div>
+          ) : error ? (
+            <EmptyState
+              title="Couldn't load expenses"
+              description={error instanceof Error ? error.message : "Something went wrong."}
+            />
+          ) : rows.length === 0 ? (
             <EmptyState
               title="No expenses yet"
               description="Add travel, software or subcontractor costs."
@@ -156,13 +244,13 @@ function ExpensesPage() {
                         </div>
                       </td>
                       <td className="data-cell text-muted-foreground">
-                        {db.expenseCategories.find((c) => c.id === e.categoryId)?.name ?? "—"}
+                        {categories.find((c) => c.id === e.categoryId)?.name ?? "—"}
                       </td>
                       <td className="data-cell text-muted-foreground">
-                        {db.projects.find((p) => p.id === e.projectId)?.name ?? "—"}
+                        {projects.find((p) => p.id === e.projectId)?.name ?? "—"}
                       </td>
                       <td className="data-cell text-muted-foreground">
-                        {db.members.find((m) => m.id === e.memberId)?.name ?? "—"}
+                        {members.find((m) => m.membershipId === e.memberId)?.name ?? "—"}
                       </td>
                       <td className="data-cell num text-right font-medium">
                         {formatMoney(e.amount, currency)}
@@ -201,15 +289,24 @@ function ExpensesPage() {
         </Panel>
       </div>
 
-      <ExpenseDialog open={open} onOpenChange={setOpen} expense={editing} />
+      <ExpenseDialog
+        open={open}
+        onOpenChange={setOpen}
+        expense={editing}
+        organizationId={orgId}
+        workspaceId={workspaceId}
+        categories={categories}
+        projects={projects}
+        members={members}
+        currentMemberId={activeOrganizationMembership?.id ?? null}
+        onSaved={invalidate}
+      />
       <ConfirmDialog
         open={!!confirm}
         onOpenChange={(v) => !v && setConfirm(null)}
         title="Delete expense?"
         onConfirm={() => {
-          if (confirm) deleteExpense(confirm.id);
-          setConfirm(null);
-          toast.success("Expense deleted");
+          if (confirm) remove.mutate(confirm.id);
         }}
       />
     </div>
@@ -220,21 +317,60 @@ function ExpenseDialog({
   open,
   onOpenChange,
   expense,
+  organizationId,
+  workspaceId,
+  categories,
+  projects,
+  members,
+  currentMemberId,
+  onSaved,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
-  expense: Expense | null;
+  expense: ExpenseRow | null;
+  organizationId: string | null;
+  workspaceId: string | null;
+  categories: ExpenseCategoryRow[];
+  projects: ProjectRow[];
+  members: TeamMemberInfo[];
+  currentMemberId: string | null;
+  onSaved: () => void;
 }) {
-  const { db, me } = useWorkspace();
   const [form, setForm] = useState({
     date: isoDate(new Date()),
-    categoryId: db.expenseCategories[0]!.id,
+    categoryId: categories[0]?.id ?? "",
     projectId: "none",
-    memberId: me.id,
+    memberId: currentMemberId ?? "none",
     description: "",
     amount: "",
     billable: true,
     countAsCost: true,
+  });
+
+  const save = useMutation({
+    mutationFn: async () => {
+      if (!organizationId || !workspaceId) throw new Error("Pick a workspace first");
+      const amount = Number(form.amount);
+      if (!amount) throw new Error("Enter an amount");
+      const input = {
+        date: form.date,
+        categoryId: form.categoryId,
+        projectId: form.projectId === "none" ? null : form.projectId,
+        memberId: form.memberId === "none" ? null : form.memberId,
+        description: form.description,
+        amount,
+        billable: form.billable,
+        countAsCost: form.countAsCost,
+      };
+      if (expense) return updateExpense(expense.id, input);
+      return createExpense(organizationId, workspaceId, input);
+    },
+    onSuccess: () => {
+      toast.success(expense ? "Expense updated" : "Expense added");
+      onSaved();
+      onOpenChange(false);
+    },
+    onError: (e: Error) => toast.error(e.message),
   });
 
   return (
@@ -248,7 +384,7 @@ function ExpenseDialog({
                   date: expense.date,
                   categoryId: expense.categoryId,
                   projectId: expense.projectId ?? "none",
-                  memberId: expense.memberId ?? me.id,
+                  memberId: expense.memberId ?? currentMemberId ?? "none",
                   description: expense.description,
                   amount: String(expense.amount),
                   billable: expense.billable,
@@ -256,9 +392,9 @@ function ExpenseDialog({
                 }
               : {
                   date: isoDate(new Date()),
-                  categoryId: db.expenseCategories[0]!.id,
+                  categoryId: categories[0]?.id ?? "",
                   projectId: "none",
-                  memberId: me.id,
+                  memberId: currentMemberId ?? "none",
                   description: "",
                   amount: "",
                   billable: true,
@@ -302,7 +438,7 @@ function ExpenseDialog({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {db.expenseCategories.map((c) => (
+                {categories.map((c) => (
                   <SelectItem key={c.id} value={c.id}>
                     {c.name}
                   </SelectItem>
@@ -321,13 +457,32 @@ function ExpenseDialog({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="none">No project</SelectItem>
-                {db.projects
-                  .filter((p) => !p.archived)
+                {projects
+                  .filter((p) => p.status !== "archived")
                   .map((p) => (
                     <SelectItem key={p.id} value={p.id}>
                       {p.name}
                     </SelectItem>
                   ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1.5 md:col-span-2">
+            <Label className="text-xs">Member</Label>
+            <Select
+              value={form.memberId}
+              onValueChange={(v) => setForm({ ...form, memberId: v })}
+            >
+              <SelectTrigger className="h-8">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">No member</SelectItem>
+                {members.map((m) => (
+                  <SelectItem key={m.membershipId} value={m.membershipId}>
+                    {m.name}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
@@ -358,32 +513,8 @@ function ExpenseDialog({
           <Button variant="outline" size="sm" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button
-            size="sm"
-            onClick={() => {
-              const amount = Number(form.amount);
-              if (!amount) {
-                toast.error("Enter an amount");
-                return;
-              }
-              saveExpense(
-                {
-                  date: form.date,
-                  categoryId: form.categoryId,
-                  projectId: form.projectId === "none" ? null : form.projectId,
-                  memberId: form.memberId,
-                  description: form.description,
-                  amount,
-                  billable: form.billable,
-                  countAsCost: form.countAsCost,
-                },
-                expense?.id,
-              );
-              toast.success(expense ? "Expense updated" : "Expense added");
-              onOpenChange(false);
-            }}
-          >
-            Save
+          <Button size="sm" disabled={save.isPending} onClick={() => save.mutate()}>
+            {save.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Save"}
           </Button>
         </DialogFooter>
       </DialogContent>

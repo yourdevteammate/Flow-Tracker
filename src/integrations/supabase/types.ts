@@ -2738,6 +2738,54 @@ export type Database = {
           },
         ]
       }
+      workspace_settings: {
+        Row: {
+          apps: Json
+          billing: Json
+          created_at: string
+          organization_id: string
+          team: Json
+          tracking: Json
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          apps?: Json
+          billing?: Json
+          created_at?: string
+          organization_id: string
+          team?: Json
+          tracking?: Json
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          apps?: Json
+          billing?: Json
+          created_at?: string
+          organization_id?: string
+          team?: Json
+          tracking?: Json
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workspace_settings_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workspace_settings_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: true
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       workspaces: {
         Row: {
           created_at: string

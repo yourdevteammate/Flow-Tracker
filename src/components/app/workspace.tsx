@@ -4,6 +4,7 @@ import { usePermissions } from "@/lib/permissions";
 import type { Member, Role } from "@/lib/data/types";
 import { useAuth } from "@/lib/auth/auth-context";
 import { useOrganization, type OrgRole } from "@/lib/auth/organization-context";
+import { useWorkspaceSettings } from "@/lib/settings/use-workspace-settings";
 
 /** Maps the production organization role onto the local UI role vocabulary. */
 const ROLE_MAP: Record<OrgRole, Role> = {
@@ -53,6 +54,7 @@ export function useWorkspace() {
   const db = useDb();
   const identity = useIdentity();
   const perms = usePermissions();
+  const { settings: sharedSettings } = useWorkspaceSettings();
   const { activeOrganization, activeWorkspace } = useOrganization();
   const base = db.members[0]!;
   const me: Member = {
@@ -66,13 +68,14 @@ export function useWorkspace() {
   const workspace = {
     ...db.workspace,
     name: activeWorkspace?.name || activeOrganization?.name || db.workspace.name,
+    currency: activeWorkspace?.currency || db.workspace.currency,
   };
   return {
     db,
     me,
     identity,
     perms,
-    settings: db.settings,
+    settings: { ...db.settings, ...sharedSettings },
     workspace,
     currency: workspace.currency,
   };

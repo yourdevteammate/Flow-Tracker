@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react";
 import { RequirePermission } from "@/components/app/permission";
 import { createFileRoute } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { addDays, format } from "date-fns";
-import { Copy, Plus, Trash2 } from "lucide-react";
+import { AlertTriangle, Copy, Loader2, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -31,20 +32,25 @@ import {
   Panel,
   StatusBadge,
 } from "@/components/app/common";
-import { useWorkspace } from "@/components/app/workspace";
+import { useOrganization } from "@/lib/auth/organization-context";
+import { fetchClients, type ClientRow } from "@/lib/clients/api";
+import { fetchProjects, type ProjectRow } from "@/lib/projects/api";
 import {
-  addPayment,
   createInvoice,
   deleteInvoice,
   deleteInvoiceItem,
   duplicateInvoice,
-  saveInvoiceItem,
+  fetchInvoiceDetail,
+  fetchInvoices,
+  setInvoiceStatus,
   updateInvoice,
-  voidInvoice,
-} from "@/lib/data/actions";
-import { invoiceDisplayStatus, invoiceTotals } from "@/lib/calc";
+  upsertInvoiceItem,
+  addInvoicePayment,
+  type InvoiceListRow,
+  type InvoiceRow,
+  type InvoiceStatus,
+} from "@/lib/invoices/api";
 import { formatMoney, isoDate } from "@/lib/format";
-import type { Invoice } from "@/lib/data/types";
 
 export const Route = createFileRoute("/invoices")({
   head: () => ({
@@ -75,28 +81,63 @@ const statusTone: Record<string, "neutral" | "primary" | "success" | "warning" |
 };
 
 function InvoicesPage() {
-  const { db, currency, me } = useWorkspace();
+  const { activeOrganization, activeWorkspace, activeOrganizationMembership } = useOrganization();
+  const queryClient = useQueryClient();
+  const orgId = activeOrganization?.id ?? null;
+  const workspaceId = activeWorkspace?.id ?? null;
+  const currency = activeWorkspace?.currency ?? "USD";
+
   const [createOpen, setCreateOpen] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
-  const [confirm, setConfirm] = useState<Invoice | null>(null);
-  const [statusFilter, setStatusFilter] = useState("all");
+  const [confirm, setConfirm] = useState<InvoiceRow | null>(null);
+  const [statusFilter, setStatusFilter] = useState<InvoiceStatus | "overdue" | "all">("all");
 
-  const rows = useMemo(() => {
-    return db.invoices
-      .map((i) => ({
-        invoice: i,
-        status: invoiceDisplayStatus(db, i),
-        totals: invoiceTotals(db, i),
-      }))
-      .filter((r) => (statusFilter === "all" ? true : r.status === statusFilter))
-      .sort((a, b) => b.invoice.issueDate.localeCompare(a.invoice.issueDate));
-  }, [db, statusFilter]);
+  const query = useQuery({
+    queryKey: ["invoices", orgId, workspaceId],
+    queryFn: () => fetchInvoices(orgId!, workspaceId ?? "all"),
+    enabled: Boolean(orgId),
+  });
 
-  const outstanding = rows.filter((r) => r.status !== "void").reduce((a, r) => a + r.totals.due, 0);
-  const overdue = rows.filter((r) => r.status === "overdue").reduce((a, r) => a + r.totals.due, 0);
+  const invalidate = () => void queryClient.invalidateQueries({ queryKey: ["invoices", orgId] });
+
+  const duplicate = useMutation({
+    mutationFn: (id: string) => duplicateInvoice(id, activeOrganizationMembership?.id ?? null),
+    onSuccess: () => {
+      toast.success("Invoice duplicated");
+      invalidate();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const remove = useMutation({
+    mutationFn: (id: string) => deleteInvoice(id),
+    onSuccess: () => {
+      toast.success("Invoice deleted");
+      invalidate();
+      setConfirm(null);
+    },
+    onError: (e: Error) => {
+      toast.error(e.message);
+      setConfirm(null);
+    },
+  });
+
+  const allRows = query.data ?? [];
+  const rows = useMemo(
+    () =>
+      allRows.filter((r) => (statusFilter === "all" ? true : r.displayStatus === statusFilter)),
+    [allRows, statusFilter],
+  );
+
+  const outstanding = rows
+    .filter((r) => r.displayStatus !== "void")
+    .reduce((a, r) => a + r.totals.due, 0);
+  const overdue = rows
+    .filter((r) => r.displayStatus === "overdue")
+    .reduce((a, r) => a + r.totals.due, 0);
   const paid = rows.reduce((a, r) => a + r.totals.paid, 0);
 
-  const current = db.invoices.find((i) => i.id === selected) ?? null;
+  const current = allRows.find((r) => r.invoice.id === selected)?.invoice ?? null;
 
   return (
     <div>
@@ -104,7 +145,12 @@ function InvoicesPage() {
         title="Invoices"
         subtitle="Turn billable work into money owed — and money received."
         actions={
-          <Button size="sm" className="h-7 gap-1 text-xs" onClick={() => setCreateOpen(true)}>
+          <Button
+            size="sm"
+            className="h-7 gap-1 text-xs"
+            onClick={() => setCreateOpen(true)}
+            disabled={!orgId || !workspaceId}
+          >
             <Plus className="h-3.5 w-3.5" /> New invoice
           </Button>
         }
@@ -122,7 +168,10 @@ function InvoicesPage() {
           title="All invoices"
           bodyClassName="p-0"
           actions={
-            <Select value={statusFilter} onValueChange={setStatusFilter}>
+            <Select
+              value={statusFilter}
+              onValueChange={(v) => setStatusFilter(v as typeof statusFilter)}
+            >
               <SelectTrigger className="h-6 w-[140px] text-[11px]">
                 <SelectValue />
               </SelectTrigger>
@@ -136,7 +185,21 @@ function InvoicesPage() {
             </Select>
           }
         >
-          {rows.length === 0 ? (
+          {query.isLoading ? (
+            <div className="flex items-center justify-center py-10 text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin" />
+            </div>
+          ) : query.isError ? (
+            <div className="flex flex-col items-center gap-2 py-10 text-center text-muted-foreground">
+              <AlertTriangle className="h-5 w-5" />
+              <p className="text-xs">
+                {(query.error as Error)?.message ?? "Couldn't load invoices."}
+              </p>
+              <Button size="sm" variant="outline" onClick={() => query.refetch()}>
+                Retry
+              </Button>
+            </div>
+          ) : rows.length === 0 ? (
             <EmptyState
               title="No invoices"
               description="Create one from uninvoiced time and expenses."
@@ -157,7 +220,7 @@ function InvoicesPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map(({ invoice, status, totals }) => (
+                  {rows.map(({ invoice, displayStatus, totals }) => (
                     <tr
                       key={invoice.id}
                       className="group cursor-pointer border-b border-border last:border-0 hover:bg-accent/50"
@@ -165,7 +228,7 @@ function InvoicesPage() {
                     >
                       <td className="data-cell font-medium">{invoice.number}</td>
                       <td className="data-cell text-muted-foreground">
-                        {db.clients.find((c) => c.id === invoice.clientId)?.name ?? "—"}
+                        {invoice.clientName ?? "—"}
                       </td>
                       <td className="data-cell text-muted-foreground">
                         {format(new Date(`${invoice.issueDate}T12:00`), "MMM d, yyyy")}
@@ -174,8 +237,8 @@ function InvoicesPage() {
                         {format(new Date(`${invoice.dueDate}T12:00`), "MMM d, yyyy")}
                       </td>
                       <td className="data-cell">
-                        <StatusBadge tone={statusTone[status] ?? "neutral"}>
-                          {status.replace("_", " ")}
+                        <StatusBadge tone={statusTone[displayStatus] ?? "neutral"}>
+                          {displayStatus.replace("_", " ")}
                         </StatusBadge>
                       </td>
                       <td className="data-cell num text-right">
@@ -193,10 +256,8 @@ function InvoicesPage() {
                             size="icon"
                             variant="ghost"
                             className="h-6 w-6"
-                            onClick={() => {
-                              duplicateInvoice(invoice.id);
-                              toast.success("Invoice duplicated");
-                            }}
+                            disabled={duplicate.isPending}
+                            onClick={() => duplicate.mutate(invoice.id)}
                           >
                             <Copy className="h-3 w-3" />
                           </Button>
@@ -222,19 +283,28 @@ function InvoicesPage() {
       <CreateInvoiceDialog
         open={createOpen}
         onOpenChange={setCreateOpen}
-        actorId={me.id}
-        onCreated={setSelected}
+        organizationId={orgId}
+        workspaceId={workspaceId}
+        membershipId={activeOrganizationMembership?.id ?? null}
+        currency={currency}
+        onCreated={(id) => {
+          invalidate();
+          setSelected(id);
+        }}
       />
-      <InvoiceDetail invoice={current} onClose={() => setSelected(null)} />
+      <InvoiceDetail
+        invoiceId={selected}
+        currency={currency}
+        onClose={() => setSelected(null)}
+        onChanged={invalidate}
+      />
       <ConfirmDialog
         open={!!confirm}
         onOpenChange={(v) => !v && setConfirm(null)}
         title="Delete invoice?"
         description="Time entries and expenses on this invoice will be unlocked."
         onConfirm={() => {
-          if (confirm) deleteInvoice(confirm.id);
-          setConfirm(null);
-          toast.success("Invoice deleted");
+          if (confirm) remove.mutate(confirm.id);
         }}
       />
     </div>
@@ -244,16 +314,21 @@ function InvoicesPage() {
 function CreateInvoiceDialog({
   open,
   onOpenChange,
-  actorId,
+  organizationId,
+  workspaceId,
+  membershipId,
+  currency,
   onCreated,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
-  actorId: string;
+  organizationId: string | null;
+  workspaceId: string | null;
+  membershipId: string | null;
+  currency: string;
   onCreated: (id: string) => void;
 }) {
-  const { db } = useWorkspace();
-  const [clientId, setClientId] = useState(db.clients[0]?.id ?? "");
+  const [clientId, setClientId] = useState<string>("");
   const [projectIds, setProjectIds] = useState<string[]>([]);
   const [start, setStart] = useState(isoDate(addDays(new Date(), -30)));
   const [end, setEnd] = useState(isoDate(new Date()));
@@ -263,7 +338,53 @@ function CreateInvoiceDialog({
     "project",
   );
 
-  const clientProjects = db.projects.filter((p) => p.clientId === clientId);
+  const clientsQuery = useQuery({
+    queryKey: ["clients", organizationId, workspaceId, "active-for-invoice"],
+    queryFn: () =>
+      fetchClients({ organizationId: organizationId!, workspaceId: workspaceId ?? "all", status: "active" }),
+    enabled: open && Boolean(organizationId),
+  });
+  const clients = clientsQuery.data ?? [];
+  const effectiveClientId = clientId || clients[0]?.id || "";
+
+  const projectsQuery = useQuery({
+    queryKey: ["projects", organizationId, workspaceId, effectiveClientId, "for-invoice"],
+    queryFn: () =>
+      fetchProjects({
+        organizationId: organizationId!,
+        membershipId,
+        workspaceId: workspaceId ?? "all",
+        clientId: effectiveClientId,
+      }),
+    enabled: open && Boolean(organizationId) && Boolean(effectiveClientId),
+  });
+  const clientProjects: ProjectRow[] = projectsQuery.data ?? [];
+
+  const create = useMutation({
+    mutationFn: () => {
+      if (!organizationId || !workspaceId) throw new Error("Pick a workspace first");
+      return createInvoice({
+        organizationId,
+        workspaceId,
+        clientId: effectiveClientId,
+        projectIds,
+        periodStart: start,
+        periodEnd: end,
+        includeTime,
+        includeExpenses,
+        groupBy,
+        createdByMembershipId: membershipId,
+        currency,
+      });
+    },
+    onSuccess: (id) => {
+      toast.success("Invoice created");
+      onOpenChange(false);
+      setProjectIds([]);
+      onCreated(id);
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -276,7 +397,7 @@ function CreateInvoiceDialog({
             <div className="space-y-1.5">
               <Label className="text-xs">Client</Label>
               <Select
-                value={clientId}
+                value={effectiveClientId}
                 onValueChange={(v) => {
                   setClientId(v);
                   setProjectIds([]);
@@ -286,7 +407,7 @@ function CreateInvoiceDialog({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {db.clients.map((c) => (
+                  {clients.map((c: ClientRow) => (
                     <SelectItem key={c.id} value={c.id}>
                       {c.name}
                     </SelectItem>
@@ -372,8 +493,9 @@ function CreateInvoiceDialog({
           </Button>
           <Button
             size="sm"
+            disabled={create.isPending}
             onClick={() => {
-              if (!clientId) {
+              if (!effectiveClientId) {
                 toast.error("Add a client first, then invoice their projects");
                 return;
               }
@@ -381,23 +503,10 @@ function CreateInvoiceDialog({
                 toast.error("Select at least one project");
                 return;
               }
-              const id = createInvoice(
-                {
-                  clientId,
-                  projectIds,
-                  periodStart: start,
-                  periodEnd: end,
-                  includeTime,
-                  includeExpenses,
-                  groupBy,
-                },
-                actorId,
-              );
-              toast.success("Invoice created — time entries locked");
-              onOpenChange(false);
-              onCreated(id);
+              create.mutate();
             }}
           >
+            {create.isPending ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : null}
             Create
           </Button>
         </DialogFooter>
@@ -406,241 +515,328 @@ function CreateInvoiceDialog({
   );
 }
 
-function InvoiceDetail({ invoice, onClose }: { invoice: Invoice | null; onClose: () => void }) {
-  const { db, currency } = useWorkspace();
+function InvoiceDetail({
+  invoiceId,
+  currency,
+  onClose,
+  onChanged,
+}: {
+  invoiceId: string | null;
+  currency: string;
+  onClose: () => void;
+  onChanged: () => void;
+}) {
+  const queryClient = useQueryClient();
   const [payment, setPayment] = useState("");
 
-  if (!invoice) return null;
-  const totals = invoiceTotals(db, invoice);
-  const status = invoiceDisplayStatus(db, invoice);
-  const payments = db.invoicePayments.filter((p) => p.invoiceId === invoice.id);
+  const detailQuery = useQuery({
+    queryKey: ["invoice-detail", invoiceId],
+    queryFn: () => fetchInvoiceDetail(invoiceId!),
+    enabled: Boolean(invoiceId),
+  });
+
+  const invalidateDetail = () => {
+    void queryClient.invalidateQueries({ queryKey: ["invoice-detail", invoiceId] });
+    onChanged();
+  };
+
+  const saveItem = useMutation({
+    mutationFn: (item: { id?: string; description?: string; quantity?: number; rate?: number }) => {
+      const detail = detailQuery.data;
+      const existing = item.id ? detail?.items.find((i) => i.id === item.id) : undefined;
+      return upsertInvoiceItem(invoiceId!, {
+        ...(item.id ? { id: item.id } : {}),
+        description: item.description ?? existing?.description ?? "New line item",
+        quantity: item.quantity ?? existing?.quantity ?? 1,
+        rate: item.rate ?? existing?.rate ?? 0,
+      });
+    },
+    onSuccess: invalidateDetail,
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const removeItem = useMutation({
+    mutationFn: (itemId: string) => deleteInvoiceItem(itemId),
+    onSuccess: invalidateDetail,
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const patchInvoice = useMutation({
+    mutationFn: (patch: Parameters<typeof updateInvoice>[1]) => updateInvoice(invoiceId!, patch),
+    onSuccess: invalidateDetail,
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const changeStatus = useMutation({
+    mutationFn: (status: InvoiceStatus) => setInvoiceStatus(invoiceId!, status),
+    onSuccess: (_d, status) => {
+      toast.success(status === "void" ? "Invoice voided — work unlocked" : "Invoice marked as sent");
+      invalidateDetail();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const recordPayment = useMutation({
+    mutationFn: (amount: number) =>
+      addInvoicePayment(
+        invoiceId!,
+        { amount, date: isoDate(new Date()), note: "Manual payment" },
+        detailQuery.data!.invoice.status,
+      ),
+    onSuccess: () => {
+      toast.success("Payment recorded");
+      setPayment("");
+      invalidateDetail();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  if (!invoiceId) return null;
+
+  const detail = detailQuery.data;
+  const invoice = detail?.invoice;
+  const items = detail?.items ?? [];
+  const payments = detail?.payments ?? [];
+
+  const subtotal = items.reduce((a, i) => a + i.quantity * i.rate, 0);
+  const discount = invoice ? subtotal * (invoice.discountRate / 100) : 0;
+  const taxed = subtotal - discount;
+  const tax = invoice ? taxed * (invoice.taxRate / 100) : 0;
+  const total = taxed + tax;
+  const paid = payments.reduce((a, p) => a + p.amount, 0);
+  const due = Math.max(0, total - paid);
+  const status =
+    invoice && (invoice.status === "draft" || invoice.status === "void" || invoice.status === "paid")
+      ? invoice.status
+      : due <= 0.01
+        ? "paid"
+        : paid > 0
+          ? "partially_paid"
+          : invoice && new Date(`${invoice.dueDate}T12:00:00`) < new Date()
+            ? "overdue"
+            : "sent";
 
   return (
     <Dialog open onOpenChange={(v) => !v && onClose()}>
       <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-[720px]">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            {invoice.number}
-            <StatusBadge tone={statusTone[status] ?? "neutral"}>
-              {status.replace("_", " ")}
-            </StatusBadge>
-          </DialogTitle>
-        </DialogHeader>
-
-        <div className="space-y-4">
-          <div className="flex flex-wrap gap-6 rounded-md border border-border p-3">
-            <KeyValue
-              label="Client"
-              value={db.clients.find((c) => c.id === invoice.clientId)?.name ?? "—"}
-            />
-            <KeyValue label="Issued" value={invoice.issueDate} />
-            <KeyValue label="Due" value={invoice.dueDate} />
-            <KeyValue label="Balance" value={formatMoney(totals.due, currency)} />
+        {detailQuery.isLoading || !invoice ? (
+          <div className="flex items-center justify-center py-16 text-muted-foreground">
+            <Loader2 className="h-5 w-5 animate-spin" />
           </div>
-
-          <div>
-            <div className="mb-1.5 flex items-center justify-between">
-              <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                Line items
-              </h3>
-              <Button
-                size="sm"
-                variant="outline"
-                className="h-6 gap-1 text-[11px]"
-                onClick={() =>
-                  saveInvoiceItem(invoice.id, {
-                    description: "New line item",
-                    quantity: 1,
-                    rate: 0,
-                  })
-                }
-              >
-                <Plus className="h-3 w-3" /> Add line
-              </Button>
-            </div>
-            <table className="w-full text-[13px]">
-              <thead>
-                <tr className="border-b border-border text-[11px] text-muted-foreground uppercase">
-                  <th className="data-cell text-left font-medium">Description</th>
-                  <th className="data-cell w-[90px] text-right font-medium">Qty</th>
-                  <th className="data-cell w-[110px] text-right font-medium">Rate</th>
-                  <th className="data-cell w-[110px] text-right font-medium">Amount</th>
-                  <th className="data-cell w-[40px]" />
-                </tr>
-              </thead>
-              <tbody>
-                {totals.items.map((item) => (
-                  <tr key={item.id} className="border-b border-border last:border-0">
-                    <td className="data-cell">
-                      <Input
-                        className="h-7 border-transparent px-1 text-[13px] hover:border-border"
-                        defaultValue={item.description}
-                        onBlur={(e) =>
-                          saveInvoiceItem(invoice.id, { id: item.id, description: e.target.value })
-                        }
-                      />
-                    </td>
-                    <td className="data-cell">
-                      <Input
-                        className="num h-7 border-transparent px-1 text-right text-[13px] hover:border-border"
-                        defaultValue={item.quantity}
-                        onBlur={(e) =>
-                          saveInvoiceItem(invoice.id, {
-                            id: item.id,
-                            quantity: Number(e.target.value) || 0,
-                          })
-                        }
-                      />
-                    </td>
-                    <td className="data-cell">
-                      <Input
-                        className="num h-7 border-transparent px-1 text-right text-[13px] hover:border-border"
-                        defaultValue={item.rate}
-                        onBlur={(e) =>
-                          saveInvoiceItem(invoice.id, {
-                            id: item.id,
-                            rate: Number(e.target.value) || 0,
-                          })
-                        }
-                      />
-                    </td>
-                    <td className="data-cell num text-right font-medium">
-                      {formatMoney(item.quantity * item.rate, currency)}
-                    </td>
-                    <td className="data-cell text-right">
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        className="h-6 w-6"
-                        onClick={() => deleteInvoiceItem(item.id)}
-                      >
-                        <Trash2 className="h-3 w-3" />
-                      </Button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        ) : detailQuery.isError ? (
+          <div className="flex flex-col items-center gap-2 py-16 text-center text-muted-foreground">
+            <AlertTriangle className="h-5 w-5" />
+            <p className="text-xs">
+              {(detailQuery.error as Error)?.message ?? "Couldn't load this invoice."}
+            </p>
           </div>
+        ) : (
+          <>
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                {invoice.number}
+                <StatusBadge tone={statusTone[status] ?? "neutral"}>
+                  {status.replace("_", " ")}
+                </StatusBadge>
+              </DialogTitle>
+            </DialogHeader>
 
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="space-y-2">
-              <div className="grid grid-cols-2 gap-2">
-                <div className="space-y-1.5">
-                  <Label className="text-xs">Tax %</Label>
-                  <Input
-                    className="h-8"
-                    defaultValue={invoice.taxRate}
-                    onBlur={(e) =>
-                      updateInvoice(invoice.id, { taxRate: Number(e.target.value) || 0 })
+            <div className="space-y-4">
+              <div className="flex flex-wrap gap-6 rounded-md border border-border p-3">
+                <KeyValue label="Client" value={invoice.clientName ?? "—"} />
+                <KeyValue label="Issued" value={invoice.issueDate} />
+                <KeyValue label="Due" value={invoice.dueDate} />
+                <KeyValue label="Balance" value={formatMoney(due, currency)} />
+              </div>
+
+              <div>
+                <div className="mb-1.5 flex items-center justify-between">
+                  <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                    Line items
+                  </h3>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-6 gap-1 text-[11px]"
+                    onClick={() =>
+                      saveItem.mutate({ description: "New line item", quantity: 1, rate: 0 })
                     }
-                  />
+                  >
+                    <Plus className="h-3 w-3" /> Add line
+                  </Button>
                 </div>
-                <div className="space-y-1.5">
-                  <Label className="text-xs">Discount %</Label>
-                  <Input
-                    className="h-8"
-                    defaultValue={invoice.discountRate}
-                    onBlur={(e) =>
-                      updateInvoice(invoice.id, { discountRate: Number(e.target.value) || 0 })
-                    }
-                  />
+                <table className="w-full text-[13px]">
+                  <thead>
+                    <tr className="border-b border-border text-[11px] text-muted-foreground uppercase">
+                      <th className="data-cell text-left font-medium">Description</th>
+                      <th className="data-cell w-[90px] text-right font-medium">Qty</th>
+                      <th className="data-cell w-[110px] text-right font-medium">Rate</th>
+                      <th className="data-cell w-[110px] text-right font-medium">Amount</th>
+                      <th className="data-cell w-[40px]" />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {items.map((item) => (
+                      <tr key={item.id} className="border-b border-border last:border-0">
+                        <td className="data-cell">
+                          <Input
+                            className="h-7 border-transparent px-1 text-[13px] hover:border-border"
+                            defaultValue={item.description}
+                            onBlur={(e) =>
+                              saveItem.mutate({ id: item.id, description: e.target.value })
+                            }
+                          />
+                        </td>
+                        <td className="data-cell">
+                          <Input
+                            className="num h-7 border-transparent px-1 text-right text-[13px] hover:border-border"
+                            defaultValue={item.quantity}
+                            onBlur={(e) =>
+                              saveItem.mutate({ id: item.id, quantity: Number(e.target.value) || 0 })
+                            }
+                          />
+                        </td>
+                        <td className="data-cell">
+                          <Input
+                            className="num h-7 border-transparent px-1 text-right text-[13px] hover:border-border"
+                            defaultValue={item.rate}
+                            onBlur={(e) =>
+                              saveItem.mutate({ id: item.id, rate: Number(e.target.value) || 0 })
+                            }
+                          />
+                        </td>
+                        <td className="data-cell num text-right font-medium">
+                          {formatMoney(item.quantity * item.rate, currency)}
+                        </td>
+                        <td className="data-cell text-right">
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="h-6 w-6"
+                            onClick={() => removeItem.mutate(item.id)}
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </Button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="space-y-2">
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-1.5">
+                      <Label className="text-xs">Tax %</Label>
+                      <Input
+                        className="h-8"
+                        defaultValue={invoice.taxRate}
+                        onBlur={(e) => patchInvoice.mutate({ taxRate: Number(e.target.value) || 0 })}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs">Discount %</Label>
+                      <Input
+                        className="h-8"
+                        defaultValue={invoice.discountRate}
+                        onBlur={(e) =>
+                          patchInvoice.mutate({ discountRate: Number(e.target.value) || 0 })
+                        }
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs">Notes</Label>
+                    <Textarea
+                      className="min-h-[64px] text-[13px]"
+                      defaultValue={invoice.notes}
+                      onBlur={(e) => patchInvoice.mutate({ notes: e.target.value })}
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1 rounded-md border border-border p-3 text-[13px]">
+                  <Row label="Subtotal" value={formatMoney(subtotal, currency)} />
+                  <Row label="Discount" value={`-${formatMoney(discount, currency)}`} />
+                  <Row label="Tax" value={formatMoney(tax, currency)} />
+                  <div className="my-1 border-t border-border" />
+                  <Row label="Total" value={formatMoney(total, currency)} strong />
+                  <Row label="Paid" value={formatMoney(paid, currency)} />
+                  <Row label="Balance due" value={formatMoney(due, currency)} strong />
                 </div>
               </div>
-              <div className="space-y-1.5">
-                <Label className="text-xs">Notes</Label>
-                <Textarea
-                  className="min-h-[64px] text-[13px]"
-                  defaultValue={invoice.notes}
-                  onBlur={(e) => updateInvoice(invoice.id, { notes: e.target.value })}
-                />
+
+              <div>
+                <h3 className="mb-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                  Payments
+                </h3>
+                <div className="space-y-1">
+                  {payments.map((p) => (
+                    <div key={p.id} className="flex justify-between text-[13px]">
+                      <span className="text-muted-foreground">
+                        {p.date} · {p.note || "Payment"}
+                      </span>
+                      <span className="num font-medium">{formatMoney(p.amount, currency)}</span>
+                    </div>
+                  ))}
+                  {payments.length === 0 ? (
+                    <p className="text-xs text-muted-foreground">No payments recorded.</p>
+                  ) : null}
+                </div>
+                <div className="mt-2 flex gap-2">
+                  <Input
+                    className="h-8 w-32"
+                    placeholder="Amount"
+                    value={payment}
+                    onChange={(e) => setPayment(e.target.value)}
+                  />
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={recordPayment.isPending}
+                    onClick={() => {
+                      const amount = Number(payment);
+                      if (!amount) {
+                        toast.error("Enter an amount");
+                        return;
+                      }
+                      recordPayment.mutate(amount);
+                    }}
+                  >
+                    Record payment
+                  </Button>
+                </div>
               </div>
             </div>
 
-            <div className="space-y-1 rounded-md border border-border p-3 text-[13px]">
-              <Row label="Subtotal" value={formatMoney(totals.subtotal, currency)} />
-              <Row label="Discount" value={`-${formatMoney(totals.discount, currency)}`} />
-              <Row label="Tax" value={formatMoney(totals.tax, currency)} />
-              <div className="my-1 border-t border-border" />
-              <Row label="Total" value={formatMoney(totals.total, currency)} strong />
-              <Row label="Paid" value={formatMoney(totals.paid, currency)} />
-              <Row label="Balance due" value={formatMoney(totals.due, currency)} strong />
-            </div>
-          </div>
-
-          <div>
-            <h3 className="mb-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-              Payments
-            </h3>
-            <div className="space-y-1">
-              {payments.map((p) => (
-                <div key={p.id} className="flex justify-between text-[13px]">
-                  <span className="text-muted-foreground">
-                    {p.date} · {p.note || "Payment"}
-                  </span>
-                  <span className="num font-medium">{formatMoney(p.amount, currency)}</span>
-                </div>
-              ))}
-              {payments.length === 0 ? (
-                <p className="text-xs text-muted-foreground">No payments recorded.</p>
+            <DialogFooter className="flex-wrap gap-2">
+              {invoice.status === "draft" ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => changeStatus.mutate("sent")}
+                  disabled={changeStatus.isPending}
+                >
+                  Mark as sent
+                </Button>
               ) : null}
-            </div>
-            <div className="mt-2 flex gap-2">
-              <Input
-                className="h-8 w-32"
-                placeholder="Amount"
-                value={payment}
-                onChange={(e) => setPayment(e.target.value)}
-              />
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  const amount = Number(payment);
-                  if (!amount) {
-                    toast.error("Enter an amount");
-                    return;
-                  }
-                  addPayment(invoice.id, amount, isoDate(new Date()), "Manual payment");
-                  setPayment("");
-                  toast.success("Payment recorded");
-                }}
-              >
-                Record payment
+              {invoice.status !== "void" ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => changeStatus.mutate("void")}
+                  disabled={changeStatus.isPending}
+                >
+                  Void
+                </Button>
+              ) : null}
+              <Button size="sm" onClick={onClose}>
+                Done
               </Button>
-            </div>
-          </div>
-        </div>
-
-        <DialogFooter className="flex-wrap gap-2">
-          {invoice.status === "draft" ? (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                updateInvoice(invoice.id, { status: "sent" });
-                toast.success("Invoice marked as sent");
-              }}
-            >
-              Mark as sent
-            </Button>
-          ) : null}
-          {invoice.status !== "void" ? (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                voidInvoice(invoice.id);
-                toast.success("Invoice voided — work unlocked");
-              }}
-            >
-              Void
-            </Button>
-          ) : null}
-          <Button size="sm" onClick={onClose}>
-            Done
-          </Button>
-        </DialogFooter>
+            </DialogFooter>
+          </>
+        )}
       </DialogContent>
     </Dialog>
   );

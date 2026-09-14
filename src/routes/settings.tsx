@@ -16,12 +16,12 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageHeader, Panel } from "@/components/app/common";
 import { useWorkspace } from "@/components/app/workspace";
-import { updateSettings, updateWorkspace } from "@/lib/data/actions";
+import { useWorkspaceSettings } from "@/lib/settings/use-workspace-settings";
+import type { SharedWorkspaceSettings } from "@/lib/settings/api";
 import { Blocks, Building2, CalendarRange, Clock, Plus, Receipt, Wallet } from "lucide-react";
 import { CreateWorkspaceDialog } from "@/components/app/create-workspace-dialog";
 import { useOrganization } from "@/lib/auth/organization-context";
 import { usePermissions } from "@/lib/permissions";
-import { loadSampleData, resetDb } from "@/lib/data/store";
 import type { AppKey } from "@/lib/data/types";
 
 export const Route = createFileRoute("/settings")({
@@ -46,7 +46,18 @@ export const Route = createFileRoute("/settings")({
 });
 
 function SettingsPage() {
-  const { db, settings, workspace, perms } = useWorkspace();
+  const { perms, workspace } = useWorkspace();
+  const { settings, update, updateWorkspaceProfile } = useWorkspaceSettings();
+  const updateSettings = (recipe: (draft: SharedWorkspaceSettings) => void) => {
+    update(recipe)
+      .then(() => toast.success("Settings saved"))
+      .catch((e: Error) => toast.error(e.message || "Could not save settings"));
+  };
+  const updateWorkspace = (patch: { name?: string; currency?: string }) => {
+    updateWorkspaceProfile(patch)
+      .then(() => toast.success("Workspace updated"))
+      .catch((e: Error) => toast.error(e.message || "Could not update the workspace"));
+  };
   const canViewOrgSettings = perms.has("organization.settings.view");
   const disabled = !perms.has("organization.settings.manage");
   const hash = useRouterState({ select: (state) => state.location.hash });
@@ -125,34 +136,6 @@ function SettingsPage() {
 
             <ProfilePanel />
 
-            <Panel title="Example data" bodyClassName="grid gap-3 p-3 md:grid-cols-2">
-              <Field label="Try the app with example data">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="h-8 w-fit"
-                  onClick={() => {
-                    loadSampleData();
-                    toast.success("Example company loaded");
-                  }}
-                >
-                  Load example data
-                </Button>
-              </Field>
-              <Field label="Start fresh">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="h-8 w-fit"
-                  onClick={() => {
-                    resetDb();
-                    toast.success("Workspace cleared");
-                  }}
-                >
-                  Clear example data
-                </Button>
-              </Field>
-            </Panel>
             <Panel title="Invoice defaults" bodyClassName="grid gap-3 p-3 md:grid-cols-3">
               <Field label="Default tax %">
                 <Input
@@ -354,7 +337,8 @@ const FEATURES: { key: AppKey; name: string; description: string; icon: typeof B
 ];
 
 function FeaturesPanel() {
-  const { settings, perms } = useWorkspace();
+  const { perms } = useWorkspace();
+  const { settings, update } = useWorkspaceSettings();
   return (
     <Panel title="Features" bodyClassName="p-0">
       <ul>
@@ -373,8 +357,9 @@ function FeaturesPanel() {
                 checked={settings.apps[feature.key]}
                 disabled={!perms.has("apps.manage")}
                 onCheckedChange={(enabled) => {
-                  updateSettings((next) => { next.apps[feature.key] = enabled; });
-                  toast.success(`${feature.name} ${enabled ? "enabled" : "disabled"}`);
+                  update((next) => { next.apps[feature.key] = enabled; })
+                    .then(() => toast.success(`${feature.name} ${enabled ? "enabled" : "disabled"}`))
+                    .catch((e: Error) => toast.error(e.message || "Could not update features"));
                 }}
               />
             </li>
