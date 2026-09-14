@@ -22,7 +22,6 @@ import { Blocks, Building2, CalendarRange, Clock, Plus, Receipt, Wallet } from "
 import { CreateWorkspaceDialog } from "@/components/app/create-workspace-dialog";
 import { useOrganization } from "@/lib/auth/organization-context";
 import { usePermissions } from "@/lib/permissions";
-import { loadSampleData, resetDb } from "@/lib/data/store";
 import type { AppKey } from "@/lib/data/types";
 
 export const Route = createFileRoute("/settings")({
