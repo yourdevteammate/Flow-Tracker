@@ -137,34 +137,6 @@ function SettingsPage() {
 
             <ProfilePanel />
 
-            <Panel title="Example data" bodyClassName="grid gap-3 p-3 md:grid-cols-2">
-              <Field label="Try the app with example data">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="h-8 w-fit"
-                  onClick={() => {
-                    loadSampleData();
-                    toast.success("Example company loaded");
-                  }}
-                >
-                  Load example data
-                </Button>
-              </Field>
-              <Field label="Start fresh">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="h-8 w-fit"
-                  onClick={() => {
-                    resetDb();
-                    toast.success("Workspace cleared");
-                  }}
-                >
-                  Clear example data
-                </Button>
-              </Field>
-            </Panel>
             <Panel title="Invoice defaults" bodyClassName="grid gap-3 p-3 md:grid-cols-3">
               <Field label="Default tax %">
                 <Input
