@@ -80,26 +80,30 @@ function HomePage() {
       </div>
 
       <div className="space-y-4 p-4">
-        <LiveTimers />
         {perms.canSeeOthersTime ? (
-          <div className="grid gap-4 xl:grid-cols-[1.6fr_1fr]">
-            <TeamSnapshot
-              week={week}
-              onCell={(memberId, date) => {
-                setTimeDefaults({ memberId, date });
-                setAddTimeOpen(true);
-              }}
-            />
-            <UpcomingTimeOff />
-          </div>
-        ) : null}
+          <>
+            <LiveTimers />
+            <div className="grid gap-4 xl:grid-cols-[1.6fr_1fr]">
+              <TeamSnapshot
+                week={week}
+                onCell={(memberId, date) => {
+                  setTimeDefaults({ memberId, date });
+                  setAddTimeOpen(true);
+                }}
+              />
+              <UpcomingTimeOff />
+            </div>
+          </>
+        ) : (
+          <MyDay />
+        )}
         {perms.canSeeFinancials ? (
           <div className="grid gap-4 xl:grid-cols-2">
             <ProjectMetrics />
             <TeamMetrics weekStart={week.start} />
           </div>
         ) : null}
-        <ExpensesSection />
+        {perms.canSeeFinancials ? <ExpensesSection /> : null}
       </div>
 
       <TimeEntryFormDialog
