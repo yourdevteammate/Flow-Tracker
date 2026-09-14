@@ -79,7 +79,9 @@ export interface TaskDetailProps {
   onOpenChange: (open: boolean) => void;
   canEdit: boolean;
   canDelete: boolean;
-  people: ProjectMemberRow[];
+  /** Whether the viewer may add people to the project while assigning. */
+  canManageMembers?: boolean;
+  people?: ProjectMemberRow[];
   sections: SectionRow[];
   onChanged: () => void;
   /** Opens a different task inside the same drawer (subtasks, dependencies). */
@@ -101,7 +103,7 @@ function TaskDetailBody({
   taskId,
   canEdit,
   canDelete,
-  people,
+  canManageMembers,
   sections,
   onChanged,
   onOpenTask,
