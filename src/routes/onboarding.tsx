@@ -9,7 +9,15 @@ import { AuthError, AuthShell } from "@/components/auth/auth-shell";
 import { InvitationLink } from "@/components/app/invitation-link";
 import { supabase } from "@/integrations/supabase/client";
 import { useOrganization } from "@/lib/auth/organization-context";
-import { createInvitation, type IssuedInvitation } from "@/lib/members/api";
+import {
+  acceptPendingInvitation,
+  createInvitation,
+  fetchMyPendingInvitations,
+  type IssuedInvitation,
+  type MyPendingInvitation,
+} from "@/lib/members/api";
+import { clearInviteToken } from "@/lib/members/pending-invite";
+import { useQuery } from "@tanstack/react-query";
 
 export const Route = createFileRoute("/onboarding")({
   head: () => ({
@@ -54,12 +62,99 @@ function timezoneOptions(current: string) {
 
 function OnboardingPage() {
   const [step, setStep] = useState<"company" | "invite">("company");
+  const [setUpOwnCompany, setSetUpOwnCompany] = useState(false);
+  const pending = useQuery({
+    queryKey: ["my-pending-invitations"],
+    queryFn: fetchMyPendingInvitations,
+    staleTime: 0,
+  });
+
+  if (pending.isLoading) {
+    return (
+      <AuthShell title="Just a moment…" subtitle="Checking your invitations." showHistoryNav={false}>
+        <div className="flex justify-center py-6">
+          <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+        </div>
+      </AuthShell>
+    );
+  }
+
+  // People who were invited join their team — they are never asked for company details.
+  if (!setUpOwnCompany && pending.data && pending.data.length > 0) {
+    return (
+      <JoinStep invitations={pending.data} onSetUpOwnCompany={() => setSetUpOwnCompany(true)} />
+    );
+  }
+
   return step === "company" ? (
     <CompanyStep onDone={() => setStep("invite")} />
   ) : (
     <InviteStep />
   );
 }
+
+/** Shown when the signed-in person has an invitation waiting for their email. */
+function JoinStep({
+  invitations,
+  onSetUpOwnCompany,
+}: {
+  invitations: MyPendingInvitation[];
+  onSetUpOwnCompany: () => void;
+}) {
+  const navigate = useNavigate();
+  const { refresh, switchOrganization } = useOrganization();
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function join(invitation: MyPendingInvitation) {
+    setError(null);
+    setBusyId(invitation.invitationId);
+    try {
+      const result = await acceptPendingInvitation(invitation.invitationId);
+      clearInviteToken();
+      await refresh();
+      switchOrganization(result.organizationId);
+      void navigate({ to: "/dashboard", replace: true });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "We couldn't add you to this company.");
+      setBusyId(null);
+    }
+  }
+
+  const first = invitations[0]!;
+  return (
+    <AuthShell
+      title={`Join ${first.organizationName}`}
+      subtitle="You were invited to this team, so there's nothing to set up."
+      showHistoryNav={false}
+    >
+      <AuthError message={error} />
+      <div className="space-y-3">
+        {invitations.map((invitation) => (
+          <Button
+            key={invitation.invitationId}
+            className="w-full"
+            disabled={busyId !== null}
+            onClick={() => void join(invitation)}
+          >
+            {busyId === invitation.invitationId ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : null}
+            Join {invitation.organizationName}
+          </Button>
+        ))}
+        <button
+          type="button"
+          className="w-full text-[12px] text-muted-foreground hover:text-foreground"
+          onClick={onSetUpOwnCompany}
+        >
+          I'm setting up my own company instead
+        </button>
+      </div>
+    </AuthShell>
+  );
+}
+
 
 /** Step 1 — the only thing a new customer is asked for. */
 function CompanyStep({ onDone }: { onDone: () => void }) {
