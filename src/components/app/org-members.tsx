@@ -13,7 +13,6 @@ import {
 import { EmptyState, Panel, StatusBadge, UserAvatar } from "@/components/app/common";
 import { InviteMemberDialog } from "@/components/app/invite-member-dialog";
 import { MemberDetailSheet } from "@/components/app/member-detail";
-import { PendingInvitationsPanel } from "@/components/app/pending-invitations";
 import { useAuth } from "@/lib/auth/auth-context";
 import { useOrganization } from "@/lib/auth/organization-context";
 import { ROLE_LABEL, usePermissions, type OrganizationRole } from "@/lib/permissions";
@@ -283,8 +282,6 @@ export function OrganizationMembersPanel() {
           </div>
         ) : null}
       </Panel>
-
-      <PendingInvitationsPanel refreshKey={reloadKey} />
 
       <MemberDetailSheet
         member={selected}

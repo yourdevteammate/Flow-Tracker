@@ -1,7 +1,19 @@
-import { Moon, Sun } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { LogOut, Moon, Settings, Sun } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/lib/theme";
+import { useIdentity } from "../workspace";
+import { UserAvatar } from "../common";
+import { useSignOut } from "@/lib/auth/use-sign-out";
 import type { NavSection } from "./nav-config";
 
 /** Sun/moon toggle pinned to the bottom of the far-left rail. */
@@ -43,6 +55,8 @@ export function NavRail({
   onSelect: (key: string) => void;
   orgInitials: string;
 }) {
+  const identity = useIdentity();
+  const signOut = useSignOut();
   return (
     <div className="flex w-[56px] shrink-0 flex-col items-center gap-1 border-r border-sidebar-border bg-sidebar py-2">
       <div className="mb-1 flex h-7 w-7 items-center justify-center rounded bg-primary text-[11px] font-bold text-primary-foreground">
@@ -76,6 +90,29 @@ export function NavRail({
         );
       })}
       <ThemeToggle />
+      <DropdownMenu>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <DropdownMenuTrigger className="flex h-10 w-10 items-center justify-center rounded hover:bg-accent" aria-label="Account menu">
+              <UserAvatar name={identity.name} size={24} />
+            </DropdownMenuTrigger>
+          </TooltipTrigger>
+          <TooltipContent side="right">Account</TooltipContent>
+        </Tooltip>
+        <DropdownMenuContent side="right" align="end" className="w-56">
+          <DropdownMenuLabel className="min-w-0">
+            <span className="block truncate text-[13px]">{identity.name}</span>
+            <span className="block truncate text-[11px] font-normal text-muted-foreground">{identity.email}</span>
+          </DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem asChild>
+            <Link to="/settings"><Settings /> Profile settings</Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => void signOut()}>
+            <LogOut /> Log out
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
   );
 }

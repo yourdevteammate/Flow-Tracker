@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useRouterState } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { useAuth } from "@/lib/auth/auth-context";
 import { Input } from "@/components/ui/input";
@@ -17,11 +17,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageHeader, Panel } from "@/components/app/common";
 import { useWorkspace } from "@/components/app/workspace";
 import { updateSettings, updateWorkspace } from "@/lib/data/actions";
-import { Plus } from "lucide-react";
+import { Blocks, Building2, CalendarRange, Clock, Plus, Receipt, Wallet } from "lucide-react";
 import { CreateWorkspaceDialog } from "@/components/app/create-workspace-dialog";
 import { useOrganization } from "@/lib/auth/organization-context";
 import { usePermissions } from "@/lib/permissions";
 import { resetDb } from "@/lib/data/store";
+import type { AppKey } from "@/lib/data/types";
 
 export const Route = createFileRoute("/settings")({
   head: () => ({
@@ -37,6 +38,8 @@ export const Route = createFileRoute("/settings")({
         property: "og:description",
         content: "Configure tracking limits, approvals and billing defaults for the workspace.",
       },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: SettingsPage,
@@ -46,6 +49,10 @@ function SettingsPage() {
   const { db, settings, workspace, perms } = useWorkspace();
   const canViewOrgSettings = perms.has("organization.settings.view");
   const disabled = !perms.has("organization.settings.manage");
+  const hash = useRouterState({ select: (state) => state.location.hash });
+  const requestedTab = ["general", "tracking", "team", "features", "workspaces"].includes(hash)
+    ? hash
+    : "general";
 
   // Members and guests only ever see their own profile here.
   if (!canViewOrgSettings) {
@@ -67,19 +74,22 @@ function SettingsPage() {
       />
 
       <div className="p-4">
-        <Tabs defaultValue="general">
+        <Tabs key={requestedTab} defaultValue={requestedTab}>
           <TabsList className="h-8">
             <TabsTrigger value="general" className="text-xs">
               General
             </TabsTrigger>
             <TabsTrigger value="tracking" className="text-xs">
-              Tracking
+              Time Tracking
             </TabsTrigger>
             <TabsTrigger value="team" className="text-xs">
               Approvals
             </TabsTrigger>
-            <TabsTrigger value="billing" className="text-xs">
-              Billing
+            <TabsTrigger value="features" className="text-xs">
+              Features
+            </TabsTrigger>
+            <TabsTrigger value="workspaces" className="text-xs">
+              Workspaces
             </TabsTrigger>
           </TabsList>
 
@@ -115,9 +125,6 @@ function SettingsPage() {
 
             <ProfilePanel />
 
-            <WorkspacesPanel />
-
-
             <Panel title="Workspace data" bodyClassName="grid gap-3 p-3 md:grid-cols-2">
               <Field label="Sample data">
                 <Button
@@ -133,6 +140,55 @@ function SettingsPage() {
                 </Button>
               </Field>
             </Panel>
+            <Panel title="Invoice defaults" bodyClassName="grid gap-3 p-3 md:grid-cols-3">
+              <Field label="Default tax %">
+                <Input
+                  className="h-8"
+                  disabled={disabled}
+                  defaultValue={settings.billing.defaultTax}
+                  onBlur={(e) =>
+                    updateSettings((s) => {
+                      s.billing.defaultTax = Number(e.target.value) || 0;
+                    })
+                  }
+                />
+              </Field>
+              <Field label="Payment terms (days)">
+                <Input
+                  className="h-8"
+                  disabled={disabled}
+                  defaultValue={settings.billing.dueDays}
+                  onBlur={(e) =>
+                    updateSettings((s) => {
+                      s.billing.dueDays = Number(e.target.value) || 0;
+                    })
+                  }
+                />
+              </Field>
+              <Field label="Round time to (minutes)">
+                <Select
+                  value={String(settings.billing.rounding)}
+                  disabled={disabled}
+                  onValueChange={(v) =>
+                    updateSettings((s) => {
+                      s.billing.rounding = Number(v) as 0 | 5 | 10 | 15 | 30;
+                    })
+                  }
+                >
+                  <SelectTrigger className="h-8">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {[0, 5, 10, 15, 30].map((r) => (
+                      <SelectItem key={r} value={String(r)}>
+                        {r === 0 ? "No rounding" : `${r} min`}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+            </Panel>
+
           </TabsContent>
 
           <TabsContent value="tracking" className="mt-3 space-y-3">
@@ -261,59 +317,58 @@ function SettingsPage() {
             </Panel>
           </TabsContent>
 
-          <TabsContent value="billing" className="mt-3 space-y-3">
-            <Panel title="Invoice defaults" bodyClassName="grid gap-3 p-3 md:grid-cols-3">
-              <Field label="Default tax %">
-                <Input
-                  className="h-8"
-                  disabled={disabled}
-                  defaultValue={settings.billing.defaultTax}
-                  onBlur={(e) =>
-                    updateSettings((s) => {
-                      s.billing.defaultTax = Number(e.target.value) || 0;
-                    })
-                  }
-                />
-              </Field>
-              <Field label="Payment terms (days)">
-                <Input
-                  className="h-8"
-                  disabled={disabled}
-                  defaultValue={settings.billing.dueDays}
-                  onBlur={(e) =>
-                    updateSettings((s) => {
-                      s.billing.dueDays = Number(e.target.value) || 0;
-                    })
-                  }
-                />
-              </Field>
-              <Field label="Round time to (minutes)">
-                <Select
-                  value={String(settings.billing.rounding)}
-                  disabled={disabled}
-                  onValueChange={(v) =>
-                    updateSettings((s) => {
-                      s.billing.rounding = Number(v) as 0 | 5 | 10 | 15 | 30;
-                    })
-                  }
-                >
-                  <SelectTrigger className="h-8">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {[0, 5, 10, 15, 30].map((r) => (
-                      <SelectItem key={r} value={String(r)}>
-                        {r === 0 ? "No rounding" : `${r} min`}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-            </Panel>
+          <TabsContent value="features" className="mt-3 space-y-3">
+            <FeaturesPanel />
+          </TabsContent>
+
+          <TabsContent value="workspaces" className="mt-3 space-y-3">
+            <WorkspacesPanel />
+
           </TabsContent>
         </Tabs>
       </div>
     </div>
+  );
+}
+
+const FEATURES: { key: AppKey; name: string; description: string; icon: typeof Blocks }[] = [
+  { key: "clients", name: "Clients", description: "Group projects by client.", icon: Building2 },
+  { key: "invoices", name: "Invoices", description: "Create customer invoices from tracked work.", icon: Receipt },
+  { key: "expenses", name: "Expenses", description: "Record project costs and billable expenses.", icon: Wallet },
+  { key: "timecards", name: "Timecards", description: "Clock in, clock out, and record breaks.", icon: Clock },
+  { key: "timeoff", name: "Time off", description: "Manage leave requests and balances.", icon: CalendarRange },
+  { key: "planner", name: "Planner", description: "Schedule work against team capacity.", icon: Blocks },
+];
+
+function FeaturesPanel() {
+  const { settings, perms } = useWorkspace();
+  return (
+    <Panel title="Features" bodyClassName="p-0">
+      <ul>
+        {FEATURES.map((feature) => {
+          const Icon = feature.icon;
+          return (
+            <li key={feature.key} className="flex items-center gap-3 border-b border-border p-3 last:border-0">
+              <div className="flex h-8 w-8 items-center justify-center rounded bg-accent">
+                <Icon className="h-4 w-4 text-muted-foreground" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="text-[13px] font-medium">{feature.name}</div>
+                <div className="text-xs text-muted-foreground">{feature.description}</div>
+              </div>
+              <Switch
+                checked={settings.apps[feature.key]}
+                disabled={!perms.has("apps.manage")}
+                onCheckedChange={(enabled) => {
+                  updateSettings((next) => { next.apps[feature.key] = enabled; });
+                  toast.success(`${feature.name} ${enabled ? "enabled" : "disabled"}`);
+                }}
+              />
+            </li>
+          );
+        })}
+      </ul>
+    </Panel>
   );
 }
 
@@ -322,7 +377,7 @@ function WorkspacesPanel() {
   const { workspaces } = useOrganization();
   const perms = usePermissions();
   const [open, setOpen] = useState(false);
-  if (!perms.has("organization.settings.view")) return null;
+  if (!perms.has("workspace.manage")) return null;
 
   return (
     <Panel
