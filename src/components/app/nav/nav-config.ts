@@ -200,12 +200,11 @@ export const NAV_SECTIONS: NavSection[] = [
         roles: ADMINS,
       },
       {
-        to: "/settings",
+        to: "/billing",
         label: "Billing",
         icon: Wallet,
-        capability: "organization.settings.view",
-        hash: "billing",
-        roles: ADMINS,
+        capability: "billing.view",
+        roles: OWNERS,
       },
       {
         to: "/planner",

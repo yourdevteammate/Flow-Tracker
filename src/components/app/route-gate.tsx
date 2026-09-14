@@ -68,6 +68,7 @@ export function RouteGate({ children }: { children: ReactNode }) {
       if (!isPublic) void navigate({ to: "/login", replace: true });
       return;
     }
+    if (isPlatformPortal) return;
     if (org.error) return;
     if (!org.hasOrganization) {
       if (!isOnboarding) void navigate({ to: "/onboarding", replace: true });
