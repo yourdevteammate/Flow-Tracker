@@ -386,8 +386,9 @@ function FeaturesPanel() {
                 checked={settings.apps[feature.key]}
                 disabled={!perms.has("apps.manage")}
                 onCheckedChange={(enabled) => {
-                  updateSettings((next) => { next.apps[feature.key] = enabled; });
-                  toast.success(`${feature.name} ${enabled ? "enabled" : "disabled"}`);
+                  update((next) => { next.apps[feature.key] = enabled; })
+                    .then(() => toast.success(`${feature.name} ${enabled ? "enabled" : "disabled"}`))
+                    .catch((e: Error) => toast.error(e.message || "Could not update features"));
                 }}
               />
             </li>
