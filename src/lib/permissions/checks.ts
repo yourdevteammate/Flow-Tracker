@@ -58,8 +58,8 @@ export function assignableRoles(args: {
   const { actorRole, targetRole, isSelf } = args;
   if (isSelf) return [];
   if (targetRole === "owner") return [];
-  if (actorRole === "owner") return ["admin", "manager", "member", "guest"];
-  if (actorRole === "admin") {
+  // "admin" is never assignable — Admin means Timeflow platform staff now.
+  if (actorRole === "owner" || actorRole === "admin") {
     if (targetRole === "admin") return [];
     return ["manager", "member", "guest"];
   }

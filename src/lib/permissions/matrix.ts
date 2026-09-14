@@ -156,7 +156,7 @@ export function hasCapability(
 
 export const ROLE_LABEL: Record<OrganizationRole, string> = {
   owner: "Owner",
-  admin: "Admin",
+  admin: "Owner", // legacy value, shown as Owner
   manager: "Manager",
   member: "Member",
   guest: "Guest",
