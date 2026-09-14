@@ -60,12 +60,30 @@ function InvitePage() {
       const result = await acceptInvitation(token);
       await refresh();
       switchOrganization(result.organizationId);
-      void navigate({ to: "/dashboard", replace: true });
+      setJoined(true);
+      // Short welcome, then straight into the app — no company setup for joiners.
+      window.setTimeout(() => void navigate({ to: "/dashboard", replace: true }), 1400);
     } catch (e) {
       setError(e instanceof Error ? e.message : "We couldn't accept this invitation.");
       setBusy(false);
     }
   }, [token, refresh, switchOrganization, navigate]);
+
+  // Once the right person is signed in, joining is automatic.
+  const canAutoAccept =
+    !loading &&
+    !authLoading &&
+    !joined &&
+    !busy &&
+    !error &&
+    Boolean(user) &&
+    preview?.status === "pending" &&
+    (user?.email ?? "").toLowerCase() === (preview?.email ?? "").toLowerCase();
+
+  useEffect(() => {
+    if (canAutoAccept) void accept();
+  }, [canAutoAccept, accept]);
+
 
   if (loading || authLoading) {
     return (
