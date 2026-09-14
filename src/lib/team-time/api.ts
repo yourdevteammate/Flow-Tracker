@@ -25,6 +25,7 @@ export interface TeamTimeEntry {
   note: string | null;
   source: TimeSource;
   approvalStatus: ApprovalStatus;
+  billable: boolean;
 }
 
 export interface TeamMemberInfo {
@@ -38,6 +39,7 @@ export interface TeamMemberInfo {
 }
 
 export interface RunningTimerInfo {
+  id: string;
   membershipId: string;
   projectName: string | null;
   taskTitle: string | null;
@@ -63,7 +65,7 @@ type Raw = Database["public"]["Tables"]["time_entries"]["Row"] & {
 
 const COLUMNS = `
   id, organization_membership_id, project_id, task_id, entry_date, started_at, ended_at,
-  duration_seconds, description, note, source, approval_status,
+  duration_seconds, description, note, source, approval_status, billable,
   projects(name, color), tasks(title)
 `;
 
@@ -105,6 +107,7 @@ export async function fetchTeamTimeEntries(f: TeamTimeFilters): Promise<TeamTime
     note: r.note,
     source: r.source,
     approvalStatus: r.approval_status,
+    billable: r.billable,
   }));
 }
 
@@ -190,17 +193,19 @@ export async function fetchWorkspaceTimers(workspaceId: string): Promise<Running
   const { data, error } = await supabase
     .from("active_timers")
     .select(
-      "organization_membership_id, description, started_at, projects(name), tasks(title)",
+      "id, organization_membership_id, description, started_at, projects(name), tasks(title)",
     )
     .eq("workspace_id", workspaceId);
   if (error) throw new Error(error.message);
   return ((data ?? []) as unknown as {
+    id: string;
     organization_membership_id: string;
     description: string | null;
     started_at: string;
     projects: { name: string } | null;
     tasks: { title: string } | null;
   }[]).map((t) => ({
+    id: t.id,
     membershipId: t.organization_membership_id,
     projectName: t.projects?.name ?? null,
     taskTitle: t.tasks?.title ?? null,
