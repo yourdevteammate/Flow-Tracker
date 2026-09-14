@@ -53,6 +53,7 @@ export function useWorkspace() {
   const db = useDb();
   const identity = useIdentity();
   const perms = usePermissions();
+  const { settings: sharedSettings } = useWorkspaceSettings();
   const { activeOrganization, activeWorkspace } = useOrganization();
   const base = db.members[0]!;
   const me: Member = {
