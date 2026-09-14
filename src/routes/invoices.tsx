@@ -373,6 +373,10 @@ function CreateInvoiceDialog({
           <Button
             size="sm"
             onClick={() => {
+              if (!clientId) {
+                toast.error("Add a client first, then invoice their projects");
+                return;
+              }
               if (projectIds.length === 0) {
                 toast.error("Select at least one project");
                 return;
