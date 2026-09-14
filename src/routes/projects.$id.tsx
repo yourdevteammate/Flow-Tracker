@@ -1013,33 +1013,54 @@ function TaskRowLine({
 
 function TaskCard({
   task,
+  projectId,
+  organizationId,
+  workspaceId,
+  canEdit,
+  canManageMembers,
   draggable,
   onDragStart,
   onOpen,
+  onChanged,
 }: {
   task: TaskRow;
+  projectId: string;
+  organizationId: string | null;
+  workspaceId: string | null;
+  canEdit: boolean;
+  canManageMembers: boolean;
   draggable: boolean;
   onDragStart: () => void;
   onOpen: () => void;
+  onChanged: () => void;
 }) {
   return (
-    <button
-      type="button"
+    <div
       draggable={draggable}
       onDragStart={onDragStart}
-      onClick={onOpen}
-      className="block w-full rounded border border-border bg-surface p-2.5 text-left hover:border-primary"
+      className="w-full rounded border border-border bg-surface p-2.5 text-left hover:border-primary"
     >
-      <div className="text-[13px]">{task.title}</div>
+      <button type="button" onClick={onOpen} className="block w-full text-left text-[13px]">
+        {task.title}
+      </button>
       <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
         <StatusBadge tone={PRIORITY_TONE[task.priority]}>
           {TASK_PRIORITY_LABEL[task.priority]}
         </StatusBadge>
         {task.blocked ? <StatusBadge tone="warning">Blocked</StatusBadge> : null}
-        <span>{task.assignees.map((a) => a.name).join(", ") || "Unassigned"}</span>
+        <TaskAssigneeControl
+          taskId={task.id}
+          projectId={projectId}
+          organizationId={organizationId}
+          workspaceId={workspaceId}
+          assignees={task.assignees}
+          canEdit={canEdit}
+          canManageMembers={canManageMembers}
+          onChanged={onChanged}
+        />
         {task.dueDate ? <span>· {task.dueDate}</span> : null}
       </div>
-    </button>
+    </div>
   );
 }
 
