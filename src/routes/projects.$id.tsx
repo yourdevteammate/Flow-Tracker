@@ -741,12 +741,16 @@ function TasksTab({
                         key={t.id}
                         task={t}
                         projectId={project.id}
+                        organizationId={project.organizationId}
+                        workspaceId={project.workspaceId}
                         trackedSeconds={taskTotals[t.id] ?? 0}
                         canEdit={canEdit}
+                        canManageMembers={canManage}
                         draggable={canEdit && sort === "position"}
                         onDragStart={() => setDragId(t.id)}
                         onOpen={() => setOpenTaskId(t.id)}
                         onToggle={(next) => changeStatus.mutate({ id: t.id, next })}
+                        onChanged={refresh}
                       />
                     ))}
                     {canEdit ? (
@@ -754,8 +758,16 @@ function TasksTab({
                         sectionName={group.name}
                         pending={add.isPending}
                         focusNonce={groupIndex === 0 ? focusNonce : 0}
-                        onAdd={(newTitle) =>
-                          add.mutateAsync({ title: newTitle, sectionId: group.id })
+                        projectId={project.id}
+                        organizationId={project.organizationId}
+                        workspaceId={project.workspaceId}
+                        canManageMembers={canManage}
+                        onAdd={(newTitle, assigneeIds) =>
+                          add.mutateAsync({
+                            title: newTitle,
+                            sectionId: group.id,
+                            assigneeIds,
+                          })
                         }
                       />
                     ) : !group.tasks.length ? (
