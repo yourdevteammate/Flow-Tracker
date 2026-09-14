@@ -56,6 +56,9 @@ export function RouteGate({ children }: { children: ReactNode }) {
   const isPublic = PUBLIC_ROUTES.includes(pathname);
   const isOnboarding = pathname === "/onboarding";
   const isRecoveryRoute = pathname === "/reset-password";
+  // The internal staff portal has its own shell and does not require the
+  // signed-in person to belong to any customer organization.
+  const isPlatformPortal = pathname === "/admin" || pathname.startsWith("/admin/");
 
   const ready = !auth.isLoading && (!auth.isAuthenticated || !org.isLoading);
 
