@@ -127,7 +127,12 @@ function TeamTimePage() {
   const workspaceId = activeWorkspace?.id ?? null;
   const weekStart = (activeWorkspace?.week_start ?? 1) as number;
   const hash = useRouterState({ select: (state) => state.location.hash });
-  const initialTab = hash === "approvals" ? "approvals" : hash === "time-off" ? "timeoff" : "member";
+  const initialTab =
+    hash === "approvals"
+      ? "approvals"
+      : hash === "time-off" && settings.apps.timeoff
+        ? "timeoff"
+        : "member";
 
   const [rangeStart, setRangeStart] = useState(() => weekStartISO(new Date(), weekStart));
   const [rangeEnd, setRangeEnd] = useState(() => addDaysISO(weekStartISO(new Date(), weekStart), 6));

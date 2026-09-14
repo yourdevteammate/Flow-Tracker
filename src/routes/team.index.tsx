@@ -38,6 +38,7 @@ import { formatDuration, formatMoney, isoDate, weekStartOf } from "@/lib/format"
 import { LOCAL_ROLE_LABEL, usePermissions } from "@/lib/permissions";
 import { OrganizationMembersPanel } from "@/components/app/org-members";
 import { PendingInvitationsPanel } from "@/components/app/pending-invitations";
+import type { IssuedInvitation } from "@/lib/members/api";
 import type { Member, Role } from "@/lib/data/types";
 
 export const Route = createFileRoute("/team/")({
@@ -60,14 +61,16 @@ export const Route = createFileRoute("/team/")({
 });
 
 function TeamPage() {
-  const [invitationRefresh] = useState(0);
+  const [invitationRefresh, setInvitationRefresh] = useState(0);
+  const [latestInvitation, setLatestInvitation] = useState<IssuedInvitation | null>(null);
+  const [tab, setTab] = useState("members");
   const perms = usePermissions();
 
   return (
     <div>
       <PageHeader title="People" subtitle="Company members and invitations." />
       <div className="p-4">
-        <Tabs defaultValue="members">
+        <Tabs value={tab} onValueChange={setTab}>
           <TabsList className="mb-3 h-8">
             <TabsTrigger value="members" className="text-xs">
               People
@@ -79,11 +82,21 @@ function TeamPage() {
             ) : null}
           </TabsList>
           <TabsContent value="members" className="space-y-3">
-            <OrganizationMembersPanel />
+            <OrganizationMembersPanel
+              onInvited={(invitation) => {
+                setLatestInvitation(invitation);
+                setInvitationRefresh((value) => value + 1);
+                setTab("invitations");
+              }}
+            />
           </TabsContent>
           {perms.canManageMembers ? (
             <TabsContent value="invitations">
-              <PendingInvitationsPanel refreshKey={invitationRefresh} />
+              <PendingInvitationsPanel
+                refreshKey={invitationRefresh}
+                latestInvitation={latestInvitation}
+                onDismissLatest={() => setLatestInvitation(null)}
+              />
             </TabsContent>
           ) : null}
         </Tabs>

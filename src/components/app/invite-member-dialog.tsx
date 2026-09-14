@@ -44,7 +44,11 @@ export const ROLE_DESCRIPTION: Record<OrganizationRole, string> = {
   guest: "Limited external collaborator.",
 };
 
-export function InviteMemberDialog({ onInvited }: { onInvited: () => void }) {
+export function InviteMemberDialog({
+  onInvited,
+}: {
+  onInvited: (invitation: IssuedInvitation) => void;
+}) {
   const { activeOrganization, activeWorkspace, workspaces } = useOrganization();
   const perms = usePermissions();
   const [open, setOpen] = useState(false);
@@ -105,7 +109,7 @@ export function InviteMemberDialog({ onInvited }: { onInvited: () => void }) {
       });
       setIssued(result);
       toast.success("Invitation created");
-      onInvited();
+      onInvited(result);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Could not create the invitation");
     } finally {

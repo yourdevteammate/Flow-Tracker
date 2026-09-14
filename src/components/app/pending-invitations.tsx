@@ -22,13 +22,22 @@ const TONE = {
   revoked: "neutral",
 } as const;
 
-export function PendingInvitationsPanel({ refreshKey }: { refreshKey: number }) {
+export function PendingInvitationsPanel({
+  refreshKey,
+  latestInvitation,
+  onDismissLatest,
+}: {
+  refreshKey: number;
+  latestInvitation?: IssuedInvitation | null;
+  onDismissLatest?: () => void;
+}) {
   const { activeOrganization } = useOrganization();
   const perms = usePermissions();
   const [rows, setRows] = useState<InvitationRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [issued, setIssued] = useState<IssuedInvitation | null>(null);
+  const [reissued, setReissued] = useState<IssuedInvitation | null>(null);
+  const issued = reissued ?? latestInvitation ?? null;
 
   const orgId = activeOrganization?.id ?? null;
 
@@ -52,7 +61,7 @@ export function PendingInvitationsPanel({ refreshKey }: { refreshKey: number }) 
   const resend = async (row: InvitationRow) => {
     setBusyId(row.id);
     try {
-      setIssued(await resendInvitation(row.id));
+      setReissued(await resendInvitation(row.id));
       toast.success("New invitation link issued — the previous one no longer works");
       await load();
     } catch (e) {
@@ -66,7 +75,8 @@ export function PendingInvitationsPanel({ refreshKey }: { refreshKey: number }) 
     try {
       await revokeInvitation(row.id);
       toast.success("Invitation revoked");
-      setIssued(null);
+      setReissued(null);
+      onDismissLatest?.();
       await load();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Could not revoke the invitation");
@@ -77,8 +87,21 @@ export function PendingInvitationsPanel({ refreshKey }: { refreshKey: number }) 
   return (
     <Panel title="Invitations" bodyClassName="p-0">
       {issued ? (
-        <div className="p-3">
+        <div className="relative p-3">
           <InvitationLink token={issued.token} email={issued.email} />
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            className="absolute top-4 right-4 h-6 w-6"
+            aria-label="Dismiss invitation link"
+            onClick={() => {
+              setReissued(null);
+              onDismissLatest?.();
+            }}
+          >
+            <X className="h-3.5 w-3.5" />
+          </Button>
         </div>
       ) : null}
       {loading ? (
@@ -132,7 +155,7 @@ export function PendingInvitationsPanel({ refreshKey }: { refreshKey: number }) 
                           disabled={busyId === r.id}
                           onClick={() => void resend(r)}
                         >
-                          <RotateCw className="h-3 w-3" /> Resend
+                          <RotateCw className="h-3 w-3" /> Create new link
                         </Button>
                         <Button
                           size="sm"
