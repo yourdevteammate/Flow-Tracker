@@ -294,6 +294,10 @@ function AssignmentDialog({
           <Button
             size="sm"
             onClick={() => {
+              if (!memberId || !projectId) {
+                toast.error("Create a project first, then plan work on it");
+                return;
+              }
               createAssignment({
                 memberId,
                 kind: "project",
