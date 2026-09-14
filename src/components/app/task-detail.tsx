@@ -332,11 +332,16 @@ function TaskDetailBody({
         </div>
 
         <Field label="Assignees">
-          <AssigneePicker
-            people={people}
-            selected={task.assignees.map((a) => a.membershipId)}
-            disabled={!canEdit}
-            onChange={(ids) => assignees.mutate(ids)}
+          <TaskAssigneeControl
+            taskId={task.id}
+            projectId={task.projectId}
+            organizationId={task.organizationId}
+            workspaceId={task.workspaceId}
+            assignees={task.assignees}
+            canEdit={canEdit}
+            canManageMembers={canManageMembers ?? canDelete}
+            variant="field"
+            onChanged={refresh}
           />
         </Field>
 
