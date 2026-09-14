@@ -67,13 +67,14 @@ export function useWorkspace() {
   const workspace = {
     ...db.workspace,
     name: activeWorkspace?.name || activeOrganization?.name || db.workspace.name,
+    currency: activeWorkspace?.currency || db.workspace.currency,
   };
   return {
     db,
     me,
     identity,
     perms,
-    settings: db.settings,
+    settings: { ...db.settings, ...sharedSettings },
     workspace,
     currency: workspace.currency,
   };
