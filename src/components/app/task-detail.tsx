@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/select";
 import { ConfirmDialog, EmptyState, StatusBadge, UserAvatar } from "@/components/app/common";
 import type { ProjectMemberRow, SectionRow } from "@/lib/projects/api";
+import { TaskAssigneeControl } from "@/components/app/task-assignee-picker";
 import {
   TASK_ACTION_LABEL,
   TASK_PRIORITIES,
@@ -53,7 +54,6 @@ import {
   mentionSegments,
   removeTaskDependency,
   removeTaskTag,
-  setTaskAssignees,
   setTaskStatus,
   signedAttachmentUrl,
   updateTask,
