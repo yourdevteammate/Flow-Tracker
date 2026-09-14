@@ -57,6 +57,8 @@ function friendlyAuthError(message: string): string {
   if (m.includes("signups not allowed") || m.includes("signup is disabled"))
     return "New sign-ups are currently disabled for this workspace.";
   if (m.includes("password should be")) return "Password is too short — use at least 8 characters.";
+  if (m.includes("email rate limit") || m.includes("over_email_send_rate_limit"))
+    return "We couldn't send the confirmation email right now (sending limit reached). Your details are fine — please try again in about an hour, or ask an admin to create your account.";
   if (m.includes("rate limit") || m.includes("too many"))
     return "Too many attempts. Please wait a moment and try again.";
   if (m.includes("network") || m.includes("fetch")) return "Network problem. Check your connection and try again.";
