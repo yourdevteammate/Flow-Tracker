@@ -9,6 +9,7 @@ import { useIdentity } from "../workspace";
 import { UserAvatar } from "../common";
 import { useOrganization } from "@/lib/auth/organization-context";
 import { usePermissions, ROLE_LABEL } from "@/lib/permissions";
+import { usePlatformPermissions } from "@/lib/platform";
 import { useSignOut } from "@/lib/auth/use-sign-out";
 import { fetchProjects } from "@/lib/projects/api";
 import { fetchConnections } from "@/lib/integrations/api";
@@ -132,6 +133,7 @@ function ConnectionList() {
 function AccountBlock() {
   const identity = useIdentity();
   const perms = usePermissions();
+  const platform = usePlatformPermissions();
   const signOut = useSignOut();
   const { organizations, workspaces, activeOrganization, activeWorkspace, switchOrganization, switchWorkspace } =
     useOrganization();
