@@ -33,7 +33,6 @@ import {
   StatusBadge,
 } from "@/components/app/common";
 import { useOrganization } from "@/lib/auth/organization-context";
-import { usePermissions } from "@/lib/permissions";
 import { fetchClients, type ClientRow } from "@/lib/clients/api";
 import { fetchProjects, type ProjectRow } from "@/lib/projects/api";
 import {
