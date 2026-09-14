@@ -76,7 +76,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         }))
         .filter(
           (section) =>
-            (section.rows.length > 0 || section.extra === "account") &&
+            section.rows.length > 0 &&
             (!section.anyOf || section.anyOf.some((c) => perms.has(c))),
         );
     },

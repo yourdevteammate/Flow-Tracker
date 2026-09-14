@@ -17,11 +17,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageHeader, Panel } from "@/components/app/common";
 import { useWorkspace } from "@/components/app/workspace";
 import { updateSettings, updateWorkspace } from "@/lib/data/actions";
-import { Plus } from "lucide-react";
+import { Blocks, Building2, CalendarRange, Clock, Plus, Receipt, Wallet } from "lucide-react";
 import { CreateWorkspaceDialog } from "@/components/app/create-workspace-dialog";
 import { useOrganization } from "@/lib/auth/organization-context";
 import { usePermissions } from "@/lib/permissions";
 import { resetDb } from "@/lib/data/store";
+import type { AppKey } from "@/lib/data/types";
 
 export const Route = createFileRoute("/settings")({
   head: () => ({
@@ -73,13 +74,16 @@ function SettingsPage() {
               General
             </TabsTrigger>
             <TabsTrigger value="tracking" className="text-xs">
-              Tracking
+              Time Tracking
             </TabsTrigger>
             <TabsTrigger value="team" className="text-xs">
               Approvals
             </TabsTrigger>
-            <TabsTrigger value="billing" className="text-xs">
-              Billing
+            <TabsTrigger value="features" className="text-xs">
+              Features
+            </TabsTrigger>
+            <TabsTrigger value="workspaces" className="text-xs">
+              Workspaces
             </TabsTrigger>
           </TabsList>
 
@@ -114,9 +118,6 @@ function SettingsPage() {
             </Panel>
 
             <ProfilePanel />
-
-            <WorkspacesPanel />
-
 
             <Panel title="Workspace data" bodyClassName="grid gap-3 p-3 md:grid-cols-2">
               <Field label="Sample data">
@@ -261,7 +262,13 @@ function SettingsPage() {
             </Panel>
           </TabsContent>
 
-          <TabsContent value="billing" className="mt-3 space-y-3">
+          <TabsContent value="features" className="mt-3 space-y-3">
+            <FeaturesPanel />
+          </TabsContent>
+
+          <TabsContent value="workspaces" className="mt-3 space-y-3">
+            <WorkspacesPanel />
+            <Panel title="Invoice defaults" bodyClassName="grid gap-3 p-3 md:grid-cols-3">
             <Panel title="Invoice defaults" bodyClassName="grid gap-3 p-3 md:grid-cols-3">
               <Field label="Default tax %">
                 <Input
@@ -317,12 +324,53 @@ function SettingsPage() {
   );
 }
 
+const FEATURES: { key: AppKey; name: string; description: string; icon: typeof Blocks }[] = [
+  { key: "clients", name: "Clients", description: "Group projects by client.", icon: Building2 },
+  { key: "invoices", name: "Invoices", description: "Create customer invoices from tracked work.", icon: Receipt },
+  { key: "expenses", name: "Expenses", description: "Record project costs and billable expenses.", icon: Wallet },
+  { key: "timecards", name: "Timecards", description: "Clock in, clock out, and record breaks.", icon: Clock },
+  { key: "timeoff", name: "Time off", description: "Manage leave requests and balances.", icon: CalendarRange },
+  { key: "planner", name: "Planner", description: "Schedule work against team capacity.", icon: Blocks },
+];
+
+function FeaturesPanel() {
+  const { settings, perms } = useWorkspace();
+  return (
+    <Panel title="Features" bodyClassName="p-0">
+      <ul>
+        {FEATURES.map((feature) => {
+          const Icon = feature.icon;
+          return (
+            <li key={feature.key} className="flex items-center gap-3 border-b border-border p-3 last:border-0">
+              <div className="flex h-8 w-8 items-center justify-center rounded bg-accent">
+                <Icon className="h-4 w-4 text-muted-foreground" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="text-[13px] font-medium">{feature.name}</div>
+                <div className="text-xs text-muted-foreground">{feature.description}</div>
+              </div>
+              <Switch
+                checked={settings.apps[feature.key]}
+                disabled={!perms.has("apps.manage")}
+                onCheckedChange={(enabled) => {
+                  updateSettings((next) => { next.apps[feature.key] = enabled; });
+                  toast.success(`${feature.name} ${enabled ? "enabled" : "disabled"}`);
+                }}
+              />
+            </li>
+          );
+        })}
+      </ul>
+    </Panel>
+  );
+}
+
 /** Extra workspaces live here — most companies never need a second one. */
 function WorkspacesPanel() {
   const { workspaces } = useOrganization();
   const perms = usePermissions();
   const [open, setOpen] = useState(false);
-  if (!perms.has("organization.settings.view")) return null;
+  if (!perms.has("workspace.manage")) return null;
 
   return (
     <Panel

@@ -7,12 +7,12 @@ import { fetchSeatCount, fetchSubscription } from "@/lib/billing/api";
 export const Route = createFileRoute("/billing")({
   head: () => ({
     meta: [
-      { title: "Billing — plan, seats and renewal" },
+      { title: "Subscription — plan, seats and renewal" },
       {
         name: "description",
         content: "See your Timeflow plan, subscription status, seats in use and renewal date.",
       },
-      { property: "og:title", content: "Billing — plan, seats and renewal" },
+      { property: "og:title", content: "Subscription — plan, seats and renewal" },
       {
         property: "og:description",
         content: "Your Timeflow plan, subscription status, seats and renewal date.",
@@ -53,7 +53,7 @@ function BillingPage() {
   return (
     <RequirePermission
       capability="billing.view"
-      message="Only the organization owner can see billing."
+      message="Only the organization owner can see the subscription."
     >
       <BillingContent />
     </RequirePermission>
@@ -79,7 +79,7 @@ function BillingContent() {
 
   return (
     <div className="p-6">
-      <h1 className="text-[18px] font-semibold">Billing</h1>
+      <h1 className="text-[18px] font-semibold">Subscription</h1>
       <p className="mt-1 text-[13px] text-muted-foreground">
         {activeOrganization?.name ?? "Your organization"} — plan, seats and renewal.
       </p>

@@ -37,6 +37,7 @@ import { sumSeconds, timeOffBalance, utilization } from "@/lib/calc";
 import { formatDuration, formatMoney, isoDate, weekStartOf } from "@/lib/format";
 import { LOCAL_ROLE_LABEL, usePermissions } from "@/lib/permissions";
 import { OrganizationMembersPanel } from "@/components/app/org-members";
+import { PendingInvitationsPanel } from "@/components/app/pending-invitations";
 import type { Member, Role } from "@/lib/data/types";
 
 export const Route = createFileRoute("/team/")({
@@ -59,43 +60,26 @@ export const Route = createFileRoute("/team/")({
 });
 
 function TeamPage() {
-  const { settings } = useWorkspace();
-  const perms = usePermissions();
+  const [invitationRefresh] = useState(0);
 
   return (
     <div>
-      <PageHeader title="People" subtitle="Who's in your company, their capacity, approvals and leave." />
+      <PageHeader title="People" subtitle="Company members and invitations." />
       <div className="p-4">
         <Tabs defaultValue="members">
           <TabsList className="mb-3 h-8">
             <TabsTrigger value="members" className="text-xs">
               People
             </TabsTrigger>
-            <TabsTrigger value="capacity" className="text-xs">
-              Capacity
+            <TabsTrigger value="invitations" className="text-xs">
+              Invitations
             </TabsTrigger>
-            {perms.has("timesheets.approve") ? (
-              <TabsTrigger value="approvals" className="text-xs">
-                Approvals
-              </TabsTrigger>
-            ) : null}
-            {settings.apps.timeoff ? (
-              <TabsTrigger value="timeoff" className="text-xs">
-                Time off
-              </TabsTrigger>
-            ) : null}
           </TabsList>
           <TabsContent value="members" className="space-y-3">
             <OrganizationMembersPanel />
           </TabsContent>
-          <TabsContent value="capacity">
-            <MembersTab />
-          </TabsContent>
-          <TabsContent value="approvals">
-            <ApprovalsTab />
-          </TabsContent>
-          <TabsContent value="timeoff">
-            <TimeOffTab />
+          <TabsContent value="invitations">
+            <PendingInvitationsPanel refreshKey={invitationRefresh} />
           </TabsContent>
         </Tabs>
       </div>
