@@ -895,14 +895,23 @@ function InlineTaskInput({
   sectionName,
   pending,
   focusNonce = 0,
+  projectId,
+  organizationId,
+  workspaceId,
+  canManageMembers,
   onAdd,
 }: {
   sectionName: string;
   pending: boolean;
   focusNonce?: number;
-  onAdd: (title: string) => Promise<unknown>;
+  projectId: string;
+  organizationId: string | null;
+  workspaceId: string | null;
+  canManageMembers: boolean;
+  onAdd: (title: string, assigneeIds: string[]) => Promise<unknown>;
 }) {
   const [value, setValue] = useState("");
+  const [assigneeIds, setAssigneeIds] = useState<string[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (focusNonce > 0) inputRef.current?.focus();
@@ -910,8 +919,9 @@ function InlineTaskInput({
   const submit = async () => {
     const next = value.trim();
     if (!next || pending) return;
-    await onAdd(next);
+    await onAdd(next, assigneeIds);
     setValue("");
+    setAssigneeIds([]);
   };
   return (
     <div className={`${TASK_GRID} h-11 items-center px-3`}>
@@ -931,6 +941,16 @@ function InlineTaskInput({
         />
       </div>
       <span />
+      <div className="flex min-w-0 items-center pr-3">
+        <NewTaskAssigneePicker
+          projectId={projectId}
+          organizationId={organizationId}
+          workspaceId={workspaceId}
+          selected={assigneeIds}
+          canManageMembers={canManageMembers}
+          onChange={setAssigneeIds}
+        />
+      </div>
     </div>
   );
 }
