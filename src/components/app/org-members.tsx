@@ -20,6 +20,7 @@ import {
   fetchMembers,
   fetchTeams,
   type EmploymentType,
+  type IssuedInvitation,
   type MemberRow,
   type MembershipStatus,
   type OrgTeam,
@@ -39,7 +40,11 @@ const STATUS_TONE: Record<MembershipStatus, "success" | "primary" | "warning" | 
  * are enforced by RLS and SECURITY DEFINER functions; the UI only hides what
  * the signed-in person cannot do.
  */
-export function OrganizationMembersPanel() {
+export function OrganizationMembersPanel({
+  onInvited,
+}: {
+  onInvited?: (invitation: IssuedInvitation) => void;
+}) {
   const { user } = useAuth();
   const { activeOrganization, workspaces, refresh } = useOrganization();
   const perms = usePermissions();
@@ -102,9 +107,10 @@ export function OrganizationMembersPanel() {
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const activeCount = useMemo(() => total, [total]);
 
-  const onChanged = () => {
+  const onChanged = (invitation: IssuedInvitation) => {
     setReloadKey((k) => k + 1);
     void refresh();
+    onInvited?.(invitation);
   };
 
   if (!perms.has("members.view")) return null;

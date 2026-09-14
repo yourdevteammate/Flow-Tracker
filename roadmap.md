@@ -1,10 +1,8 @@
-# Navigation IA cleanup
+# End-to-end reliability pass
 
-- [x] Replace client rail and contextual sidebar with six role-aware areas
-- [x] Bound and deduplicate recent/starred project navigation
-- [x] Move account, profile, and workspace controls out of navigation categories
-- [x] Consolidate People, Invitations, Team Time, Time Off, Planner, and Capacity
-- [x] Consolidate Apps into Settings Features and organize Settings tabs
-- [x] Preserve routes and add Apps compatibility redirect
-- [x] Update compact mobile navigation
-- [x] Verify role visibility, layout, routes, TypeScript, build, and runtime
+- [ ] Repair invitation creation, link retention, list refresh, and signed-out acceptance
+- [ ] Move remaining browser-only business records to shared tenant data
+- [ ] Verify onboarding, clients, projects, tasks, timers, and timesheets end to end
+- [ ] Verify planner, time off, expenses, invoices, reports, settings, and Asana
+- [ ] Verify Owner, Manager, Member, Guest, and Platform Admin boundaries
+- [ ] Add regression coverage and complete desktop/mobile/runtime/security checks

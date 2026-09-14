@@ -12,6 +12,23 @@ export function InvitationLink({ token, email }: { token: string; email: string 
   const [copied, setCopied] = useState(false);
   const url = invitationUrl(token);
 
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      const input = document.createElement("textarea");
+      input.value = url;
+      input.style.position = "fixed";
+      input.style.opacity = "0";
+      document.body.appendChild(input);
+      input.select();
+      document.execCommand("copy");
+      input.remove();
+    }
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1800);
+  };
+
   return (
     <div className="rounded-md border border-warning/30 bg-warning-soft/40 p-3">
       <div className="flex items-center gap-1.5 text-[12px] font-medium">
@@ -28,11 +45,7 @@ export function InvitationLink({ token, email }: { token: string; email: string 
           size="sm"
           variant="outline"
           className="h-8 shrink-0"
-          onClick={() => {
-            void navigator.clipboard.writeText(url);
-            setCopied(true);
-            window.setTimeout(() => setCopied(false), 1800);
-          }}
+          onClick={() => void copy()}
         >
           {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
           {copied ? "Copied" : "Copy"}
