@@ -10,6 +10,7 @@ export const ROLE_CAPABILITIES: Record<OrganizationRole, readonly Capability[]> 
     "organization.settings.manage",
     "organization.settings.view",
     "organization.billing.manage",
+    "billing.view",
     "workspace.manage",
     "members.view",
     "members.manage",
@@ -51,9 +52,14 @@ export const ROLE_CAPABILITIES: Record<OrganizationRole, readonly Capability[]> 
     "apps.manage",
     "audit.view",
   ],
+  // Legacy value only — no one can be given this role any more. Kept at
+  // Owner-equivalent so historic rows never silently lose access.
   admin: [
+    "organization.manage",
     "organization.settings.manage",
     "organization.settings.view",
+    "organization.billing.manage",
+    "billing.view",
     "workspace.manage",
     "members.view",
     "members.manage",
