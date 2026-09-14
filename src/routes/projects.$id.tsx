@@ -686,9 +686,15 @@ function TasksTab({
                     <TaskCard
                       key={t.id}
                       task={t}
+                      projectId={project.id}
+                      organizationId={project.organizationId}
+                      workspaceId={project.workspaceId}
+                      canEdit={canEdit}
+                      canManageMembers={canManage}
                       draggable={canEdit}
                       onDragStart={() => setDragId(t.id)}
                       onOpen={() => setOpenTaskId(t.id)}
+                      onChanged={refresh}
                     />
                   ))}
               </div>
