@@ -53,18 +53,24 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   // Only sections with at least one permitted row are shown at all.
   const sections: NavSection[] = useMemo(
-    () =>
-      NAV_SECTIONS.map((section) => ({
-        ...section,
-        rows: section.rows.filter(
-          (r) =>
-            (!r.app || settings.apps[r.app]) && (!r.capability || perms.has(r.capability as Capability)),
-        ),
-      })).filter(
-        (section) =>
-          section.rows.length > 0 &&
-          (!section.anyOf || section.anyOf.some((c) => perms.has(c))),
-      ),
+    () => {
+      const role = perms.role;
+      return NAV_SECTIONS.filter((section) => !section.roles || (role && section.roles.includes(role)))
+        .map((section) => ({
+          ...section,
+          rows: section.rows.filter(
+            (r) =>
+              (!r.app || settings.apps[r.app]) &&
+              (!r.capability || perms.has(r.capability as Capability)) &&
+              (!r.roles || (role && r.roles.includes(role))),
+          ),
+        }))
+        .filter(
+          (section) =>
+            (section.rows.length > 0 || section.extra === "account") &&
+            (!section.anyOf || section.anyOf.some((c) => perms.has(c))),
+        );
+    },
     [perms, settings],
   );
 
