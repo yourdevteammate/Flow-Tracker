@@ -61,8 +61,8 @@ export function InviteMemberDialog({ onInvited }: { onInvited: () => void }) {
 
   const orgId = activeOrganization?.id ?? null;
   const roleOptions = useMemo(
-    () => (perms.role === "owner" ? INVITABLE.owner : perms.role === "admin" ? INVITABLE.admin : []),
-    [perms.role],
+    () => (perms.canManageMemberRoles ? INVITABLE : []),
+    [perms.canManageMemberRoles],
   );
 
   useEffect(() => {
