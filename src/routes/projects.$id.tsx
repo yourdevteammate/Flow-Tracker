@@ -961,19 +961,16 @@ function TaskRowLine({
         />
       </div>
       <div className="flex min-w-0 items-center gap-1.5 pr-3 text-[12px] text-muted-foreground">
-        {task.assignees[0] ? (
-          <>
-            <UserAvatar name={task.assignees[0].name} size={22} />
-            <span className="truncate">{task.assignees[0].name}</span>
-            {task.assignees.length > 1 ? (
-              <span className="shrink-0">+{task.assignees.length - 1}</span>
-            ) : null}
-          </>
-        ) : (
-          <span className="flex items-center gap-1.5">
-            <CircleUser className="h-4 w-4 shrink-0 opacity-60" />
-          </span>
-        )}
+        <TaskAssigneeControl
+          taskId={task.id}
+          projectId={projectId}
+          organizationId={organizationId}
+          workspaceId={workspaceId}
+          assignees={task.assignees}
+          canEdit={canEdit}
+          canManageMembers={canManageMembers}
+          onChanged={onChanged}
+        />
       </div>
       <span
         className={`flex min-w-0 items-center gap-1.5 text-[12px] ${overdue ? "text-destructive" : "text-muted-foreground"}`}
