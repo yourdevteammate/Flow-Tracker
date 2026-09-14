@@ -36,6 +36,8 @@ export const canManageOrganizationSettings = (c: RoleContext) =>
 export const canViewOrganizationSettings = (c: RoleContext) => can(c, "organization.settings.view");
 export const canManageWorkspace = (c: RoleContext) => can(c, "workspace.manage");
 export const canManageSubscription = (c: RoleContext) => can(c, "organization.billing.manage");
+/** Owner-only for now: the client Billing page. */
+export const canViewBilling = (c: RoleContext) => can(c, "billing.view");
 export const canViewAuditLogs = (c: RoleContext) => can(c, "audit.view");
 export const canManageIntegrations = (c: RoleContext) => can(c, "integrations.manage");
 export const canManageApps = (c: RoleContext) => can(c, "apps.manage");
