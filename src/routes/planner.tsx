@@ -22,6 +22,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { PageHeader, Panel, UserAvatar, WeekNavigator, useWeek } from "@/components/app/common";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { CapacityTab } from "./team.index";
 import { useWorkspace } from "@/components/app/workspace";
 import { createAssignment, deleteAssignment } from "@/lib/data/actions";
 import { plannedHours, weeklyCapacity } from "@/lib/calc";
@@ -75,7 +77,13 @@ function PlannerPage() {
       />
 
       <div className="p-4">
-        <Panel
+        <Tabs defaultValue="schedule">
+          <TabsList className="mb-3 h-8">
+            <TabsTrigger value="schedule" className="text-xs">Schedule</TabsTrigger>
+            <TabsTrigger value="capacity" className="text-xs">Capacity</TabsTrigger>
+          </TabsList>
+          <TabsContent value="schedule">
+            <Panel
           title={`Week of ${format(week.start, "MMM d")}`}
           bodyClassName="p-0 overflow-x-auto"
           actions={
@@ -174,7 +182,12 @@ function PlannerPage() {
               })}
             </tbody>
           </table>
-        </Panel>
+            </Panel>
+          </TabsContent>
+          <TabsContent value="capacity">
+            <CapacityTab />
+          </TabsContent>
+        </Tabs>
       </div>
 
       <AssignmentDialog open={open} onOpenChange={setOpen} prefill={prefill} />

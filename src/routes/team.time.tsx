@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useRouterState } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
@@ -80,6 +80,7 @@ import {
   type TimesheetStatus,
 } from "@/lib/timesheets/api";
 import { cn } from "@/lib/utils";
+import { TimeOffTab } from "./team.index";
 
 
 export const Route = createFileRoute("/team/time")({
@@ -124,6 +125,8 @@ function TeamTimePage() {
   const orgId = activeOrganization?.id ?? null;
   const workspaceId = activeWorkspace?.id ?? null;
   const weekStart = (activeWorkspace?.week_start ?? 1) as number;
+  const hash = useRouterState({ select: (state) => state.location.hash });
+  const initialTab = hash === "approvals" ? "approvals" : hash === "time-off" ? "timeoff" : "member";
 
   const [rangeStart, setRangeStart] = useState(() => weekStartISO(new Date(), weekStart));
   const [rangeEnd, setRangeEnd] = useState(() => addDaysISO(weekStartISO(new Date(), weekStart), 6));
@@ -371,11 +374,12 @@ function TeamTimePage() {
         <Metric label="Avg hours / member" value={formatDuration(Math.round(avgSeconds))} />
       </div>
 
-      <Tabs defaultValue="member">
+      <Tabs key={initialTab} defaultValue={initialTab}>
         <TabsList>
           <TabsTrigger value="member">By member</TabsTrigger>
           <TabsTrigger value="project">By project</TabsTrigger>
           <TabsTrigger value="approvals">Approvals</TabsTrigger>
+          <TabsTrigger value="timeoff">Time off</TabsTrigger>
         </TabsList>
 
 
@@ -582,6 +586,9 @@ function TeamTimePage() {
             entries={entries}
             days={days}
           />
+        </TabsContent>
+        <TabsContent value="timeoff" className="mt-3">
+          <TimeOffTab />
         </TabsContent>
       </Tabs>
 

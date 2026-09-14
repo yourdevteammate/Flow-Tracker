@@ -87,7 +87,7 @@ function TeamPage() {
   );
 }
 
-function MembersTab() {
+export function CapacityTab() {
   const { db, currency, perms } = useWorkspace();
   const week = useWeek();
 
@@ -306,7 +306,7 @@ function ApprovalsTab() {
   );
 }
 
-function TimeOffTab() {
+export function TimeOffTab() {
   const { db, perms } = useWorkspace();
   const pending = db.timeOffRequests.filter((r) => r.status === "pending");
   const upcoming = db.timeOffRequests

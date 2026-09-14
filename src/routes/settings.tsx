@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useRouterState } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { useAuth } from "@/lib/auth/auth-context";
 import { Input } from "@/components/ui/input";
@@ -47,6 +47,10 @@ function SettingsPage() {
   const { db, settings, workspace, perms } = useWorkspace();
   const canViewOrgSettings = perms.has("organization.settings.view");
   const disabled = !perms.has("organization.settings.manage");
+  const hash = useRouterState({ select: (state) => state.location.hash });
+  const requestedTab = ["general", "tracking", "team", "features", "workspaces", "profile"].includes(hash)
+    ? hash
+    : "general";
 
   // Members and guests only ever see their own profile here.
   if (!canViewOrgSettings) {
@@ -68,7 +72,7 @@ function SettingsPage() {
       />
 
       <div className="p-4">
-        <Tabs defaultValue="general">
+        <Tabs key={requestedTab} defaultValue={requestedTab}>
           <TabsList className="h-8">
             <TabsTrigger value="general" className="text-xs">
               General
@@ -84,6 +88,9 @@ function SettingsPage() {
             </TabsTrigger>
             <TabsTrigger value="workspaces" className="text-xs">
               Workspaces
+            </TabsTrigger>
+            <TabsTrigger value="profile" className="text-xs">
+              Profile
             </TabsTrigger>
           </TabsList>
 
@@ -317,6 +324,9 @@ function SettingsPage() {
                 </Select>
               </Field>
             </Panel>
+          </TabsContent>
+          <TabsContent value="profile" className="mt-3 space-y-3">
+            <ProfilePanel />
           </TabsContent>
         </Tabs>
       </div>
