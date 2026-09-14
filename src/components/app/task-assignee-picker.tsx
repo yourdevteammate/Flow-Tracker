@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, CircleUser, Loader2, Plus, X } from "lucide-react";
 import { toast } from "sonner";
@@ -27,6 +27,47 @@ export interface AssigneeOption {
   email: string | null;
   /** Already on the project — assignable without adding them first. */
   isProjectMember: boolean;
+}
+
+/** A request that never answers must not leave a permanent spinner. */
+function withTimeout<T>(promise: Promise<T>, ms = 20000): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(
+      () => reject(new Error("Saving took too long. Please check your connection and try again.")),
+      ms,
+    );
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
+
+/**
+ * Radix locks page scroll/pointer events while an overlay is open. When the
+ * surrounding list re-renders and unmounts the popover mid-close, that lock can
+ * survive and the whole page stops responding. Always release it ourselves.
+ */
+function useReleasePointerLock(open: boolean) {
+  useEffect(() => {
+    if (open) return;
+    const id = window.setTimeout(() => {
+      if (document.body.style.pointerEvents === "none") document.body.style.pointerEvents = "";
+    }, 350);
+    return () => window.clearTimeout(id);
+  }, [open]);
+  useEffect(
+    () => () => {
+      if (document.body.style.pointerEvents === "none") document.body.style.pointerEvents = "";
+    },
+    [],
+  );
 }
 
 /**
@@ -83,13 +124,11 @@ function PickerList({
   options,
   selected,
   canAddMembers,
-  pending,
   onToggle,
 }: {
   options: AssigneeOption[];
   selected: string[];
   canAddMembers: boolean;
-  pending: boolean;
   onToggle: (option: AssigneeOption) => void;
 }) {
   const { membershipId } = useIdentity();
@@ -123,7 +162,7 @@ function PickerList({
               <CommandItem
                 key={option.membershipId}
                 value={`${option.name} ${option.email ?? ""}`}
-                disabled={blocked || pending}
+                disabled={blocked}
                 onSelect={() => {
                   if (blocked) return;
                   onToggle(option);
@@ -156,6 +195,10 @@ function PickerList({
 /**
  * Assignee control bound to a saved task. Used by the task list, the board
  * cards and the task detail panel so assigning works the same way everywhere.
+ *
+ * Picking someone updates the control immediately and only writes to the
+ * database once the picker is closed, so the surrounding list never refreshes
+ * underneath an open popover.
  */
 export function TaskAssigneeControl({
   taskId,
@@ -181,26 +224,59 @@ export function TaskAssigneeControl({
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const { options } = useAssigneeOptions(projectId, organizationId, workspaceId);
-  const selected = assignees.map((a) => a.membershipId);
+  useReleasePointerLock(open);
+
+  const saved = useMemo(() => assignees.map((a) => a.membershipId), [assignees]);
+  /** Local selection while the picker is open / while saving. */
+  const [draft, setDraft] = useState<string[] | null>(null);
+  const selected = draft ?? saved;
+  const draftRef = useRef<string[] | null>(null);
+  draftRef.current = draft;
+
+  const nameFor = (id: string) =>
+    options.find((o) => o.membershipId === id)?.name ??
+    assignees.find((a) => a.membershipId === id)?.name ??
+    "Member";
 
   const save = useMutation({
-    mutationFn: async ({ ids, add }: { ids: string[]; add: string | null }) => {
-      if (add) await addProjectMembers(projectId, [add]);
-      await setTaskAssignees(taskId, ids);
+    mutationFn: async (ids: string[]) => {
+      const toAdd = ids.filter(
+        (id) => !options.find((o) => o.membershipId === id)?.isProjectMember,
+      );
+      if (toAdd.length) await withTimeout(addProjectMembers(projectId, toAdd));
+      await withTimeout(setTaskAssignees(taskId, ids));
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["project-members", projectId] });
+      setDraft(null);
       onChanged();
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (error: Error) => {
+      setDraft(null);
+      toast.error(error.message);
+    },
   });
 
+  const commit = (ids: string[]) => {
+    const same = ids.length === saved.length && ids.every((id) => saved.includes(id));
+    if (same) {
+      setDraft(null);
+      return;
+    }
+    save.mutate(ids);
+  };
+
   const toggle = (option: AssigneeOption) => {
-    const on = selected.includes(option.membershipId);
-    const ids = on
-      ? selected.filter((id) => id !== option.membershipId)
-      : [...selected, option.membershipId];
-    save.mutate({ ids, add: !on && !option.isProjectMember ? option.membershipId : null });
+    const current = draftRef.current ?? saved;
+    const next = current.includes(option.membershipId)
+      ? current.filter((id) => id !== option.membershipId)
+      : [...current, option.membershipId];
+    setDraft(next);
+  };
+
+  const onOpenChange = (next: boolean) => {
+    setOpen(next);
+    if (!next && draftRef.current) commit(draftRef.current);
   };
 
   const list = (
@@ -208,7 +284,6 @@ export function TaskAssigneeControl({
       options={options}
       selected={selected}
       canAddMembers={canManageMembers}
-      pending={save.isPending}
       onToggle={toggle}
     />
   );
@@ -216,24 +291,23 @@ export function TaskAssigneeControl({
   if (variant === "field") {
     return (
       <div className="flex flex-wrap items-center gap-1.5">
-        {assignees.map((a) => (
+        {selected.map((id) => (
           <span
-            key={a.membershipId}
+            key={id}
             className="inline-flex items-center gap-1.5 rounded-full border border-border px-2 py-1 text-[12px]"
           >
-            <UserAvatar name={a.name} size={16} />
-            {a.name}
+            <UserAvatar name={nameFor(id)} size={16} />
+            {nameFor(id)}
             {canEdit ? (
               <button
                 type="button"
-                aria-label={`Remove ${a.name}`}
+                aria-label={`Remove ${nameFor(id)}`}
                 className="text-muted-foreground hover:text-foreground"
-                onClick={() =>
-                  save.mutate({
-                    ids: selected.filter((id) => id !== a.membershipId),
-                    add: null,
-                  })
-                }
+                onClick={() => {
+                  const next = selected.filter((other) => other !== id);
+                  setDraft(next);
+                  commit(next);
+                }}
               >
                 <X className="h-3 w-3" />
               </button>
@@ -241,7 +315,7 @@ export function TaskAssigneeControl({
           </span>
         ))}
         {canEdit ? (
-          <Popover open={open} onOpenChange={setOpen}>
+          <Popover open={open} onOpenChange={onOpenChange}>
             <PopoverTrigger asChild>
               <Button variant="outline" size="sm" className="h-7 gap-1 text-[12px]">
                 {save.isPending ? (
@@ -256,20 +330,18 @@ export function TaskAssigneeControl({
               {list}
             </PopoverContent>
           </Popover>
-        ) : !assignees.length ? (
+        ) : !selected.length ? (
           <span className="text-[12px] text-muted-foreground">Unassigned</span>
         ) : null}
       </div>
     );
   }
 
-  const label = assignees.length ? (
+  const label = selected.length ? (
     <>
-      <UserAvatar name={assignees[0]!.name} size={22} />
-      <span className="truncate">{assignees[0]!.name}</span>
-      {assignees.length > 1 ? (
-        <span className="shrink-0">+{assignees.length - 1}</span>
-      ) : null}
+      <UserAvatar name={nameFor(selected[0]!)} size={22} />
+      <span className="truncate">{nameFor(selected[0]!)}</span>
+      {selected.length > 1 ? <span className="shrink-0">+{selected.length - 1}</span> : null}
     </>
   ) : (
     <CircleUser className="h-4 w-4 shrink-0 opacity-60" />
@@ -284,18 +356,19 @@ export function TaskAssigneeControl({
   }
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={onOpenChange}>
       <PopoverTrigger asChild>
         <button
           type="button"
           aria-label={
-            assignees.length
-              ? `Change assignees (${assignees.map((a) => a.name).join(", ")})`
+            selected.length
+              ? `Change assignees (${selected.map(nameFor).join(", ")})`
               : "Assign this task"
           }
           className="flex min-w-0 items-center gap-1.5 rounded px-1 py-1 text-left text-[12px] text-muted-foreground hover:bg-muted/50 hover:text-foreground"
         >
-          {save.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : label}
+          {label}
+          {save.isPending ? <Loader2 className="h-3 w-3 shrink-0 animate-spin" /> : null}
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-[260px] p-0">
@@ -329,6 +402,7 @@ export function NewTaskAssigneePicker({
   const [open, setOpen] = useState(false);
   const { options } = useAssigneeOptions(projectId, organizationId, workspaceId);
   const chosen = options.filter((o) => selected.includes(o.membershipId));
+  useReleasePointerLock(open);
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -356,7 +430,6 @@ export function NewTaskAssigneePicker({
           options={options}
           selected={selected}
           canAddMembers={canManageMembers}
-          pending={false}
           onToggle={(option) =>
             onChange(
               selected.includes(option.membershipId)
