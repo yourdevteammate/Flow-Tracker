@@ -64,12 +64,15 @@ function TeamPage() {
 
   return (
     <div>
-      <PageHeader title="Team" subtitle="Capacity, utilization, approvals and leave." />
+      <PageHeader title="People" subtitle="Who's in your company, their capacity, approvals and leave." />
       <div className="p-4">
         <Tabs defaultValue="members">
           <TabsList className="mb-3 h-8">
             <TabsTrigger value="members" className="text-xs">
-              Members
+              People
+            </TabsTrigger>
+            <TabsTrigger value="capacity" className="text-xs">
+              Capacity
             </TabsTrigger>
             {perms.has("timesheets.approve") ? (
               <TabsTrigger value="approvals" className="text-xs">
@@ -84,6 +87,8 @@ function TeamPage() {
           </TabsList>
           <TabsContent value="members" className="space-y-3">
             <OrganizationMembersPanel />
+          </TabsContent>
+          <TabsContent value="capacity">
             <MembersTab />
           </TabsContent>
           <TabsContent value="approvals">
