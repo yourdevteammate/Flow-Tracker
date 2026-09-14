@@ -712,7 +712,7 @@ export function buildSeed(): Database {
   }));
 
   return {
-    version: 1,
+    version: 2,
     workspace: {
       id: wsId,
       name: "Northloop Studio",
