@@ -205,8 +205,8 @@ function AssignmentDialog({
   prefill: { memberId: string; date: string } | null;
 }) {
   const { db } = useWorkspace();
-  const [memberId, setMemberId] = useState(db.members[0]!.id);
-  const [projectId, setProjectId] = useState(db.projects[0]!.id);
+  const [memberId, setMemberId] = useState(db.members[0]?.id ?? "");
+  const [projectId, setProjectId] = useState(db.projects[0]?.id ?? "");
   const [start, setStart] = useState(isoDate(new Date()));
   const [end, setEnd] = useState(isoDate(addDays(new Date(), 4)));
   const [hours, setHours] = useState("4");

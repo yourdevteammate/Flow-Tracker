@@ -253,7 +253,7 @@ function CreateInvoiceDialog({
   onCreated: (id: string) => void;
 }) {
   const { db } = useWorkspace();
-  const [clientId, setClientId] = useState(db.clients[0]!.id);
+  const [clientId, setClientId] = useState(db.clients[0]?.id ?? "");
   const [projectIds, setProjectIds] = useState<string[]>([]);
   const [start, setStart] = useState(isoDate(addDays(new Date(), -30)));
   const [end, setEnd] = useState(isoDate(new Date()));
