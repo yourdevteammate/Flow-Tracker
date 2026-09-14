@@ -53,6 +53,10 @@ import { AccessDenied } from "@/components/app/permission";
 import { useOrganization } from "@/lib/auth/organization-context";
 import { useIdentity } from "@/components/app/workspace";
 import { TaskTimerButton } from "@/components/app/task-timer-button";
+import {
+  NewTaskAssigneePicker,
+  TaskAssigneeControl,
+} from "@/components/app/task-assignee-picker";
 import { fetchMyTaskTotals } from "@/lib/time/api";
 import { formatDuration } from "@/lib/format";
 import { usePermissions } from "@/lib/permissions";
