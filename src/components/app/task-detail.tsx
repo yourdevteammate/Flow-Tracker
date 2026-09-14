@@ -152,11 +152,6 @@ function TaskDetailBody({
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const assignees = useMutation({
-    mutationFn: (ids: string[]) => setTaskAssignees(taskId, ids),
-    onSuccess: refresh,
-    onError: (e: Error) => toast.error(e.message),
-  });
 
   const remove = useMutation({
     mutationFn: () => deleteTask(taskId),
