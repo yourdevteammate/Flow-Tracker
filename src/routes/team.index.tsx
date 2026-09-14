@@ -61,6 +61,7 @@ export const Route = createFileRoute("/team/")({
 
 function TeamPage() {
   const [invitationRefresh] = useState(0);
+  const perms = usePermissions();
 
   return (
     <div>
@@ -71,16 +72,20 @@ function TeamPage() {
             <TabsTrigger value="members" className="text-xs">
               People
             </TabsTrigger>
-            <TabsTrigger value="invitations" className="text-xs">
-              Invitations
-            </TabsTrigger>
+            {perms.canManageMembers ? (
+              <TabsTrigger value="invitations" className="text-xs">
+                Invitations
+              </TabsTrigger>
+            ) : null}
           </TabsList>
           <TabsContent value="members" className="space-y-3">
             <OrganizationMembersPanel />
           </TabsContent>
-          <TabsContent value="invitations">
-            <PendingInvitationsPanel refreshKey={invitationRefresh} />
-          </TabsContent>
+          {perms.canManageMembers ? (
+            <TabsContent value="invitations">
+              <PendingInvitationsPanel refreshKey={invitationRefresh} />
+            </TabsContent>
+          ) : null}
         </Tabs>
       </div>
     </div>

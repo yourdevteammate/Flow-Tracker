@@ -276,7 +276,6 @@ function SettingsPage() {
           <TabsContent value="workspaces" className="mt-3 space-y-3">
             <WorkspacesPanel />
             <Panel title="Invoice defaults" bodyClassName="grid gap-3 p-3 md:grid-cols-3">
-            <Panel title="Invoice defaults" bodyClassName="grid gap-3 p-3 md:grid-cols-3">
               <Field label="Default tax %">
                 <Input
                   className="h-8"

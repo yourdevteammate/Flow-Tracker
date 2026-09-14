@@ -50,7 +50,9 @@ function RecentProjectLinks() {
       }),
     enabled: Boolean(orgId),
   });
-  const unique = Array.from(new Map((data ?? []).map((project) => [project.id, project])).values());
+  const unique = Array.from(
+    new Map((data ?? []).map((project) => [project.name.trim().toLocaleLowerCase(), project])).values(),
+  );
   const projects = [...unique].sort((a, b) => Number(b.favorite) - Number(a.favorite)).slice(0, 5);
 
   return (
