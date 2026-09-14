@@ -12,6 +12,7 @@ import {
   fetchInvitationPreview,
   type InvitationPreview,
 } from "@/lib/members/api";
+import { clearInviteToken, rememberInviteToken } from "@/lib/members/pending-invite";
 
 export const Route = createFileRoute("/invite/$token")({
   ssr: false,
@@ -42,6 +43,8 @@ function InvitePage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    // Survives sign-up, email confirmation and sign-in.
+    rememberInviteToken(token);
     let cancelled = false;
     void fetchInvitationPreview(token).then((p) => {
       if (cancelled) return;
@@ -58,6 +61,7 @@ function InvitePage() {
     setError(null);
     try {
       const result = await acceptInvitation(token);
+      clearInviteToken();
       await refresh();
       switchOrganization(result.organizationId);
       setJoined(true);

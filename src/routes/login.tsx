@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AuthError, AuthShell } from "@/components/auth/auth-shell";
 import { useAuth } from "@/lib/auth/auth-context";
+import { readInviteToken } from "@/lib/members/pending-invite";
 
 interface AuthSearch {
   invite?: string;
@@ -51,8 +52,9 @@ function LoginPage() {
       setError(result.error ?? "Unable to sign in. Try again.");
       return;
     }
-    if (invite) {
-      void navigate({ to: "/invite/$token", params: { token: invite }, replace: true });
+    const pendingInvite = invite ?? readInviteToken();
+    if (pendingInvite) {
+      void navigate({ to: "/invite/$token", params: { token: pendingInvite }, replace: true });
       return;
     }
     void navigate({ to: "/dashboard", replace: true });
