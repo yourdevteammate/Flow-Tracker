@@ -11,7 +11,9 @@ Assigning exists only in one hidden place: you have to open a task's side panel 
 3. **Assign people who aren't on the project yet.** The picker lists everyone in the workspace. Picking someone who isn't a project member yet adds them to the project first, then assigns them (only if you're allowed to manage project members; otherwise they're shown greyed out with a hint).
 4. **Assign while creating a task.** The inline "Add task" row gets an optional person picker.
 5. **My Work side panel gets the real people list**, so assigning works there too.
-6. **Confirm the chain end to end**: assign a task to a person → it shows in their My Work → start/stop the row timer → the time lands in My Time on that task, and in the project's time totals.
+6. **Fix the task panel itself.** The "Assignees" row becomes a proper picker: an "Add people" button opening a searchable list of everyone in the workspace, plus a remove x on each chip — instead of today's row of chips limited to the few people already on the project.
+7. **Remove the duplicate close button** at the top right of the task panel (two x's are stacked there today).
+8. **Confirm the chain end to end**: assign a task to a person → it shows in their My Work → start/stop the row timer → the time lands in My Time on that task, and in the project's time totals.
 
 ## Then: the wider basic-gaps sweep
 
