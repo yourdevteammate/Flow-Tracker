@@ -19,7 +19,7 @@ import {
   fetchEligibleProjectMembers,
   fetchProjectMembers,
 } from "@/lib/projects/api";
-import { setTaskAssignees } from "@/lib/tasks/api";
+import { setTaskAssignees, type TaskAssignee, type TaskRow } from "@/lib/tasks/api";
 
 export interface AssigneeOption {
   membershipId: string;
@@ -47,6 +47,18 @@ function withTimeout<T>(promise: Promise<T>, ms = 20000): Promise<T> {
       },
     );
   });
+}
+
+function sameIds(left: string[], right: string[]) {
+  return left.length === right.length && left.every((id) => right.includes(id));
+}
+
+function replaceTaskAssignees(
+  task: TaskRow,
+  taskId: string,
+  assignees: TaskAssignee[],
+): TaskRow {
+  return task.id === taskId ? { ...task, assignees } : task;
 }
 
 /**
@@ -229,9 +241,15 @@ export function TaskAssigneeControl({
   const saved = useMemo(() => assignees.map((a) => a.membershipId), [assignees]);
   /** Local selection while the picker is open / while saving. */
   const [draft, setDraft] = useState<string[] | null>(null);
-  const selected = draft ?? saved;
+  /** Last submitted selection, retained until refreshed server data confirms it. */
+  const [committed, setCommitted] = useState<string[] | null>(null);
+  const selected = draft ?? committed ?? saved;
   const draftRef = useRef<string[] | null>(null);
   draftRef.current = draft;
+
+  useEffect(() => {
+    if (committed && sameIds(committed, saved)) setCommitted(null);
+  }, [committed, saved]);
 
   const nameFor = (id: string) =>
     options.find((o) => o.membershipId === id)?.name ??
@@ -246,20 +264,61 @@ export function TaskAssigneeControl({
       if (toAdd.length) await withTimeout(addProjectMembers(projectId, toAdd));
       await withTimeout(setTaskAssignees(taskId, ids));
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["project-members", projectId] });
+    onMutate: async (ids) => {
+      setCommitted(ids);
       setDraft(null);
+      await Promise.all([
+        queryClient.cancelQueries({ queryKey: ["task", taskId] }),
+        queryClient.cancelQueries({ queryKey: ["project-tasks", projectId] }),
+        queryClient.cancelQueries({ queryKey: ["my-tasks"] }),
+      ]);
+
+      const taskSnapshot = queryClient.getQueryData<TaskRow | null>(["task", taskId]);
+      const projectSnapshots = queryClient.getQueriesData<TaskRow[]>({
+        queryKey: ["project-tasks", projectId],
+      });
+      const myTaskSnapshots = queryClient.getQueriesData<TaskRow[]>({ queryKey: ["my-tasks"] });
+      const nextAssignees: TaskAssignee[] = ids.map((id) => ({
+        membershipId: id,
+        name: nameFor(id),
+        avatarUrl: null,
+      }));
+
+      queryClient.setQueryData<TaskRow | null>(["task", taskId], (current) =>
+        current ? replaceTaskAssignees(current, taskId, nextAssignees) : current,
+      );
+      queryClient.setQueriesData<TaskRow[]>({ queryKey: ["project-tasks", projectId] }, (current) =>
+        current?.map((task) => replaceTaskAssignees(task, taskId, nextAssignees)),
+      );
+      queryClient.setQueriesData<TaskRow[]>({ queryKey: ["my-tasks"] }, (current) =>
+        current?.map((task) => replaceTaskAssignees(task, taskId, nextAssignees)),
+      );
+
+      return { taskSnapshot, projectSnapshots, myTaskSnapshots };
+    },
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["project-members", projectId] }),
+        queryClient.invalidateQueries({ queryKey: ["task", taskId] }),
+        queryClient.invalidateQueries({ queryKey: ["project-tasks", projectId] }),
+        queryClient.invalidateQueries({ queryKey: ["my-tasks"] }),
+      ]);
       onChanged();
     },
-    onError: (error: Error) => {
+    onError: (error: Error, _ids, context) => {
+      if (context) {
+        queryClient.setQueryData(["task", taskId], context.taskSnapshot);
+        for (const [key, value] of context.projectSnapshots) queryClient.setQueryData(key, value);
+        for (const [key, value] of context.myTaskSnapshots) queryClient.setQueryData(key, value);
+      }
+      setCommitted(null);
       setDraft(null);
       toast.error(error.message);
     },
   });
 
   const commit = (ids: string[]) => {
-    const same = ids.length === saved.length && ids.every((id) => saved.includes(id));
-    if (same) {
+    if (sameIds(ids, committed ?? saved)) {
       setDraft(null);
       return;
     }
@@ -275,6 +334,7 @@ export function TaskAssigneeControl({
   };
 
   const onOpenChange = (next: boolean) => {
+    if (save.isPending) return;
     setOpen(next);
     if (!next && draftRef.current) commit(draftRef.current);
   };
@@ -303,9 +363,9 @@ export function TaskAssigneeControl({
                 type="button"
                 aria-label={`Remove ${nameFor(id)}`}
                 className="text-muted-foreground hover:text-foreground"
+                disabled={save.isPending}
                 onClick={() => {
                   const next = selected.filter((other) => other !== id);
-                  setDraft(next);
                   commit(next);
                 }}
               >
@@ -317,7 +377,12 @@ export function TaskAssigneeControl({
         {canEdit ? (
           <Popover open={open} onOpenChange={onOpenChange}>
             <PopoverTrigger asChild>
-              <Button variant="outline" size="sm" className="h-7 gap-1 text-[12px]">
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-7 gap-1 text-[12px]"
+                disabled={save.isPending}
+              >
                 {save.isPending ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 ) : (
@@ -366,6 +431,7 @@ export function TaskAssigneeControl({
               : "Assign this task"
           }
           className="flex min-w-0 items-center gap-1.5 rounded px-1 py-1 text-left text-[12px] text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+          disabled={save.isPending}
         >
           {label}
           {save.isPending ? <Loader2 className="h-3 w-3 shrink-0 animate-spin" /> : null}
