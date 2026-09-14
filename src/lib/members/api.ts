@@ -392,3 +392,47 @@ export async function acceptInvitation(token: string): Promise<AcceptResult> {
     organizationMembershipId: d["organization_membership_id"] ?? "",
   };
 }
+
+/** A pending invitation addressed to the signed-in person's own email. */
+export interface MyPendingInvitation {
+  invitationId: string;
+  organizationId: string;
+  organizationName: string;
+  role: OrganizationRole;
+  employmentType: EmploymentType;
+  jobTitle: string | null;
+  expiresAt: string;
+}
+
+/**
+ * Invitations waiting for the signed-in person, resolved server-side from their
+ * verified email — so someone who lost their invitation link can still join.
+ */
+export async function fetchMyPendingInvitations(): Promise<MyPendingInvitation[]> {
+  const { data, error } = await supabase.rpc("pending_invitations_for_me");
+  if (error) throw new Error(error.message);
+  const rows = Array.isArray(data) ? (data as Record<string, string | null>[]) : [];
+  return rows.map((r) => ({
+    invitationId: String(r["invitation_id"]),
+    organizationId: String(r["organization_id"]),
+    organizationName: String(r["organization_name"] ?? "your team"),
+    role: r["role"] as OrganizationRole,
+    employmentType: r["employment_type"] as EmploymentType,
+    jobTitle: r["job_title"] ?? null,
+    expiresAt: String(r["expires_at"]),
+  }));
+}
+
+/** Accepts one of the signed-in person's own pending invitations, without a link. */
+export async function acceptPendingInvitation(invitationId: string): Promise<AcceptResult> {
+  const { data, error } = await supabase.rpc("accept_invitation_for_me", {
+    p_invitation_id: invitationId,
+  });
+  if (error) throw new Error(error.message);
+  const d = (data ?? {}) as Record<string, string>;
+  return {
+    result: (d["result"] as AcceptResult["result"]) ?? "accepted",
+    organizationId: d["organization_id"] ?? "",
+    organizationMembershipId: d["organization_membership_id"] ?? "",
+  };
+}
