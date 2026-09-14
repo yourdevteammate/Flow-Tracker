@@ -1,4 +1,4 @@
-import { Navigate, createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
 /** Legacy deep link retained for bookmarks; features now live in Settings. */
 export const Route = createFileRoute("/apps")({
@@ -12,5 +12,7 @@ export const Route = createFileRoute("/apps")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  component: () => <Navigate to="/settings" hash="features" replace />,
+  beforeLoad: () => {
+    throw redirect({ to: "/settings", hash: "features", replace: true });
+  },
 });

@@ -50,7 +50,7 @@ function SettingsPage() {
   const canViewOrgSettings = perms.has("organization.settings.view");
   const disabled = !perms.has("organization.settings.manage");
   const hash = useRouterState({ select: (state) => state.location.hash });
-  const requestedTab = ["general", "tracking", "team", "features", "workspaces", "profile"].includes(hash)
+  const requestedTab = ["general", "tracking", "team", "features", "workspaces"].includes(hash)
     ? hash
     : "general";
 
@@ -90,9 +90,6 @@ function SettingsPage() {
             </TabsTrigger>
             <TabsTrigger value="workspaces" className="text-xs">
               Workspaces
-            </TabsTrigger>
-            <TabsTrigger value="profile" className="text-xs">
-              Profile
             </TabsTrigger>
           </TabsList>
 
@@ -327,9 +324,6 @@ function SettingsPage() {
           <TabsContent value="workspaces" className="mt-3 space-y-3">
             <WorkspacesPanel />
 
-          </TabsContent>
-          <TabsContent value="profile" className="mt-3 space-y-3">
-            <ProfilePanel />
           </TabsContent>
         </Tabs>
       </div>

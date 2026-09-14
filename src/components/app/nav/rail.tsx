@@ -106,7 +106,7 @@ export function NavRail({
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
           <DropdownMenuItem asChild>
-            <Link to="/settings" hash="profile"><Settings /> Profile settings</Link>
+            <Link to="/settings"><Settings /> Profile settings</Link>
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => void signOut()}>
             <LogOut /> Log out
