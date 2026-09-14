@@ -107,10 +107,10 @@ export function OrganizationMembersPanel({
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const activeCount = useMemo(() => total, [total]);
 
-  const onChanged = (invitation: IssuedInvitation) => {
+  const onChanged = (invitation?: IssuedInvitation) => {
     setReloadKey((k) => k + 1);
     void refresh();
-    onInvited?.(invitation);
+    if (invitation) onInvited?.(invitation);
   };
 
   if (!perms.has("members.view")) return null;
