@@ -813,6 +813,7 @@ function TasksTab({
         canEdit={canEdit}
         canDelete={canManage}
         people={people}
+        canManageMembers={canManage}
         sections={sections}
         onChanged={refresh}
         onOpenTask={(id) => setOpenTaskId(id)}
