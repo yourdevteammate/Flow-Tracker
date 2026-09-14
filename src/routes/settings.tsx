@@ -16,7 +16,8 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageHeader, Panel } from "@/components/app/common";
 import { useWorkspace } from "@/components/app/workspace";
-import { updateSettings, updateWorkspace } from "@/lib/data/actions";
+import { useWorkspaceSettings } from "@/lib/settings/use-workspace-settings";
+import type { SharedWorkspaceSettings } from "@/lib/settings/api";
 import { Blocks, Building2, CalendarRange, Clock, Plus, Receipt, Wallet } from "lucide-react";
 import { CreateWorkspaceDialog } from "@/components/app/create-workspace-dialog";
 import { useOrganization } from "@/lib/auth/organization-context";
