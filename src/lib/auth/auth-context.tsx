@@ -52,6 +52,10 @@ function friendlyAuthError(message: string): string {
   if (m.includes("email not confirmed")) return "Please verify your email before signing in.";
   if (m.includes("user already registered") || m.includes("already been registered"))
     return "An account with this email already exists. Try signing in instead.";
+  if (m.includes("email address") && m.includes("invalid"))
+    return "That email address was rejected. Please use a real work email address.";
+  if (m.includes("signups not allowed") || m.includes("signup is disabled"))
+    return "New sign-ups are currently disabled for this workspace.";
   if (m.includes("password should be")) return "Password is too short — use at least 8 characters.";
   if (m.includes("rate limit") || m.includes("too many"))
     return "Too many attempts. Please wait a moment and try again.";
