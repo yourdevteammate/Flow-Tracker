@@ -426,7 +426,12 @@ export interface UpdateInvoiceInput {
 }
 
 export async function updateInvoice(invoiceId: string, patch: UpdateInvoiceInput): Promise<void> {
-  const payload: Record<string, unknown> = {};
+  const payload: {
+    tax_rate?: number;
+    discount_rate?: number;
+    notes?: string;
+    reference?: string;
+  } = {};
   if (patch.taxRate !== undefined) payload.tax_rate = patch.taxRate;
   if (patch.discountRate !== undefined) payload.discount_rate = patch.discountRate;
   if (patch.notes !== undefined) payload.notes = patch.notes;
