@@ -83,6 +83,7 @@ function HomePage() {
       <div className="space-y-4 p-4">
         {perms.canSeeOthersTime ? (
           <>
+            <MyDay />
             <LiveTimers />
             <div className="grid gap-4 xl:grid-cols-[1.6fr_1fr]">
               <TeamSnapshot

@@ -38,6 +38,8 @@ export const Route = createFileRoute("/settings")({
         property: "og:description",
         content: "Configure tracking limits, approvals and billing defaults for the workspace.",
       },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: SettingsPage,
@@ -141,6 +143,55 @@ function SettingsPage() {
                 </Button>
               </Field>
             </Panel>
+            <Panel title="Invoice defaults" bodyClassName="grid gap-3 p-3 md:grid-cols-3">
+              <Field label="Default tax %">
+                <Input
+                  className="h-8"
+                  disabled={disabled}
+                  defaultValue={settings.billing.defaultTax}
+                  onBlur={(e) =>
+                    updateSettings((s) => {
+                      s.billing.defaultTax = Number(e.target.value) || 0;
+                    })
+                  }
+                />
+              </Field>
+              <Field label="Payment terms (days)">
+                <Input
+                  className="h-8"
+                  disabled={disabled}
+                  defaultValue={settings.billing.dueDays}
+                  onBlur={(e) =>
+                    updateSettings((s) => {
+                      s.billing.dueDays = Number(e.target.value) || 0;
+                    })
+                  }
+                />
+              </Field>
+              <Field label="Round time to (minutes)">
+                <Select
+                  value={String(settings.billing.rounding)}
+                  disabled={disabled}
+                  onValueChange={(v) =>
+                    updateSettings((s) => {
+                      s.billing.rounding = Number(v) as 0 | 5 | 10 | 15 | 30;
+                    })
+                  }
+                >
+                  <SelectTrigger className="h-8">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {[0, 5, 10, 15, 30].map((r) => (
+                      <SelectItem key={r} value={String(r)}>
+                        {r === 0 ? "No rounding" : `${r} min`}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+            </Panel>
+
           </TabsContent>
 
           <TabsContent value="tracking" className="mt-3 space-y-3">
@@ -275,54 +326,7 @@ function SettingsPage() {
 
           <TabsContent value="workspaces" className="mt-3 space-y-3">
             <WorkspacesPanel />
-            <Panel title="Invoice defaults" bodyClassName="grid gap-3 p-3 md:grid-cols-3">
-              <Field label="Default tax %">
-                <Input
-                  className="h-8"
-                  disabled={disabled}
-                  defaultValue={settings.billing.defaultTax}
-                  onBlur={(e) =>
-                    updateSettings((s) => {
-                      s.billing.defaultTax = Number(e.target.value) || 0;
-                    })
-                  }
-                />
-              </Field>
-              <Field label="Payment terms (days)">
-                <Input
-                  className="h-8"
-                  disabled={disabled}
-                  defaultValue={settings.billing.dueDays}
-                  onBlur={(e) =>
-                    updateSettings((s) => {
-                      s.billing.dueDays = Number(e.target.value) || 0;
-                    })
-                  }
-                />
-              </Field>
-              <Field label="Round time to (minutes)">
-                <Select
-                  value={String(settings.billing.rounding)}
-                  disabled={disabled}
-                  onValueChange={(v) =>
-                    updateSettings((s) => {
-                      s.billing.rounding = Number(v) as 0 | 5 | 10 | 15 | 30;
-                    })
-                  }
-                >
-                  <SelectTrigger className="h-8">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {[0, 5, 10, 15, 30].map((r) => (
-                      <SelectItem key={r} value={String(r)}>
-                        {r === 0 ? "No rounding" : `${r} min`}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-            </Panel>
+
           </TabsContent>
           <TabsContent value="profile" className="mt-3 space-y-3">
             <ProfilePanel />

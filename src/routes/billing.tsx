@@ -17,6 +17,8 @@ export const Route = createFileRoute("/billing")({
         property: "og:description",
         content: "Your Timeflow plan, subscription status, seats and renewal date.",
       },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: BillingPage,

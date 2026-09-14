@@ -65,7 +65,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
-import { useIdentity } from "@/components/app/workspace";
+import { useIdentity, useWorkspace } from "@/components/app/workspace";
 import { usePermissions } from "@/lib/permissions";
 import {
   TIMESHEET_STATUS_LABEL,
@@ -121,6 +121,7 @@ const statusTone = (s: ApprovalStatus) =>
   s === "approved" ? "success" : s === "rejected" ? "danger" : s === "submitted" ? "primary" : "neutral";
 
 function TeamTimePage() {
+  const { settings } = useWorkspace();
   const { activeOrganization, activeWorkspace } = useOrganization();
   const orgId = activeOrganization?.id ?? null;
   const workspaceId = activeWorkspace?.id ?? null;
@@ -379,7 +380,7 @@ function TeamTimePage() {
           <TabsTrigger value="member">By member</TabsTrigger>
           <TabsTrigger value="project">By project</TabsTrigger>
           <TabsTrigger value="approvals">Approvals</TabsTrigger>
-          <TabsTrigger value="timeoff">Time off</TabsTrigger>
+          {settings.apps.timeoff ? <TabsTrigger value="timeoff">Time off</TabsTrigger> : null}
         </TabsList>
 
 
@@ -587,9 +588,11 @@ function TeamTimePage() {
             days={days}
           />
         </TabsContent>
-        <TabsContent value="timeoff" className="mt-3">
-          <TimeOffTab />
-        </TabsContent>
+        {settings.apps.timeoff ? (
+          <TabsContent value="timeoff" className="mt-3">
+            <TimeOffTab />
+          </TabsContent>
+        ) : null}
       </Tabs>
 
 
