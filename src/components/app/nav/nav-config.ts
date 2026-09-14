@@ -44,8 +44,10 @@ export interface NavSection {
   extra?: "recentProjects" | "myTimer" | "projectList" | "connections" | "account";
 }
 
+// "admin" is the retired legacy value, treated everywhere as Owner.
 const STAFF: OrganizationRole[] = ["owner", "admin", "manager"];
 const ADMINS: OrganizationRole[] = ["owner", "admin"];
+const OWNERS: OrganizationRole[] = ["owner", "admin"];
 
 /**
  * Two-tier navigation map. Every entry points at a route that already exists —

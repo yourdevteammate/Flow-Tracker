@@ -111,6 +111,15 @@ export function RouteGate({ children }: { children: ReactNode }) {
     );
   }
 
+  if (isPlatformPortal) {
+    return (
+      <>
+        {progress}
+        {children}
+      </>
+    );
+  }
+
   if (org.error) {
     return <ErrorScreen message={org.error} onRetry={() => void org.refresh()} />;
   }
