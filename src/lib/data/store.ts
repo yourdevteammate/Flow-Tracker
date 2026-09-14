@@ -1,10 +1,10 @@
 import { useSyncExternalStore } from "react";
-import { buildSeed } from "./seed";
+import { buildEmptyDb, buildSeed } from "./seed";
 import type { Database } from "./types";
 
 const STORAGE_KEY = "chronoly.db.v1";
 
-let db: Database = buildSeed();
+let db: Database = buildEmptyDb();
 let hydrated = false;
 const listeners = new Set<() => void>();
 
