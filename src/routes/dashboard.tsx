@@ -25,6 +25,7 @@ import {
   useWeek,
 } from "@/components/app/common";
 import { useTick, useWorkspace } from "@/components/app/workspace";
+import { MyDay } from "@/components/app/my-day";
 import { TimeEntryFormDialog } from "@/components/app/time-entry-form";
 import { useIdentity } from "@/components/app/workspace";
 import { createTimeOff, stopTimer } from "@/lib/data/actions";
