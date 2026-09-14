@@ -31,7 +31,15 @@ function formatDate(value: string | null | undefined) {
   });
 }
 
-function Field({ label, value, hint }: { label: string; value: string; hint?: string }) {
+function Field({
+  label,
+  value,
+  hint,
+}: {
+  label: string;
+  value: string;
+  hint?: string | undefined;
+}) {
   return (
     <div className="rounded border border-border bg-surface p-3">
       <div className="text-[11px] tracking-wide text-muted-foreground uppercase">{label}</div>
