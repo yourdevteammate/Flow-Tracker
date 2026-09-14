@@ -2854,6 +2854,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accept_invitation_for_me: {
+        Args: { p_invitation_id: string }
+        Returns: Json
+      }
       accept_organization_invitation: {
         Args: { p_token: string }
         Returns: Json
@@ -3093,6 +3097,7 @@ export type Database = {
           status: Database["public"]["Enums"]["platform_admin_status"]
         }[]
       }
+      pending_invitations_for_me: { Args: never; Returns: Json }
       platform_list_admins: {
         Args: never
         Returns: {
