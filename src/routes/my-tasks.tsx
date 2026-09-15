@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2 } from "lucide-react";
+import { CalendarDays, Loader2, Timer as TimerIcon } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -13,16 +14,19 @@ import {
 import { EmptyState, PageHeader, Panel, StatusBadge } from "@/components/app/common";
 import { AccessDenied } from "@/components/app/permission";
 import { TaskDetailDrawer } from "@/components/app/task-detail";
+import { TaskAssigneeControl } from "@/components/app/task-assignee-picker";
+import { TaskTimerButton } from "@/components/app/task-timer-button";
 import { useIdentity } from "@/components/app/workspace";
 import { usePermissions } from "@/lib/permissions";
+import { fetchMyTaskTotalsForTasks } from "@/lib/time/api";
 import {
   TASK_PRIORITIES,
   TASK_PRIORITY_LABEL,
-  TASK_STATUSES,
   TASK_STATUS_LABEL,
   fetchTasks,
   setTaskStatus,
   type TaskPriority,
+  type TaskRow,
   type TaskStatus,
 } from "@/lib/tasks/api";
 
@@ -48,6 +52,24 @@ export const Route = createFileRoute("/my-tasks")({
 });
 
 type Bucket = "today" | "upcoming" | "overdue" | "completed" | "all";
+
+const PRIORITY_TONE: Record<TaskPriority, "neutral" | "primary" | "warning" | "danger"> = {
+  low: "neutral",
+  normal: "primary",
+  high: "warning",
+  urgent: "danger",
+};
+
+const STATUS_TONE: Record<TaskStatus, "neutral" | "primary" | "success" | "warning" | "danger"> = {
+  todo: "neutral",
+  in_progress: "primary",
+  blocked: "warning",
+  completed: "success",
+  cancelled: "danger",
+};
+
+const TASK_GRID =
+  "grid grid-cols-[minmax(220px,1fr)_92px_150px_118px] md:grid-cols-[minmax(220px,1fr)_92px_150px_118px_104px] lg:grid-cols-[minmax(220px,1fr)_92px_150px_118px_104px_118px] xl:grid-cols-[minmax(220px,1fr)_92px_150px_118px_104px_118px_180px]";
 
 function MyTasksPage() {
   const identity = useIdentity();
@@ -80,14 +102,26 @@ function MyTasksPage() {
     enabled: Boolean(membershipId),
   });
 
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ["my-tasks"] });
+  const tasks = query.data ?? [];
+  const taskIds = tasks.map((t) => t.id);
+
+  // Own tracked time only — never anybody else's.
+  const { data: taskTotals = {} } = useQuery({
+    queryKey: ["task-time-totals", membershipId, "my-tasks", taskIds],
+    queryFn: () => fetchMyTaskTotalsForTasks(membershipId!, taskIds),
+    enabled: Boolean(membershipId) && taskIds.length > 0,
+  });
+
+  const refresh = () => {
+    void queryClient.invalidateQueries({ queryKey: ["my-tasks"] });
+    void queryClient.invalidateQueries({ queryKey: ["task-time-totals"] });
+  };
 
   if (!perms.canViewOwnTime) {
     return <AccessDenied message="You do not have access to tasks in this organization." />;
   }
 
-  const tasks = query.data ?? [];
-  const byProject = new Map<string, typeof tasks>();
+  const byProject = new Map<string, TaskRow[]>();
   for (const t of tasks) byProject.set(t.projectId, [...(byProject.get(t.projectId) ?? []), t]);
 
   return (
@@ -153,39 +187,30 @@ function MyTasksPage() {
                 </Link>
               }
             >
-              <div className="divide-y divide-border">
-                {list.map((t) => (
-                  <div key={t.id} className="flex items-center gap-2 px-3 py-2 hover:bg-surface">
-                    <input
-                      type="checkbox"
-                      checked={t.status === "completed"}
-                      onChange={async (e) => {
-                        await setTaskStatus(t.id, e.target.checked ? "completed" : "todo");
-                        void refresh();
-                      }}
-                    />
-                    <button
-                      type="button"
-                      className="min-w-0 flex-1 text-left text-[13px] hover:underline"
-                      onClick={() => setOpenTaskId(t.id)}
-                    >
-                      {t.title}
-                    </button>
-                    {t.blocked ? <StatusBadge tone="warning">Blocked</StatusBadge> : null}
-                    <StatusBadge>{TASK_STATUS_LABEL[t.status]}</StatusBadge>
-                    <span className="w-[100px] text-[11px] text-muted-foreground">
-                      {TASK_PRIORITY_LABEL[t.priority]}
-                    </span>
-                    <span className="w-[90px] text-[11px] text-muted-foreground">
-                      {t.dueDate ?? ""}
-                    </span>
+              <div className="overflow-x-auto">
+                <div className="min-w-[760px]">
+                  <TaskListHeader />
+                  <div className="divide-y divide-border">
+                    {list.map((t) => (
+                      <TaskRowLine
+                        key={t.id}
+                        task={t}
+                        organizationId={identity.organizationId}
+                        workspaceId={identity.workspaceId}
+                        trackedSeconds={taskTotals[t.id] ?? 0}
+                        onOpen={() => setOpenTaskId(t.id)}
+                        onToggle={async (next) => {
+                          await setTaskStatus(t.id, next);
+                          refresh();
+                        }}
+                      />
+                    ))}
                   </div>
-                ))}
+                </div>
               </div>
             </Panel>
           ))
         )}
-        {TASK_STATUSES.length === 0 ? null : null}
       </div>
 
       <TaskDetailDrawer
@@ -193,11 +218,135 @@ function MyTasksPage() {
         onOpenChange={(open) => (!open ? setOpenTaskId(null) : null)}
         canEdit
         canDelete={false}
-        
         sections={[]}
-        onChanged={() => void refresh()}
+        onChanged={() => refresh()}
         onOpenTask={(id) => setOpenTaskId(id)}
       />
+    </div>
+  );
+}
+
+function TaskListHeader() {
+  return (
+    <div
+      className={`${TASK_GRID} h-9 items-center border-b border-border bg-surface px-3 text-[11px] font-medium tracking-wide text-muted-foreground uppercase`}
+    >
+      <span className="pl-7">Name</span>
+      <span className="flex items-center gap-1">
+        <TimerIcon className="h-3.5 w-3.5" aria-hidden />
+        <span className="sr-only">Timer</span>
+      </span>
+      <span>Assignee</span>
+      <span>Due date</span>
+      <span className="hidden md:block">Priority</span>
+      <span className="hidden lg:block">Status</span>
+      <span className="hidden xl:block">Tags</span>
+    </div>
+  );
+}
+
+function TaskRowLine({
+  task,
+  organizationId,
+  workspaceId,
+  trackedSeconds,
+  onOpen,
+  onToggle,
+}: {
+  task: TaskRow;
+  organizationId: string | null;
+  workspaceId: string | null;
+  trackedSeconds: number;
+  onOpen: () => void;
+  onToggle: (next: TaskStatus) => void | Promise<void>;
+}) {
+  const overdue =
+    task.dueDate &&
+    task.status !== "completed" &&
+    task.status !== "cancelled" &&
+    new Date(task.dueDate) < new Date(new Date().toDateString());
+
+  return (
+    <div className={`${TASK_GRID} group h-11 items-center px-3 text-[14px] hover:bg-muted/25`}>
+      <div className="flex min-w-0 items-center gap-2">
+        <Checkbox
+          className="shrink-0 rounded-full"
+          checked={task.status === "completed"}
+          onCheckedChange={(checked) => void onToggle(checked === true ? "completed" : "todo")}
+          aria-label={
+            task.status === "completed" ? `Reopen ${task.title}` : `Complete ${task.title}`
+          }
+        />
+        <button
+          type="button"
+          onClick={onOpen}
+          className={`min-w-0 flex-1 truncate text-left hover:underline ${
+            task.status === "completed" ? "text-muted-foreground line-through" : ""
+          }`}
+        >
+          {task.title}
+        </button>
+        {task.blocked ? (
+          <StatusBadge tone="warning" className="shrink-0">
+            Blocked
+          </StatusBadge>
+        ) : null}
+      </div>
+      <div className="min-w-0 pr-2">
+        <TaskTimerButton
+          taskId={task.id}
+          projectId={task.projectId}
+          title={task.title}
+          totalSeconds={trackedSeconds}
+          disabled={task.status === "completed" || task.status === "cancelled"}
+        />
+      </div>
+      <div className="flex min-w-0 items-center gap-1.5 pr-3 text-[12px] text-muted-foreground">
+        <TaskAssigneeControl
+          taskId={task.id}
+          projectId={task.projectId}
+          organizationId={organizationId}
+          workspaceId={workspaceId}
+          assignees={task.assignees}
+          canEdit
+          canManageMembers={false}
+        />
+      </div>
+      <span
+        className={`flex min-w-0 items-center gap-1.5 text-[12px] ${overdue ? "text-destructive" : "text-muted-foreground"}`}
+      >
+        <CalendarDays className="h-3.5 w-3.5 shrink-0" />
+        <span className="truncate">{task.dueDate ?? "No date"}</span>
+      </span>
+      <div className="hidden md:block">
+        <StatusBadge tone={PRIORITY_TONE[task.priority]}>
+          {TASK_PRIORITY_LABEL[task.priority]}
+        </StatusBadge>
+      </div>
+      <div className="hidden lg:block">
+        <StatusBadge tone={STATUS_TONE[task.status]}>{TASK_STATUS_LABEL[task.status]}</StatusBadge>
+      </div>
+      <div className="hidden min-w-0 items-center gap-1 overflow-hidden xl:flex">
+        {task.tags.length ? (
+          <>
+            {task.tags.slice(0, 2).map((tag) => (
+              <span
+                key={tag.id}
+                className="max-w-[70px] truncate rounded border border-border bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground"
+              >
+                {tag.name}
+              </span>
+            ))}
+            {task.tags.length > 2 ? (
+              <span className="shrink-0 text-[11px] text-muted-foreground">
+                +{task.tags.length - 2} more
+              </span>
+            ) : null}
+          </>
+        ) : (
+          <span className="text-[12px] text-muted-foreground">No tags</span>
+        )}
+      </div>
     </div>
   );
 }
