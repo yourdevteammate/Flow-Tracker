@@ -338,7 +338,6 @@ function TaskDetailBody({
             canEdit={canEdit}
             canManageMembers={canManageMembers ?? canDelete}
             variant="field"
-            onChanged={refresh}
           />
         </Field>
 

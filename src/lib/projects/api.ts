@@ -385,7 +385,7 @@ export async function fetchEligibleProjectMembers(
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/* ---------------- sections & tasks ---------------- */
+/* ---------------- sections ---------------- */
 
 export interface SectionRow {
   id: string;
@@ -462,84 +462,6 @@ export async function fetchProjectTasks(projectId: string): Promise<TaskRow[]> {
     position: Number(t.position),
     assignees: byTask.get(t.id) ?? [],
   }));
-}
-
-export interface TaskInput {
-  title: string;
-  status?: TaskStatus;
-  dueDate?: string | null;
-  estimatedMinutes?: number | null;
-  sectionId?: string | null;
-  assigneeIds?: string[];
-}
-
-export async function createTask(
-  project: Pick<ProjectRow, "id" | "organizationId" | "workspaceId">,
-  input: TaskInput,
-): Promise<string> {
-  const { data, error } = await supabase
-    .from("tasks")
-    .insert({
-      organization_id: project.organizationId,
-      workspace_id: project.workspaceId,
-      project_id: project.id,
-      title: input.title.trim(),
-      status: input.status ?? "todo",
-      due_date: input.dueDate ?? null,
-      estimated_minutes: input.estimatedMinutes ?? null,
-      section_id: input.sectionId ?? null,
-      position: Date.now(),
-    })
-    .select("id")
-    .single();
-  if (error) throw new Error(error.message);
-  if (input.assigneeIds?.length) await setTaskAssignees(data.id, input.assigneeIds);
-  return data.id;
-}
-
-export async function updateTask(taskId: string, input: Partial<TaskInput>): Promise<void> {
-  const patch: Tables["tasks"]["Update"] = {};
-  if (input.title !== undefined) patch.title = input.title.trim();
-  if (input.status !== undefined) {
-    patch.status = input.status;
-    patch.completed_at = input.status === "completed" ? new Date().toISOString() : null;
-  }
-  if (input.dueDate !== undefined) patch.due_date = input.dueDate;
-  if (input.estimatedMinutes !== undefined) patch.estimated_minutes = input.estimatedMinutes;
-  if (input.sectionId !== undefined) patch.section_id = input.sectionId;
-
-  if (Object.keys(patch).length) {
-    const { error } = await supabase.from("tasks").update(patch).eq("id", taskId);
-    if (error) throw new Error(error.message);
-  }
-  if (input.assigneeIds) await setTaskAssignees(taskId, input.assigneeIds);
-}
-
-export async function setTaskAssignees(taskId: string, membershipIds: string[]): Promise<void> {
-  const { data: current } = await supabase
-    .from("task_assignees")
-    .select("organization_membership_id")
-    .eq("task_id", taskId);
-  const existing = new Set((current ?? []).map((r) => r.organization_membership_id));
-  const next = new Set(membershipIds);
-
-  const toAdd = membershipIds.filter((id) => !existing.has(id));
-  const toRemove = [...existing].filter((id) => !next.has(id));
-
-  if (toAdd.length) {
-    const { error } = await supabase
-      .from("task_assignees")
-      .insert(toAdd.map((id) => ({ task_id: taskId, organization_membership_id: id })));
-    if (error) throw new Error(error.message);
-  }
-  if (toRemove.length) {
-    const { error } = await supabase
-      .from("task_assignees")
-      .delete()
-      .eq("task_id", taskId)
-      .in("organization_membership_id", toRemove);
-    if (error) throw new Error(error.message);
-  }
 }
 
 /** Tasks are soft deleted so time entries and history survive. */

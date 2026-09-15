@@ -20,6 +20,12 @@ import {
   fetchProjectMembers,
 } from "@/lib/projects/api";
 import { setTaskAssignees, type TaskAssignee, type TaskRow } from "@/lib/tasks/api";
+import {
+  keepConfirmedAssignment,
+  normalizeMembershipIds,
+  replaceTaskAssignees,
+  sameMembershipIds,
+} from "@/lib/tasks/assignment-state";
 
 export interface AssigneeOption {
   membershipId: string;
@@ -47,18 +53,6 @@ function withTimeout<T>(promise: Promise<T>, ms = 20000): Promise<T> {
       },
     );
   });
-}
-
-function sameIds(left: string[], right: string[]) {
-  return left.length === right.length && left.every((id) => right.includes(id));
-}
-
-function replaceTaskAssignees(
-  task: TaskRow,
-  taskId: string,
-  assignees: TaskAssignee[],
-): TaskRow {
-  return task.id === taskId ? { ...task, assignees } : task;
 }
 
 /**
@@ -221,7 +215,6 @@ export function TaskAssigneeControl({
   canEdit,
   canManageMembers,
   variant = "cell",
-  onChanged,
 }: {
   taskId: string;
   projectId: string;
@@ -231,14 +224,16 @@ export function TaskAssigneeControl({
   canEdit: boolean;
   canManageMembers: boolean;
   variant?: "cell" | "field";
-  onChanged: () => void;
 }) {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const { options } = useAssigneeOptions(projectId, organizationId, workspaceId);
   useReleasePointerLock(open);
 
-  const saved = useMemo(() => assignees.map((a) => a.membershipId), [assignees]);
+  const saved = useMemo(
+    () => normalizeMembershipIds(assignees.map((a) => a.membershipId)),
+    [assignees],
+  );
   /** Local selection while the picker is open / while saving. */
   const [draft, setDraft] = useState<string[] | null>(null);
   /** Last submitted selection, retained until refreshed server data confirms it. */
@@ -248,7 +243,7 @@ export function TaskAssigneeControl({
   draftRef.current = draft;
 
   useEffect(() => {
-    if (committed && sameIds(committed, saved)) setCommitted(null);
+    if (committed && sameMembershipIds(committed, saved)) setCommitted(null);
   }, [committed, saved]);
 
   const nameFor = (id: string) =>
@@ -257,12 +252,14 @@ export function TaskAssigneeControl({
     "Member";
 
   const save = useMutation({
-    mutationFn: async (ids: string[]) => {
+    mutationFn: async (rawIds: string[]) => {
+      const ids = normalizeMembershipIds(rawIds);
       const toAdd = ids.filter(
         (id) => !options.find((o) => o.membershipId === id)?.isProjectMember,
       );
       if (toAdd.length) await withTimeout(addProjectMembers(projectId, toAdd));
       await withTimeout(setTaskAssignees(taskId, ids));
+      return ids;
     },
     onMutate: async (ids) => {
       setCommitted(ids);
@@ -296,14 +293,32 @@ export function TaskAssigneeControl({
 
       return { taskSnapshot, projectSnapshots, myTaskSnapshots };
     },
-    onSuccess: async () => {
+    onSuccess: async (ids) => {
+      const confirmedAssignees: TaskAssignee[] = ids.map((id) => ({
+        membershipId: id,
+        name: nameFor(id),
+        avatarUrl: null,
+      }));
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["project-members", projectId] }),
-        queryClient.invalidateQueries({ queryKey: ["task", taskId] }),
-        queryClient.invalidateQueries({ queryKey: ["project-tasks", projectId] }),
-        queryClient.invalidateQueries({ queryKey: ["my-tasks"] }),
+        queryClient.refetchQueries({ queryKey: ["project-members", projectId] }),
+        queryClient.refetchQueries({ queryKey: ["task", taskId] }),
+        queryClient.refetchQueries({ queryKey: ["project-tasks", projectId] }),
+        queryClient.refetchQueries({ queryKey: ["my-tasks"] }),
       ]);
-      onChanged();
+
+      queryClient.setQueryData<TaskRow | null>(["task", taskId], (current) =>
+        keepConfirmedAssignment(current, taskId, confirmedAssignees),
+      );
+      queryClient.setQueriesData<TaskRow[]>({ queryKey: ["project-tasks", projectId] }, (current) =>
+        current?.map((task) =>
+          keepConfirmedAssignment(task, taskId, confirmedAssignees) ?? task,
+        ),
+      );
+      queryClient.setQueriesData<TaskRow[]>({ queryKey: ["my-tasks"] }, (current) =>
+        current?.map((task) =>
+          keepConfirmedAssignment(task, taskId, confirmedAssignees) ?? task,
+        ),
+      );
     },
     onError: (error: Error, _ids, context) => {
       if (context) {
@@ -318,11 +333,12 @@ export function TaskAssigneeControl({
   });
 
   const commit = (ids: string[]) => {
-    if (sameIds(ids, committed ?? saved)) {
+    const normalized = normalizeMembershipIds(ids);
+    if (sameMembershipIds(normalized, committed ?? saved)) {
       setDraft(null);
       return;
     }
-    save.mutate(ids);
+    save.mutate(normalized);
   };
 
   const toggle = (option: AssigneeOption) => {

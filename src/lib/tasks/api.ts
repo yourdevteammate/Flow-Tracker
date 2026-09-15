@@ -206,7 +206,7 @@ async function enrichTasks(rows: RawTask[]): Promise<TaskRow[]> {
     supabase
       .from("task_assignees")
       .select(
-        "task_id, organization_membership_id, organization_memberships!inner(profiles!inner(full_name, display_name, avatar_url))",
+        "task_id, organization_membership_id, organization_memberships(profiles(full_name, display_name, avatar_url))",
       )
       .in("task_id", ids),
     supabase.from("task_tags").select("task_id, tags!inner(id, name, color)").in("task_id", ids),
@@ -224,8 +224,8 @@ async function enrichTasks(rows: RawTask[]): Promise<TaskRow[]> {
     task_id: string;
     organization_membership_id: string;
     organization_memberships: {
-      profiles: { full_name: string; display_name: string | null; avatar_url: string | null };
-    };
+      profiles: { full_name: string; display_name: string | null; avatar_url: string | null } | null;
+    } | null;
   }[]) {
     const p = a.organization_memberships?.profiles;
     const list = assignees.get(a.task_id) ?? [];
@@ -437,9 +437,10 @@ export async function deleteTask(taskId: string): Promise<void> {
 }
 
 export async function setTaskAssignees(taskId: string, membershipIds: string[]): Promise<void> {
+  const normalizedIds = [...new Set(membershipIds.filter(Boolean))];
   const { error } = await supabase.rpc("set_task_assignees", {
     p_task_id: taskId,
-    p_membership_ids: membershipIds,
+    p_membership_ids: normalizedIds,
   });
   rpcError(error);
 }
