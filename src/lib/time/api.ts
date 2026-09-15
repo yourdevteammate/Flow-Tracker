@@ -491,3 +491,30 @@ export async function fetchMyTaskTotals(
   }
   return totals;
 }
+
+/**
+ * Total tracked seconds per task for ONE person across projects.
+ *
+ * Same personal-only guarantees as `fetchMyTaskTotals`, but keyed by an
+ * explicit task list so My Tasks can show own totals for tasks that span
+ * several projects.
+ */
+export async function fetchMyTaskTotalsForTasks(
+  membershipId: string,
+  taskIds: string[],
+): Promise<Record<string, number>> {
+  if (taskIds.length === 0) return {};
+  const { data, error } = await supabase
+    .from("time_entries")
+    .select("task_id, duration_seconds")
+    .eq("organization_membership_id", membershipId)
+    .in("task_id", taskIds)
+    .is("deleted_at", null);
+  if (error) throw new Error(error.message);
+  const totals: Record<string, number> = {};
+  for (const row of (data ?? []) as { task_id: string | null; duration_seconds: number | null }[]) {
+    if (!row.task_id) continue;
+    totals[row.task_id] = (totals[row.task_id] ?? 0) + Number(row.duration_seconds ?? 0);
+  }
+  return totals;
+}
