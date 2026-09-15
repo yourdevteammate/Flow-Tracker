@@ -165,7 +165,7 @@ function PickerList({
               <CommandItem
                 key={option.membershipId}
                 value={`${option.name} ${option.email ?? ""}`}
-                disabled={blocked || saving}
+                disabled={Boolean(blocked || saving)}
                 onSelect={() => {
                   if (blocked) return;
                   onToggle(option);

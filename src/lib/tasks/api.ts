@@ -575,7 +575,7 @@ export async function fetchTaskComments(taskId: string): Promise<CommentRow[]> {
   const { data, error } = await supabase
     .from("task_comments")
     .select(
-      "id, content, created_at, updated_at, author_membership_id, organization_memberships(profiles(full_name, display_name, avatar_url))",
+      "id, content, created_at, updated_at, author_membership_id, organization_memberships!task_comments_author_membership_id_fkey(profiles(full_name, display_name, avatar_url))",
     )
     .eq("task_id", taskId)
     .is("deleted_at", null)
