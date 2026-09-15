@@ -718,7 +718,6 @@ function TasksTab({
                       draggable={canEdit}
                       onDragStart={() => setDragId(t.id)}
                       onOpen={() => setOpenTaskId(t.id)}
-                      onChanged={refresh}
                     />
                   ))}
               </div>
@@ -774,7 +773,6 @@ function TasksTab({
                         onDragStart={() => setDragId(t.id)}
                         onOpen={() => setOpenTaskId(t.id)}
                         onToggle={(next) => changeStatus.mutate({ id: t.id, next })}
-                        onChanged={refresh}
                       />
                     ))}
                     {canEdit ? (
@@ -968,7 +966,6 @@ function TaskRowLine({
   onDragStart,
   onOpen,
   onToggle,
-  onChanged,
 }: {
   task: TaskRow;
   projectId: string;
@@ -981,7 +978,6 @@ function TaskRowLine({
   onDragStart: () => void;
   onOpen: () => void;
   onToggle: (next: TaskStatus) => void;
-  onChanged: () => void;
 }) {
   const overdue =
     task.dueDate &&
@@ -1036,7 +1032,6 @@ function TaskRowLine({
           assignees={task.assignees}
           canEdit={canEdit}
           canManageMembers={canManageMembers}
-          onChanged={onChanged}
         />
       </div>
       <span
