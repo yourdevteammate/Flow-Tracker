@@ -1083,7 +1083,6 @@ function TaskCard({
   draggable,
   onDragStart,
   onOpen,
-  onChanged,
 }: {
   task: TaskRow;
   projectId: string;
@@ -1094,7 +1093,6 @@ function TaskCard({
   draggable: boolean;
   onDragStart: () => void;
   onOpen: () => void;
-  onChanged: () => void;
 }) {
   return (
     <div
@@ -1118,7 +1116,6 @@ function TaskCard({
           assignees={task.assignees}
           canEdit={canEdit}
           canManageMembers={canManageMembers}
-          onChanged={onChanged}
         />
         {task.dueDate ? <span>· {task.dueDate}</span> : null}
       </div>
