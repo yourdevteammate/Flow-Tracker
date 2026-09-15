@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, Clock, Copy, Pencil, Plus, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Clock, Copy, Pencil, Play, Plus, Square, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -38,6 +38,7 @@ import {
   fromISODate,
   isEntryEditable,
   rowKeyOf,
+  startTimer,
   stopTimer,
   toISODate,
   weekDays,
@@ -207,6 +208,35 @@ function MyTimePage() {
     },
     onError: (e: Error) => toast.error(e.message),
   });
+
+  /**
+   * Continue tracking the same project/task as an existing entry. Only one
+   * timer may run per person, so anything already running is stopped first.
+   */
+  const resume = useMutation({
+    mutationFn: async (entry: TimeEntryRow) => {
+      const running = timerQuery.data;
+      if (running) await stopTimer(running.id);
+      await startTimer({
+        workspaceId: workspaceId!,
+        projectId: entry.projectId,
+        taskId: entry.taskId,
+        description: entry.description ?? entry.taskTitle ?? null,
+      });
+    },
+    onSuccess: () => {
+      toast.success("Timer started");
+      refresh();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const timerMatchesEntry = (entry: TimeEntryRow) => {
+    const t = timerQuery.data;
+    if (!t) return false;
+    if (entry.taskId) return t.taskId === entry.taskId;
+    return t.taskId === null && t.projectId === entry.projectId;
+  };
 
   const remove = useMutation({
     mutationFn: (id: string) => deleteTimeEntry(id),
@@ -496,6 +526,32 @@ function MyTimePage() {
                           <span className="w-16 text-right font-mono tabular-nums">
                             {formatDuration(e.durationSeconds)}
                           </span>
+                          {timerMatchesEntry(e) ? (
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              className="h-7 gap-1 px-2 text-[12px]"
+                              aria-label="Stop timer"
+                              disabled={stop.isPending}
+                              onClick={() => stop.mutate()}
+                            >
+                              <Square className="h-3 w-3 fill-current" />
+                              <span className="font-mono tabular-nums">
+                                {formatStopwatch(elapsed)}
+                              </span>
+                            </Button>
+                          ) : (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-7 w-7 p-0"
+                              aria-label={`Start timer for ${e.taskTitle ?? e.description ?? "this entry"}`}
+                              disabled={!canAdd || resume.isPending}
+                              onClick={() => resume.mutate(e)}
+                            >
+                              <Play className="h-3.5 w-3.5" />
+                            </Button>
+                          )}
                           {editable ? (
                             <div className="flex items-center gap-1">
                               <Button
