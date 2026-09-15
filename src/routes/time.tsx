@@ -208,6 +208,35 @@ function MyTimePage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  /**
+   * Continue tracking the same project/task as an existing entry. Only one
+   * timer may run per person, so anything already running is stopped first.
+   */
+  const resume = useMutation({
+    mutationFn: async (entry: TimeEntryRow) => {
+      const running = timerQuery.data;
+      if (running) await stopTimer(running.id);
+      await startTimer({
+        workspaceId: workspaceId!,
+        projectId: entry.projectId,
+        taskId: entry.taskId,
+        description: entry.description ?? entry.taskTitle ?? null,
+      });
+    },
+    onSuccess: () => {
+      toast.success("Timer started");
+      refresh();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const timerMatchesEntry = (entry: TimeEntryRow) => {
+    const t = timerQuery.data;
+    if (!t) return false;
+    if (entry.taskId) return t.taskId === entry.taskId;
+    return t.taskId === null && t.projectId === entry.projectId;
+  };
+
   const remove = useMutation({
     mutationFn: (id: string) => deleteTimeEntry(id),
     onSuccess: () => {
