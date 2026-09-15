@@ -206,7 +206,7 @@ async function enrichTasks(rows: RawTask[]): Promise<TaskRow[]> {
     supabase
       .from("task_assignees")
       .select(
-        "task_id, organization_membership_id, organization_memberships(profiles(full_name, display_name, avatar_url))",
+        "task_id, organization_membership_id, organization_memberships!task_assignees_organization_membership_id_fkey(profiles(full_name, display_name, avatar_url))",
       )
       .in("task_id", ids),
     supabase.from("task_tags").select("task_id, tags!inner(id, name, color)").in("task_id", ids),
@@ -218,6 +218,10 @@ async function enrichTasks(rows: RawTask[]): Promise<TaskRow[]> {
     supabase.from("task_comments").select("task_id").in("task_id", ids).is("deleted_at", null),
     supabase.from("task_dependencies").select("task_id, depends_on_task_id").in("task_id", ids),
   ]);
+
+  const relatedError =
+    assigneeRes.error ?? tagRes.error ?? subtaskRes.error ?? commentRes.error ?? blockedRes.error;
+  if (relatedError) throw new Error(relatedError.message);
 
   const assignees = new Map<string, TaskAssignee[]>();
   for (const a of (assigneeRes.data ?? []) as unknown as {
@@ -436,13 +440,23 @@ export async function deleteTask(taskId: string): Promise<void> {
   rpcError(error);
 }
 
-export async function setTaskAssignees(taskId: string, membershipIds: string[]): Promise<void> {
+export async function setTaskAssignees(taskId: string, membershipIds: string[]): Promise<TaskRow> {
   const normalizedIds = [...new Set(membershipIds.filter(Boolean))];
-  const { error } = await supabase.rpc("set_task_assignees", {
+  const { data, error } = await supabase.rpc("set_task_assignees", {
     p_task_id: taskId,
     p_membership_ids: normalizedIds,
   });
   rpcError(error);
+  const savedIds = ((data as { assignee_ids?: string[] } | null)?.assignee_ids ?? []).sort();
+  if (
+    savedIds.length !== normalizedIds.length ||
+    savedIds.some((id, index) => id !== [...normalizedIds].sort()[index])
+  ) {
+    throw new Error("The saved assignees did not match your selection. Please try again.");
+  }
+  const task = await fetchTask(taskId);
+  if (!task) throw new Error("The task could not be reloaded after assigning people.");
+  return task;
 }
 
 /* ---------------- tags ---------------- */
