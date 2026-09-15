@@ -9,8 +9,6 @@ export type BillingMethod = Database["public"]["Enums"]["billing_method"];
 export type BudgetType = Database["public"]["Enums"]["budget_type"];
 export type BudgetReset = Database["public"]["Enums"]["budget_reset"];
 export type SourceType = Database["public"]["Enums"]["source_type"];
-export type TaskStatus = Database["public"]["Enums"]["task_status"];
-export type TaskPriority = Database["public"]["Enums"]["task_priority"];
 
 export interface ProjectRow {
   id: string;
@@ -404,66 +402,6 @@ export async function fetchProjectSections(projectId: string): Promise<SectionRo
   return data ?? [];
 }
 
-export interface TaskRow {
-  id: string;
-  title: string;
-  status: TaskStatus;
-  priority: TaskPriority;
-  dueDate: string | null;
-  estimatedMinutes: number | null;
-  sectionId: string | null;
-  position: number;
-  assignees: { membershipId: string; name: string }[];
-}
-
-export async function fetchProjectTasks(projectId: string): Promise<TaskRow[]> {
-  const { data, error } = await supabase
-    .from("tasks")
-    .select("id, title, status, priority, due_date, estimated_minutes, section_id, position")
-    .eq("project_id", projectId)
-    .is("deleted_at", null)
-    .order("position");
-  if (error) throw new Error(error.message);
-
-  const tasks = data ?? [];
-  if (!tasks.length) return [];
-
-  const { data: assignees } = await supabase
-    .from("task_assignees")
-    .select(
-      "task_id, organization_membership_id, organization_memberships!inner(profiles!inner(full_name, display_name))",
-    )
-    .in(
-      "task_id",
-      tasks.map((t) => t.id),
-    );
-
-  const byTask = new Map<string, { membershipId: string; name: string }[]>();
-  for (const a of assignees ?? []) {
-    const m = a.organization_memberships as unknown as {
-      profiles: { full_name: string; display_name: string | null };
-    };
-    const list = byTask.get(a.task_id) ?? [];
-    list.push({
-      membershipId: a.organization_membership_id,
-      name: m.profiles?.display_name || m.profiles?.full_name || "Member",
-    });
-    byTask.set(a.task_id, list);
-  }
-
-  return tasks.map((t) => ({
-    id: t.id,
-    title: t.title,
-    status: t.status,
-    priority: t.priority,
-    dueDate: t.due_date,
-    estimatedMinutes: t.estimated_minutes,
-    sectionId: t.section_id,
-    position: Number(t.position),
-    assignees: byTask.get(t.id) ?? [],
-  }));
-}
-
 /** Tasks are soft deleted so time entries and history survive. */
 export async function deleteTask(taskId: string): Promise<void> {
   const { error } = await supabase
@@ -711,10 +649,3 @@ export const PROJECT_STATUS_LABEL: Record<ProjectStatus, string> = {
   archived: "Archived",
 };
 
-export const TASK_STATUS_LABEL: Record<TaskStatus, string> = {
-  todo: "To do",
-  in_progress: "In progress",
-  blocked: "Blocked",
-  completed: "Completed",
-  cancelled: "Cancelled",
-};
