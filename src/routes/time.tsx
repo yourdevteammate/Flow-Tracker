@@ -525,6 +525,32 @@ function MyTimePage() {
                           <span className="w-16 text-right font-mono tabular-nums">
                             {formatDuration(e.durationSeconds)}
                           </span>
+                          {timerMatchesEntry(e) ? (
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              className="h-7 gap-1 px-2 text-[12px]"
+                              aria-label="Stop timer"
+                              disabled={stop.isPending}
+                              onClick={() => stop.mutate()}
+                            >
+                              <Square className="h-3 w-3 fill-current" />
+                              <span className="font-mono tabular-nums">
+                                {formatStopwatch(elapsed)}
+                              </span>
+                            </Button>
+                          ) : (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-7 w-7 p-0"
+                              aria-label={`Start timer for ${e.taskTitle ?? e.description ?? "this entry"}`}
+                              disabled={!canAdd || resume.isPending}
+                              onClick={() => resume.mutate(e)}
+                            >
+                              <Play className="h-3.5 w-3.5" />
+                            </Button>
+                          )}
                           {editable ? (
                             <div className="flex items-center gap-1">
                               <Button
