@@ -29,7 +29,6 @@ import {
   type IssuedInvitation,
   type OrgTeam,
 } from "@/lib/members/api";
-import { InvitationLink } from "@/components/app/invitation-link";
 
 // Only Manager / Member / Guest can ever be invited. "Admin" is not a client
 // role any more — it means Timeflow platform staff.
@@ -61,7 +60,6 @@ export function InviteMemberDialog({
   const [teams, setTeams] = useState<OrgTeam[]>([]);
   const [advanced, setAdvanced] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [issued, setIssued] = useState<IssuedInvitation | null>(null);
 
   const orgId = activeOrganization?.id ?? null;
   const roleOptions = useMemo(
