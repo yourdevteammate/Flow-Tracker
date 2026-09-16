@@ -36,6 +36,7 @@ import { formatDuration, isoDate } from "@/lib/format";
 import { ROLE_LABEL, usePermissions } from "@/lib/permissions";
 import { OrganizationMembersPanel } from "@/components/app/org-members";
 import { PendingInvitationsPanel } from "@/components/app/pending-invitations";
+import { InvitationLinkDialog } from "@/components/app/invitation-link-dialog";
 import { useOrganization } from "@/lib/auth/organization-context";
 import {
   fetchTimeOffRequests,

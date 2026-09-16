@@ -24,20 +24,17 @@ const TONE = {
 
 export function PendingInvitationsPanel({
   refreshKey,
-  latestInvitation,
-  onDismissLatest,
+  onShowLink,
 }: {
   refreshKey: number;
-  latestInvitation?: IssuedInvitation | null;
-  onDismissLatest?: () => void;
+  /** Called with a freshly issued/re-issued invitation so the page can show the link popup. */
+  onShowLink?: (invitation: IssuedInvitation) => void;
 }) {
   const { activeOrganization } = useOrganization();
   const perms = usePermissions();
   const [rows, setRows] = useState<InvitationRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [reissued, setReissued] = useState<IssuedInvitation | null>(null);
-  const issued = reissued ?? latestInvitation ?? null;
 
   const orgId = activeOrganization?.id ?? null;
 
