@@ -148,7 +148,8 @@ function ReportsPage() {
   });
 
   // Members/guests are pinned to their own membership; managers/admins may pick.
-  const effectiveMember = teamView ? memberId : (myMembershipId ?? "all");
+  // Never fall back to "all" for a personal view — that would show other people.
+  const effectiveMember = teamView ? memberId : myMembershipId;
 
   const entriesQuery = useQuery({
     queryKey: [...baseKey, "entries", from, to, projectId, effectiveMember],
@@ -158,9 +159,9 @@ function ReportsPage() {
         fromDate: from,
         toDate: to,
         projectId,
-        membershipId: effectiveMember,
+        membershipId: effectiveMember!,
       }),
-    enabled: !!workspaceId && from <= to,
+    enabled: !!workspaceId && from <= to && (teamView || !!effectiveMember),
   });
 
   const projectMeta = projectMetaQuery.data ?? [];

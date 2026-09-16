@@ -48,6 +48,24 @@ export function clearOrganizationPreferences() {
   writePref(WS_KEY, null);
 }
 
+/**
+ * The membership that represents the signed-in person.
+ *
+ * Organization members can read each other's membership rows, so matching on
+ * organization alone would pick whichever row came back first (usually the
+ * owner) and every personal page would show that person's data instead.
+ */
+export function selectActiveMembership<
+  T extends { organization_id: string; user_id: string | null },
+>(memberships: T[], activeOrganizationId: string | null, userId: string | null): T | null {
+  if (!activeOrganizationId || !userId) return null;
+  return (
+    memberships.find(
+      (m) => m.organization_id === activeOrganizationId && m.user_id === userId,
+    ) ?? null
+  );
+}
+
 interface OrganizationContextValue {
   memberships: MembershipWithOrg[];
   organizations: Organization[];
@@ -86,12 +104,16 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const loadMemberships = useCallback(async () => {
+  const loadMemberships = useCallback(async (userId: string) => {
     setError(null);
-    // RLS restricts these rows to the signed-in user's own memberships.
+    // The SELECT policy exposes every member of the organizations the signed-in
+    // user belongs to, so the user_id filter below is what makes these rows
+    // "mine". Without it the first row (usually the owner) would be mistaken
+    // for the signed-in person on every personal page.
     const { data, error: err } = await supabase
       .from("organization_memberships")
       .select("*, organization:organizations(*)")
+      .eq("user_id", userId)
       .eq("status", "active")
       .order("created_at", { ascending: true });
 
@@ -100,7 +122,9 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
       setMemberships([]);
       return [] as MembershipWithOrg[];
     }
-    const rows = (data ?? []).filter((r) => r.organization) as unknown as MembershipWithOrg[];
+    const rows = (data ?? []).filter(
+      (r) => r.organization && r.user_id === userId,
+    ) as unknown as MembershipWithOrg[];
     setMemberships(rows);
     return rows;
   }, []);
@@ -134,8 +158,18 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const resolve = useCallback(async () => {
+    const userId = user?.id ?? null;
+    if (!userId) {
+      setMemberships([]);
+      setActiveOrgId(null);
+      setActiveWorkspaceId(null);
+      setWorkspaces([]);
+      setOrganizationSettings(null);
+      setIsLoading(false);
+      return;
+    }
     setIsLoading(true);
-    const rows = await loadMemberships();
+    const rows = await loadMemberships(userId);
 
     if (!rows.length) {
       setActiveOrgId(null);
@@ -162,7 +196,7 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
     setActiveWorkspaceId(wsId);
     writePref(WS_KEY, wsId);
     setIsLoading(false);
-  }, [loadMemberships, loadWorkspaces, loadSettings]);
+  }, [loadMemberships, loadWorkspaces, loadSettings, user?.id]);
 
   useEffect(() => {
     if (authLoading) return;
@@ -248,7 +282,7 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
     [activeOrgId, loadWorkspaces],
   );
 
-  const activeMembership = memberships.find((m) => m.organization_id === activeOrgId) ?? null;
+  const activeMembership = selectActiveMembership(memberships, activeOrgId, user?.id ?? null);
 
   const value = useMemo<OrganizationContextValue>(() => {
     const { organization: _org, ...membershipRow } = (activeMembership ?? {}) as MembershipWithOrg;
