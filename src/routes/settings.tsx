@@ -107,34 +107,8 @@ function SettingsPage() {
 
           <TabsContent value="general" className="mt-3 space-y-3">
             <OrganizationPanel />
-            <Panel title="Workspace" bodyClassName="grid gap-3 p-3 md:grid-cols-2">
-              <Field label="Name">
-                <Input
-                  className="h-8"
-                  disabled={disabled}
-                  defaultValue={workspace.name}
-                  onBlur={(e) => updateWorkspace({ name: e.target.value })}
-                />
-              </Field>
-              <Field label="Currency">
-                <Select
-                  value={workspace.currency}
-                  disabled={disabled}
-                  onValueChange={(v) => updateWorkspace({ currency: v })}
-                >
-                  <SelectTrigger className="h-8">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {["USD", "EUR", "GBP", "CAD", "AUD"].map((c) => (
-                      <SelectItem key={c} value={c}>
-                        {c}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-            </Panel>
+
+
 
             <ProfilePanel />
 
