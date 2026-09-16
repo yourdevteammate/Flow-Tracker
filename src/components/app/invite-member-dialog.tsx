@@ -85,7 +85,6 @@ export function InviteMemberDialog({
     setJobTitle("");
     setTeamIds([]);
     setAdvanced(false);
-    setIssued(null);
   };
 
   const submit = async () => {
@@ -105,8 +104,11 @@ export function InviteMemberDialog({
         workspaceIds,
         teamIds: teamIds.filter((id) => availableTeams.some((t) => t.id === id)),
       });
-      setIssued(result);
       toast.success("Invitation created");
+      // Close the form and hand the one-time link up so the page can show the
+      // dedicated link popup — the token never lingers in this dialog.
+      setOpen(false);
+      reset();
       onInvited(result);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Could not create the invitation");
