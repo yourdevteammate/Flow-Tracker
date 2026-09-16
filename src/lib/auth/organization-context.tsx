@@ -86,12 +86,16 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const loadMemberships = useCallback(async () => {
+  const loadMemberships = useCallback(async (userId: string) => {
     setError(null);
-    // RLS restricts these rows to the signed-in user's own memberships.
+    // The SELECT policy exposes every member of the organizations the signed-in
+    // user belongs to, so the user_id filter below is what makes these rows
+    // "mine". Without it the first row (usually the owner) would be mistaken
+    // for the signed-in person on every personal page.
     const { data, error: err } = await supabase
       .from("organization_memberships")
       .select("*, organization:organizations(*)")
+      .eq("user_id", userId)
       .eq("status", "active")
       .order("created_at", { ascending: true });
 
@@ -100,7 +104,9 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
       setMemberships([]);
       return [] as MembershipWithOrg[];
     }
-    const rows = (data ?? []).filter((r) => r.organization) as unknown as MembershipWithOrg[];
+    const rows = (data ?? []).filter(
+      (r) => r.organization && r.user_id === userId,
+    ) as unknown as MembershipWithOrg[];
     setMemberships(rows);
     return rows;
   }, []);
