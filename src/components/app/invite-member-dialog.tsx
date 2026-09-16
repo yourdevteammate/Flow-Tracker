@@ -135,6 +135,15 @@ export function InviteMemberDialog({
           <DialogTitle className="text-[15px]">Invite people</DialogTitle>
         </DialogHeader>
 
+        <p className="text-[11px] text-muted-foreground">
+          They&apos;ll join {activeOrganization?.name ?? "your company"} and get access to{" "}
+          {workspaces
+            .filter((w) => workspaceIds.includes(w.id))
+            .map((w) => w.name)
+            .join(", ") || "no workspace yet"}
+          .
+        </p>
+
         <div className="space-y-3">
           <div className="space-y-1.5">
             <Label className="text-[12px]">Email</Label>
@@ -203,26 +212,24 @@ export function InviteMemberDialog({
                   />
                 </div>
 
-                {workspaces.length > 1 ? (
-                  <div className="space-y-1.5">
-                    <Label className="text-[12px]">Workspace access</Label>
-                    <div className="space-y-1.5 rounded-md border border-border p-2">
-                      {workspaces.map((w) => (
-                        <label key={w.id} className="flex items-center gap-2 text-[12px]">
-                          <Checkbox
-                            checked={workspaceIds.includes(w.id)}
-                            onCheckedChange={(v) =>
-                              setWorkspaceIds((prev) =>
-                                v ? [...prev, w.id] : prev.filter((id) => id !== w.id),
-                              )
-                            }
-                          />
-                          {w.name}
-                        </label>
-                      ))}
-                    </div>
+                <div className="space-y-1.5">
+                  <Label className="text-[12px]">Workspace access</Label>
+                  <div className="space-y-1.5 rounded-md border border-border p-2">
+                    {workspaces.map((w) => (
+                      <label key={w.id} className="flex items-center gap-2 text-[12px]">
+                        <Checkbox
+                          checked={workspaceIds.includes(w.id)}
+                          onCheckedChange={(v) =>
+                            setWorkspaceIds((prev) =>
+                              v ? [...prev, w.id] : prev.filter((id) => id !== w.id),
+                            )
+                          }
+                        />
+                        {w.name}
+                      </label>
+                    ))}
                   </div>
-                ) : null}
+                </div>
 
                 {availableTeams.length > 0 ? (
                   <div className="space-y-1.5">

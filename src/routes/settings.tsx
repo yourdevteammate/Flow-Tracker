@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { createFileRoute, useRouterState } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { useAuth } from "@/lib/auth/auth-context";
+import { supabase } from "@/integrations/supabase/client";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -105,6 +106,7 @@ function SettingsPage() {
           </TabsList>
 
           <TabsContent value="general" className="mt-3 space-y-3">
+            <OrganizationPanel />
             <Panel title="Workspace" bodyClassName="grid gap-3 p-3 md:grid-cols-2">
               <Field label="Name">
                 <Input
@@ -399,6 +401,52 @@ function WorkspacesPanel() {
         Most companies only need one workspace. Add another to keep separate teams or brands apart.
       </p>
       <CreateWorkspaceDialog open={open} onOpenChange={setOpen} />
+    </Panel>
+  );
+}
+
+/** The company everyone is invited into. Owners/admins can rename it here. */
+function OrganizationPanel() {
+  const { activeOrganization, refresh } = useOrganization();
+  const perms = usePermissions();
+  const canEdit = perms.has("organization.settings.manage");
+  const [saving, setSaving] = useState(false);
+
+  if (!activeOrganization) return null;
+
+  const save = async (name: string) => {
+    const next = name.trim();
+    if (!next || next === activeOrganization.name) return;
+    setSaving(true);
+    const { error } = await supabase
+      .from("organizations")
+      .update({ name: next })
+      .eq("id", activeOrganization.id);
+    setSaving(false);
+    if (error) {
+      toast.error(error.message || "Could not rename the company");
+      return;
+    }
+    toast.success("Company name updated");
+    await refresh();
+  };
+
+  return (
+    <Panel title="Organization" bodyClassName="grid gap-3 p-3 md:grid-cols-2">
+      <Field label="Company name">
+        <Input
+          className="h-8"
+          disabled={!canEdit || saving}
+          defaultValue={activeOrganization.name}
+          key={activeOrganization.name}
+          onBlur={(e) => void save(e.target.value)}
+        />
+      </Field>
+      <div className="flex items-end">
+        <p className="text-[11px] text-muted-foreground">
+          This is the company everyone is invited into. Workspaces live inside it.
+        </p>
+      </div>
     </Panel>
   );
 }
