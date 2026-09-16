@@ -58,7 +58,7 @@ export function PendingInvitationsPanel({
   const resend = async (row: InvitationRow) => {
     setBusyId(row.id);
     try {
-      setReissued(await resendInvitation(row.id));
+      onShowLink?.(await resendInvitation(row.id));
       toast.success("New invitation link issued — the previous one no longer works");
       await load();
     } catch (e) {
@@ -72,8 +72,6 @@ export function PendingInvitationsPanel({
     try {
       await revokeInvitation(row.id);
       toast.success("Invitation revoked");
-      setReissued(null);
-      onDismissLatest?.();
       await load();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Could not revoke the invitation");
