@@ -10,6 +10,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { useAuth } from "./auth-context";
+import { selectActiveMembership } from "./active-membership";
 
 export type Organization = Tables<"organizations">;
 export type OrganizationMembership = Tables<"organization_memberships">;
