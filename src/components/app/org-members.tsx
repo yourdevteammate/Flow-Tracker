@@ -109,8 +109,10 @@ export function OrganizationMembersPanel({
 
   const onChanged = (invitation?: IssuedInvitation) => {
     setReloadKey((k) => k + 1);
-    void refresh();
+    // An invitation changes nothing about *your* organization or workspaces, and
+    // refreshing them here would remount this page and discard the issued link.
     if (invitation) onInvited?.(invitation);
+    else void refresh();
   };
 
   if (!perms.has("members.view")) return null;

@@ -292,7 +292,7 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
       hasOrganization: memberships.length > 0,
       isLoading,
       error,
-      refresh: resolve,
+      refresh: () => resolve(true),
       createWorkspace,
       switchOrganization,
       switchWorkspace,
