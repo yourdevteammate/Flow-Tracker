@@ -246,19 +246,16 @@ export function InviteMemberDialog({
                 ) : null}
               </div>
             ) : null}
-          </div>
-        )}
+        </div>
 
-        {issued ? null : (
-          <DialogFooter>
-            <Button variant="ghost" size="sm" className="h-8" onClick={() => setOpen(false)}>
-              Cancel
-            </Button>
-            <Button size="sm" className="h-8" disabled={busy} onClick={() => void submit()}>
-              {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null} Create invitation
-            </Button>
-          </DialogFooter>
-        )}
+        <DialogFooter>
+          <Button variant="ghost" size="sm" className="h-8" onClick={() => setOpen(false)}>
+            Cancel
+          </Button>
+          <Button size="sm" className="h-8" disabled={busy} onClick={() => void submit()}>
+            {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null} Create invitation
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );
