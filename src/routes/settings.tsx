@@ -351,7 +351,7 @@ function FeaturesPanel() {
 function ActiveWorkspacePanel() {
   const { perms, workspace } = useWorkspace();
   const { updateWorkspaceProfile } = useWorkspaceSettings();
-  const disabled = !perms.has("settings.manage");
+  const disabled = !perms.has("workspace.manage");
   const updateWorkspace = (patch: { name?: string; currency?: string }) => {
     updateWorkspaceProfile(patch)
       .then(() => toast.success("Workspace updated"))
