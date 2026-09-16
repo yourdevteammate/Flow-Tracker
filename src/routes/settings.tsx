@@ -295,8 +295,9 @@ function SettingsPage() {
 
           <TabsContent value="workspaces" className="mt-3 space-y-3">
             <WorkspacesPanel />
-
+            <ActiveWorkspacePanel />
           </TabsContent>
+
         </Tabs>
       </div>
     </div>
