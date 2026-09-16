@@ -186,7 +186,9 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
     setActiveWorkspaceId(wsId);
     writePref(WS_KEY, wsId);
     setIsLoading(false);
-  }, [loadMemberships, loadWorkspaces, loadSettings, user?.id]);
+    },
+    [loadMemberships, loadWorkspaces, loadSettings, user?.id],
+  );
 
   useEffect(() => {
     if (authLoading) return;
