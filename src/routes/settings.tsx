@@ -107,34 +107,8 @@ function SettingsPage() {
 
           <TabsContent value="general" className="mt-3 space-y-3">
             <OrganizationPanel />
-            <Panel title="Workspace" bodyClassName="grid gap-3 p-3 md:grid-cols-2">
-              <Field label="Name">
-                <Input
-                  className="h-8"
-                  disabled={disabled}
-                  defaultValue={workspace.name}
-                  onBlur={(e) => updateWorkspace({ name: e.target.value })}
-                />
-              </Field>
-              <Field label="Currency">
-                <Select
-                  value={workspace.currency}
-                  disabled={disabled}
-                  onValueChange={(v) => updateWorkspace({ currency: v })}
-                >
-                  <SelectTrigger className="h-8">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {["USD", "EUR", "GBP", "CAD", "AUD"].map((c) => (
-                      <SelectItem key={c} value={c}>
-                        {c}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-            </Panel>
+
+
 
             <ProfilePanel />
 
@@ -321,8 +295,9 @@ function SettingsPage() {
 
           <TabsContent value="workspaces" className="mt-3 space-y-3">
             <WorkspacesPanel />
-
+            <ActiveWorkspacePanel />
           </TabsContent>
+
         </Tabs>
       </div>
     </div>
@@ -372,7 +347,55 @@ function FeaturesPanel() {
   );
 }
 
+/** Rename / set currency for the workspace currently open. */
+function ActiveWorkspacePanel() {
+  const { perms, workspace } = useWorkspace();
+  const { updateWorkspaceProfile } = useWorkspaceSettings();
+  const disabled = !perms.has("workspace.manage");
+  const updateWorkspace = (patch: { name?: string; currency?: string }) => {
+    updateWorkspaceProfile(patch)
+      .then(() => toast.success("Workspace updated"))
+      .catch(() => toast.error("Could not update workspace"));
+  };
+
+  return (
+    <Panel
+      title={`Current workspace — ${workspace.name}`}
+      bodyClassName="grid gap-3 p-3 md:grid-cols-2"
+    >
+      <Field label="Name">
+        <Input
+          className="h-8"
+          disabled={disabled}
+          key={workspace.id}
+          defaultValue={workspace.name}
+          onBlur={(e) => updateWorkspace({ name: e.target.value })}
+        />
+      </Field>
+      <Field label="Currency">
+        <Select
+          value={workspace.currency}
+          disabled={disabled}
+          onValueChange={(v) => updateWorkspace({ currency: v })}
+        >
+          <SelectTrigger className="h-8">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {["USD", "EUR", "GBP", "CAD", "AUD"].map((c) => (
+              <SelectItem key={c} value={c}>
+                {c}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </Field>
+    </Panel>
+  );
+}
+
 /** Extra workspaces live here — most companies never need a second one. */
+
 function WorkspacesPanel() {
   const { workspaces } = useOrganization();
   const perms = usePermissions();
