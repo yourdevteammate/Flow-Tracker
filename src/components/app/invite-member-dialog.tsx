@@ -135,24 +135,9 @@ export function InviteMemberDialog({
           <DialogTitle className="text-[15px]">Invite people</DialogTitle>
         </DialogHeader>
 
-        {issued ? (
-          <div className="space-y-3">
-            <InvitationLink token={issued.token} email={issued.email} />
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-8"
-              onClick={() => {
-                reset();
-              }}
-            >
-              Invite someone else
-            </Button>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            <div className="space-y-1.5">
-              <Label className="text-[12px]">Email</Label>
+        <div className="space-y-3">
+          <div className="space-y-1.5">
+            <Label className="text-[12px]">Email</Label>
               <Input
                 type="email"
                 value={email}
