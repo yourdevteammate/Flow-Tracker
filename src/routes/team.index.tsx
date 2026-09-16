@@ -92,7 +92,6 @@ function TeamPage() {
               onInvited={(invitation) => {
                 setLatestInvitation(invitation);
                 setInvitationRefresh((value) => value + 1);
-                setTab("invitations");
               }}
             />
           </TabsContent>
@@ -100,12 +99,15 @@ function TeamPage() {
             <TabsContent value="invitations">
               <PendingInvitationsPanel
                 refreshKey={invitationRefresh}
-                latestInvitation={latestInvitation}
-                onDismissLatest={() => setLatestInvitation(null)}
+                onShowLink={(invitation) => setLatestInvitation(invitation)}
               />
             </TabsContent>
           ) : null}
         </Tabs>
+        <InvitationLinkDialog
+          invitation={latestInvitation}
+          onClose={() => setLatestInvitation(null)}
+        />
       </div>
     </div>
   );
