@@ -105,6 +105,7 @@ function SettingsPage() {
           </TabsList>
 
           <TabsContent value="general" className="mt-3 space-y-3">
+            <OrganizationPanel />
             <Panel title="Workspace" bodyClassName="grid gap-3 p-3 md:grid-cols-2">
               <Field label="Name">
                 <Input
