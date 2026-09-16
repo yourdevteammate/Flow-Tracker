@@ -1,26 +1,32 @@
 import {
-  createContext,
   useCallback,
-  useContext,
   useEffect,
   useMemo,
   useState,
   type ReactNode,
 } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import type { Tables } from "@/integrations/supabase/types";
 import { useAuth } from "./auth-context";
 import { selectActiveMembership } from "./active-membership";
+import {
+  OrganizationContext,
+  useOrganization,
+  type MembershipWithOrg,
+  type OrganizationContextValue,
+  type OrganizationMembership,
+  type OrganizationSettings,
+  type Workspace,
+} from "./organization-context-value";
 
-export type Organization = Tables<"organizations">;
-export type OrganizationMembership = Tables<"organization_memberships">;
-export type Workspace = Tables<"workspaces">;
-export type OrganizationSettings = Tables<"organization_settings">;
-export type OrgRole = OrganizationMembership["role"];
-
-export interface MembershipWithOrg extends OrganizationMembership {
-  organization: Organization;
-}
+export {
+  useOrganization,
+  type MembershipWithOrg,
+  type Organization,
+  type OrganizationMembership,
+  type OrganizationSettings,
+  type OrgRole,
+  type Workspace,
+} from "./organization-context-value";
 
 const ORG_KEY = "timeflow.active_organization_id";
 const WS_KEY = "timeflow.active_workspace_id";
@@ -49,32 +55,6 @@ export function clearOrganizationPreferences() {
   writePref(WS_KEY, null);
 }
 
-
-interface OrganizationContextValue {
-  memberships: MembershipWithOrg[];
-  organizations: Organization[];
-  activeOrganization: Organization | null;
-  activeOrganizationMembership: OrganizationMembership | null;
-  activeRole: OrgRole | null;
-  workspaces: Workspace[];
-  activeWorkspace: Workspace | null;
-  organizationSettings: OrganizationSettings | null;
-  hasOrganization: boolean;
-  isLoading: boolean;
-  error: string | null;
-  refresh: () => Promise<void>;
-  createWorkspace: (input: {
-    name: string;
-    description?: string;
-    timezone?: string;
-    currency?: string;
-    weekStart?: number;
-  }) => Promise<Workspace>;
-  switchOrganization: (organizationId: string) => void;
-  switchWorkspace: (workspaceId: string) => void;
-}
-
-const OrganizationContext = createContext<OrganizationContextValue | null>(null);
 
 export function OrganizationProvider({ children }: { children: ReactNode }) {
   const { isAuthenticated, isLoading: authLoading, user } = useAuth();
@@ -314,8 +294,3 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
   return <OrganizationContext.Provider value={value}>{children}</OrganizationContext.Provider>;
 }
 
-export function useOrganization(): OrganizationContextValue {
-  const ctx = useContext(OrganizationContext);
-  if (!ctx) throw new Error("useOrganization must be used inside <OrganizationProvider>");
-  return ctx;
-}
