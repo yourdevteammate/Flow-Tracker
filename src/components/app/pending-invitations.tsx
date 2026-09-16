@@ -4,7 +4,6 @@ import { Loader2, RotateCw, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { EmptyState, Panel, StatusBadge } from "@/components/app/common";
-import { InvitationLink } from "@/components/app/invitation-link";
 import { useOrganization } from "@/lib/auth/organization-context";
 import { ROLE_LABEL, usePermissions } from "@/lib/permissions";
 import {
@@ -81,24 +80,6 @@ export function PendingInvitationsPanel({
 
   return (
     <Panel title="Invitations" bodyClassName="p-0">
-      {issued ? (
-        <div className="relative p-3">
-          <InvitationLink token={issued.token} email={issued.email} />
-          <Button
-            type="button"
-            size="icon"
-            variant="ghost"
-            className="absolute top-4 right-4 h-6 w-6"
-            aria-label="Dismiss invitation link"
-            onClick={() => {
-              setReissued(null);
-              onDismissLatest?.();
-            }}
-          >
-            <X className="h-3.5 w-3.5" />
-          </Button>
-        </div>
-      ) : null}
       {loading ? (
         <div className="flex items-center gap-2 p-4 text-[12px] text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" /> Loading invitations…
