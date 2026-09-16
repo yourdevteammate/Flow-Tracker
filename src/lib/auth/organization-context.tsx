@@ -140,8 +140,18 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const resolve = useCallback(async () => {
+    const userId = user?.id ?? null;
+    if (!userId) {
+      setMemberships([]);
+      setActiveOrgId(null);
+      setActiveWorkspaceId(null);
+      setWorkspaces([]);
+      setOrganizationSettings(null);
+      setIsLoading(false);
+      return;
+    }
     setIsLoading(true);
-    const rows = await loadMemberships();
+    const rows = await loadMemberships(userId);
 
     if (!rows.length) {
       setActiveOrgId(null);
@@ -168,7 +178,7 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
     setActiveWorkspaceId(wsId);
     writePref(WS_KEY, wsId);
     setIsLoading(false);
-  }, [loadMemberships, loadWorkspaces, loadSettings]);
+  }, [loadMemberships, loadWorkspaces, loadSettings, user?.id]);
 
   useEffect(() => {
     if (authLoading) return;
