@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { selectActiveMembership } from "./organization-context";
+import { selectActiveMembership } from "./active-membership";
 
 const rows = [
   { organization_id: "org-1", user_id: "owner-user" },

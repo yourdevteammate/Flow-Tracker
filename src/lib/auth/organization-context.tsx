@@ -10,6 +10,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { useAuth } from "./auth-context";
+import { selectActiveMembership } from "./active-membership";
 
 export type Organization = Tables<"organizations">;
 export type OrganizationMembership = Tables<"organization_memberships">;
@@ -48,23 +49,6 @@ export function clearOrganizationPreferences() {
   writePref(WS_KEY, null);
 }
 
-/**
- * The membership that represents the signed-in person.
- *
- * Organization members can read each other's membership rows, so matching on
- * organization alone would pick whichever row came back first (usually the
- * owner) and every personal page would show that person's data instead.
- */
-export function selectActiveMembership<
-  T extends { organization_id: string; user_id: string | null },
->(memberships: T[], activeOrganizationId: string | null, userId: string | null): T | null {
-  if (!activeOrganizationId || !userId) return null;
-  return (
-    memberships.find(
-      (m) => m.organization_id === activeOrganizationId && m.user_id === userId,
-    ) ?? null
-  );
-}
 
 interface OrganizationContextValue {
   memberships: MembershipWithOrg[];
