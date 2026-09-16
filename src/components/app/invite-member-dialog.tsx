@@ -203,26 +203,24 @@ export function InviteMemberDialog({
                   />
                 </div>
 
-                {workspaces.length > 1 ? (
-                  <div className="space-y-1.5">
-                    <Label className="text-[12px]">Workspace access</Label>
-                    <div className="space-y-1.5 rounded-md border border-border p-2">
-                      {workspaces.map((w) => (
-                        <label key={w.id} className="flex items-center gap-2 text-[12px]">
-                          <Checkbox
-                            checked={workspaceIds.includes(w.id)}
-                            onCheckedChange={(v) =>
-                              setWorkspaceIds((prev) =>
-                                v ? [...prev, w.id] : prev.filter((id) => id !== w.id),
-                              )
-                            }
-                          />
-                          {w.name}
-                        </label>
-                      ))}
-                    </div>
+                <div className="space-y-1.5">
+                  <Label className="text-[12px]">Workspace access</Label>
+                  <div className="space-y-1.5 rounded-md border border-border p-2">
+                    {workspaces.map((w) => (
+                      <label key={w.id} className="flex items-center gap-2 text-[12px]">
+                        <Checkbox
+                          checked={workspaceIds.includes(w.id)}
+                          onCheckedChange={(v) =>
+                            setWorkspaceIds((prev) =>
+                              v ? [...prev, w.id] : prev.filter((id) => id !== w.id),
+                            )
+                          }
+                        />
+                        {w.name}
+                      </label>
+                    ))}
                   </div>
-                ) : null}
+                </div>
 
                 {availableTeams.length > 0 ? (
                   <div className="space-y-1.5">
