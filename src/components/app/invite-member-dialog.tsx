@@ -29,7 +29,6 @@ import {
   type IssuedInvitation,
   type OrgTeam,
 } from "@/lib/members/api";
-import { InvitationLink } from "@/components/app/invitation-link";
 
 // Only Manager / Member / Guest can ever be invited. "Admin" is not a client
 // role any more — it means Timeflow platform staff.
@@ -61,7 +60,6 @@ export function InviteMemberDialog({
   const [teams, setTeams] = useState<OrgTeam[]>([]);
   const [advanced, setAdvanced] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [issued, setIssued] = useState<IssuedInvitation | null>(null);
 
   const orgId = activeOrganization?.id ?? null;
   const roleOptions = useMemo(
@@ -87,7 +85,6 @@ export function InviteMemberDialog({
     setJobTitle("");
     setTeamIds([]);
     setAdvanced(false);
-    setIssued(null);
   };
 
   const submit = async () => {
@@ -107,8 +104,11 @@ export function InviteMemberDialog({
         workspaceIds,
         teamIds: teamIds.filter((id) => availableTeams.some((t) => t.id === id)),
       });
-      setIssued(result);
       toast.success("Invitation created");
+      // Close the form and hand the one-time link up so the page can show the
+      // dedicated link popup — the token never lingers in this dialog.
+      setOpen(false);
+      reset();
       onInvited(result);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Could not create the invitation");
@@ -135,24 +135,9 @@ export function InviteMemberDialog({
           <DialogTitle className="text-[15px]">Invite people</DialogTitle>
         </DialogHeader>
 
-        {issued ? (
-          <div className="space-y-3">
-            <InvitationLink token={issued.token} email={issued.email} />
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-8"
-              onClick={() => {
-                reset();
-              }}
-            >
-              Invite someone else
-            </Button>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            <div className="space-y-1.5">
-              <Label className="text-[12px]">Email</Label>
+        <div className="space-y-3">
+          <div className="space-y-1.5">
+            <Label className="text-[12px]">Email</Label>
               <Input
                 type="email"
                 value={email}
@@ -261,19 +246,16 @@ export function InviteMemberDialog({
                 ) : null}
               </div>
             ) : null}
-          </div>
-        )}
+        </div>
 
-        {issued ? null : (
-          <DialogFooter>
-            <Button variant="ghost" size="sm" className="h-8" onClick={() => setOpen(false)}>
-              Cancel
-            </Button>
-            <Button size="sm" className="h-8" disabled={busy} onClick={() => void submit()}>
-              {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null} Create invitation
-            </Button>
-          </DialogFooter>
-        )}
+        <DialogFooter>
+          <Button variant="ghost" size="sm" className="h-8" onClick={() => setOpen(false)}>
+            Cancel
+          </Button>
+          <Button size="sm" className="h-8" disabled={busy} onClick={() => void submit()}>
+            {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null} Create invitation
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

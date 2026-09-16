@@ -4,7 +4,6 @@ import { Loader2, RotateCw, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { EmptyState, Panel, StatusBadge } from "@/components/app/common";
-import { InvitationLink } from "@/components/app/invitation-link";
 import { useOrganization } from "@/lib/auth/organization-context";
 import { ROLE_LABEL, usePermissions } from "@/lib/permissions";
 import {
@@ -24,20 +23,17 @@ const TONE = {
 
 export function PendingInvitationsPanel({
   refreshKey,
-  latestInvitation,
-  onDismissLatest,
+  onShowLink,
 }: {
   refreshKey: number;
-  latestInvitation?: IssuedInvitation | null;
-  onDismissLatest?: () => void;
+  /** Called with a freshly issued/re-issued invitation so the page can show the link popup. */
+  onShowLink?: (invitation: IssuedInvitation) => void;
 }) {
   const { activeOrganization } = useOrganization();
   const perms = usePermissions();
   const [rows, setRows] = useState<InvitationRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [reissued, setReissued] = useState<IssuedInvitation | null>(null);
-  const issued = reissued ?? latestInvitation ?? null;
 
   const orgId = activeOrganization?.id ?? null;
 
@@ -61,7 +57,7 @@ export function PendingInvitationsPanel({
   const resend = async (row: InvitationRow) => {
     setBusyId(row.id);
     try {
-      setReissued(await resendInvitation(row.id));
+      onShowLink?.(await resendInvitation(row.id));
       toast.success("New invitation link issued — the previous one no longer works");
       await load();
     } catch (e) {
@@ -75,8 +71,6 @@ export function PendingInvitationsPanel({
     try {
       await revokeInvitation(row.id);
       toast.success("Invitation revoked");
-      setReissued(null);
-      onDismissLatest?.();
       await load();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Could not revoke the invitation");
@@ -86,24 +80,6 @@ export function PendingInvitationsPanel({
 
   return (
     <Panel title="Invitations" bodyClassName="p-0">
-      {issued ? (
-        <div className="relative p-3">
-          <InvitationLink token={issued.token} email={issued.email} />
-          <Button
-            type="button"
-            size="icon"
-            variant="ghost"
-            className="absolute top-4 right-4 h-6 w-6"
-            aria-label="Dismiss invitation link"
-            onClick={() => {
-              setReissued(null);
-              onDismissLatest?.();
-            }}
-          >
-            <X className="h-3.5 w-3.5" />
-          </Button>
-        </div>
-      ) : null}
       {loading ? (
         <div className="flex items-center gap-2 p-4 text-[12px] text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" /> Loading invitations…
