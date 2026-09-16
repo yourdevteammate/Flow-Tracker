@@ -141,7 +141,13 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
     setOrganizationSettings(data ?? null);
   }, []);
 
-  const resolve = useCallback(async () => {
+  /**
+   * `silent` re-reads everything without flipping the global loading state, so a
+   * background refresh never unmounts the page the user is on (which would throw
+   * away local state such as a freshly issued invitation link).
+   */
+  const resolve = useCallback(
+    async (silent = false) => {
     const userId = user?.id ?? null;
     if (!userId) {
       setMemberships([]);
@@ -152,7 +158,7 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
       setIsLoading(false);
       return;
     }
-    setIsLoading(true);
+    if (!silent) setIsLoading(true);
     const rows = await loadMemberships(userId);
 
     if (!rows.length) {
