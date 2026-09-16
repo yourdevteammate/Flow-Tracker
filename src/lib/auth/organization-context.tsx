@@ -264,10 +264,7 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
     [activeOrgId, loadWorkspaces],
   );
 
-  // Match on the signed-in user too: personal pages depend on this being the
-  // current person's own membership, never another member of the same company.
-  const activeMembership =
-    memberships.find((m) => m.organization_id === activeOrgId && m.user_id === user?.id) ?? null;
+  const activeMembership = selectActiveMembership(memberships, activeOrgId, user?.id ?? null);
 
   const value = useMemo<OrganizationContextValue>(() => {
     const { organization: _org, ...membershipRow } = (activeMembership ?? {}) as MembershipWithOrg;
