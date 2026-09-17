@@ -54,6 +54,12 @@ import { useOrganization } from "@/lib/auth/organization-context";
 import { useIdentity } from "@/components/app/workspace";
 import { TaskTimerButton } from "@/components/app/task-timer-button";
 import {
+  TaskDueDateControl,
+  TaskPriorityControl,
+  TaskStatusControl,
+  TaskTagsControl,
+} from "@/components/app/task-row-controls";
+import {
   NewTaskAssigneePicker,
   TaskAssigneeControl,
 } from "@/components/app/task-assignee-picker";
@@ -773,7 +779,7 @@ function TasksTab({
                         onDragStart={() => setDragId(t.id)}
                         onOpen={() => setOpenTaskId(t.id)}
                         onToggle={(next) => changeStatus.mutate({ id: t.id, next })}
-                        onChanged={refreshTasks}
+                        onChanged={refresh}
                       />
                     ))}
                     {canEdit ? (
