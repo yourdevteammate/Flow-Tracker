@@ -535,6 +535,8 @@ function InvoiceDetail({
   onChanged: () => void;
 }) {
   const queryClient = useQueryClient();
+  const { activeOrganization } = useOrganization();
+  const organizationName = activeOrganization?.name ?? "";
   const [payment, setPayment] = useState("");
 
   const detailQuery = useQuery({
@@ -829,7 +831,7 @@ function InvoiceDetail({
                     items,
                     payments,
                     currency,
-                    organizationName: organizationName ?? "",
+                    organizationName,
                   });
                   if (!ok) toast.error("Allow pop-ups to print this invoice");
                 }}
