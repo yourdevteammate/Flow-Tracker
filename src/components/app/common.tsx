@@ -27,11 +27,11 @@ export function UserAvatar({
 }) {
   return (
     <span
-      className="inline-flex shrink-0 items-center justify-center rounded-full font-medium text-white"
+        className="inline-flex shrink-0 items-center justify-center rounded-full bg-primary font-medium text-primary-foreground"
       style={{
         width: size,
         height: size,
-        backgroundColor: color ?? "#4f46e5",
+        ...(color ? { backgroundColor: color } : {}),
         fontSize: Math.max(9, size * 0.4),
       }}
       title={name}
