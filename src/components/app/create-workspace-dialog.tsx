@@ -20,6 +20,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useOrganization } from "@/lib/auth/organization-context";
+import { useIdentity } from "@/components/app/workspace";
+import { setMemberWorkspaces } from "@/lib/members/api";
+import {
+  WorkspacePeopleList,
+  alwaysHasAccess,
+  useOrganizationMembers,
+} from "@/components/app/workspace-people";
 
 const CURRENCIES = ["USD", "EUR", "GBP", "CAD", "AUD", "PKR", "INR", "AED"];
 const TIMEZONES = [
