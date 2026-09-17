@@ -16,6 +16,7 @@ export function MyDay() {
   const identity = useIdentity();
   const membershipId = identity.membershipId;
   const orgId = identity.organizationId;
+  const workspaceId = identity.workspaceId;
   useTick();
 
   const { data: timer } = useQuery({
