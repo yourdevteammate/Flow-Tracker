@@ -20,6 +20,74 @@ export const Route = createFileRoute("/reset-password")({
   component: ResetPasswordPage,
 });
 
+type LinkState =
+  | { status: "checking" }
+  | { status: "ready" }
+  | { status: "invalid"; reason: string };
+
+function friendlyLinkError(raw: string | null | undefined): string {
+  const message = (raw ?? "").toLowerCase();
+  if (message.includes("expired")) return "This reset link has expired.";
+  if (message.includes("used") || message.includes("already"))
+    return "This reset link has already been used.";
+  if (message.includes("invalid")) return "This reset link is no longer valid.";
+  return raw && raw.trim() ? raw : "This password reset link is no longer valid.";
+}
+
+/**
+ * Turns whatever the email link carries into a usable recovery session:
+ * a PKCE code, a one-time recovery token, an access/refresh pair in the
+ * URL hash, or a session Supabase already restored for us.
+ */
+async function establishRecoverySession(): Promise<LinkState> {
+  if (typeof window === "undefined") return { status: "checking" };
+
+  const query = new URLSearchParams(window.location.search);
+  const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+  const read = (key: string) => query.get(key) ?? hash.get(key);
+
+  const linkError = read("error_description") ?? read("error_code") ?? read("error");
+  if (linkError) return { status: "invalid", reason: friendlyLinkError(linkError) };
+
+  const clearUrl = () =>
+    window.history.replaceState({}, document.title, window.location.pathname);
+
+  const accessToken = read("access_token");
+  const refreshToken = read("refresh_token");
+  if (accessToken && refreshToken) {
+    const { error } = await supabase.auth.setSession({
+      access_token: accessToken,
+      refresh_token: refreshToken,
+    });
+    clearUrl();
+    if (error) return { status: "invalid", reason: friendlyLinkError(error.message) };
+    return { status: "ready" };
+  }
+
+  const tokenHash = read("token_hash") ?? read("token");
+  if (tokenHash) {
+    const { error } = await supabase.auth.verifyOtp({ type: "recovery", token_hash: tokenHash });
+    clearUrl();
+    if (error) return { status: "invalid", reason: friendlyLinkError(error.message) };
+    return { status: "ready" };
+  }
+
+  const code = query.get("code");
+  if (code) {
+    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    clearUrl();
+    if (error) return { status: "invalid", reason: friendlyLinkError(error.message) };
+    return { status: "ready" };
+  }
+
+  const { data } = await supabase.auth.getSession();
+  if (data.session) return { status: "ready" };
+  return {
+    status: "invalid",
+    reason: "This password reset link is no longer valid, or it was opened in a different browser.",
+  };
+}
+
 function ResetPasswordPage() {
   const { updatePassword } = useAuth();
   const navigate = useNavigate();
@@ -28,24 +96,15 @@ function ResetPasswordPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
-  const [checking, setChecking] = useState(true);
-  const [hasRecoverySession, setHasRecoverySession] = useState(false);
+  const [link, setLink] = useState<LinkState>({ status: "checking" });
 
   useEffect(() => {
     let active = true;
-    void supabase.auth.getSession().then(({ data }) => {
-      if (!active) return;
-      setHasRecoverySession(!!data.session);
-      setChecking(false);
-    });
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!active) return;
-      setHasRecoverySession(!!session);
-      setChecking(false);
+    void establishRecoverySession().then((state) => {
+      if (active) setLink(state);
     });
     return () => {
       active = false;
-      sub.subscription.unsubscribe();
     };
   }, []);
 
@@ -64,9 +123,9 @@ function ResetPasswordPage() {
     setDone(true);
   }
 
-  if (checking) {
+  if (link.status === "checking") {
     return (
-      <AuthShell title="Reset password">
+      <AuthShell title="Checking your link" subtitle="One moment while we verify your reset link.">
         <div className="flex justify-center py-6">
           <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
         </div>
@@ -79,7 +138,10 @@ function ResetPasswordPage() {
       <AuthShell title="Password updated" subtitle="You can now continue into your workspace.">
         <div className="flex flex-col items-center gap-4 text-center">
           <CheckCircle2 className="h-8 w-8 text-success" />
-          <Button className="w-full" onClick={() => void navigate({ to: "/dashboard", replace: true })}>
+          <Button
+            className="w-full"
+            onClick={() => void navigate({ to: "/dashboard", replace: true })}
+          >
             Continue
           </Button>
         </div>
@@ -87,12 +149,17 @@ function ResetPasswordPage() {
     );
   }
 
-  if (!hasRecoverySession) {
+  if (link.status === "invalid") {
     return (
-      <AuthShell title="Link expired" subtitle="This password reset link is no longer valid.">
-        <Button asChild variant="outline" className="w-full">
-          <Link to="/forgot-password">Request a new link</Link>
-        </Button>
+      <AuthShell title="Reset link problem" subtitle={link.reason}>
+        <div className="space-y-2">
+          <Button asChild className="w-full">
+            <Link to="/forgot-password">Send me a new link</Link>
+          </Button>
+          <Button asChild variant="outline" className="w-full">
+            <Link to="/login">Back to sign in</Link>
+          </Button>
+        </div>
       </AuthShell>
     );
   }
@@ -105,13 +172,25 @@ function ResetPasswordPage() {
           <Label htmlFor="password" className="text-[12px]">
             New password
           </Label>
-          <Input id="password" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          <Input
+            id="password"
+            type="password"
+            autoComplete="new-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="confirm" className="text-[12px]">
             Confirm new password
           </Label>
-          <Input id="confirm" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+          <Input
+            id="confirm"
+            type="password"
+            autoComplete="new-password"
+            value={confirm}
+            onChange={(e) => setConfirm(e.target.value)}
+          />
         </div>
         <Button type="submit" className="w-full" disabled={busy}>
           {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
