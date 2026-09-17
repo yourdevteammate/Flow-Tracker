@@ -252,6 +252,7 @@ function TaskRowLine({
   trackedSeconds,
   onOpen,
   onToggle,
+  onChanged,
 }: {
   task: TaskRow;
   organizationId: string | null;
@@ -259,13 +260,8 @@ function TaskRowLine({
   trackedSeconds: number;
   onOpen: () => void;
   onToggle: (next: TaskStatus) => void | Promise<void>;
+  onChanged: () => void;
 }) {
-  const overdue =
-    task.dueDate &&
-    task.status !== "completed" &&
-    task.status !== "cancelled" &&
-    new Date(task.dueDate) < new Date(new Date().toDateString());
-
   return (
     <div className={`${TASK_GRID} group h-11 items-center px-3 text-[14px] hover:bg-muted/25`}>
       <div className="flex min-w-0 items-center gap-2">
