@@ -81,6 +81,7 @@ export interface ExpenseRow {
   categoryId: string;
   projectId: string | null;
   memberId: string | null;
+  name: string;
   description: string;
   amount: number;
   quantity: number | null;
@@ -90,6 +91,8 @@ export interface ExpenseRow {
   invoiced: boolean;
   invoiceId: string | null;
   receiptName: string | null;
+  splitGroupId: string | null;
+  splitPercent: number | null;
   createdAt: string;
 }
 
@@ -101,6 +104,7 @@ function mapExpense(row: {
   category_id: string;
   project_id: string | null;
   organization_membership_id: string | null;
+  name: string | null;
   description: string;
   amount: number;
   quantity: number | null;
@@ -109,6 +113,8 @@ function mapExpense(row: {
   count_as_cost: boolean;
   invoice_id: string | null;
   receipt_name: string | null;
+  split_group_id: string | null;
+  split_percent: number | null;
   created_at: string;
 }): ExpenseRow {
   return {
@@ -119,6 +125,7 @@ function mapExpense(row: {
     categoryId: row.category_id,
     projectId: row.project_id,
     memberId: row.organization_membership_id,
+    name: row.name ?? "",
     description: row.description,
     amount: Number(row.amount),
     quantity: row.quantity === null ? null : Number(row.quantity),
@@ -128,12 +135,14 @@ function mapExpense(row: {
     invoiced: row.invoice_id !== null,
     invoiceId: row.invoice_id,
     receiptName: row.receipt_name,
+    splitGroupId: row.split_group_id,
+    splitPercent: row.split_percent === null ? null : Number(row.split_percent),
     createdAt: row.created_at,
   };
 }
 
 const EXPENSE_COLUMNS =
-  "id, organization_id, workspace_id, expense_date, category_id, project_id, organization_membership_id, description, amount, quantity, unit_rate, billable, count_as_cost, invoice_id, receipt_name, created_at";
+  "id, organization_id, workspace_id, expense_date, category_id, project_id, organization_membership_id, name, description, amount, quantity, unit_rate, billable, count_as_cost, invoice_id, receipt_name, split_group_id, split_percent, created_at";
 
 export interface ExpenseFilters {
   organizationId: string;
