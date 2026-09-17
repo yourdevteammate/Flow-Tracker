@@ -272,10 +272,10 @@ export function shareAmounts(total: number, percents: number[]): number[] {
     .sort((a, b) => b.frac - a.frac);
   for (const { i } of order) {
     if (left <= 0) break;
-    parts[i] += 1;
+    parts[i] = (parts[i] ?? 0) + 1;
     left -= 1;
   }
-  return parts.map((c) => c / 100);
+  return parts.map((c) => (c ?? 0) / 100);
 }
 
 function assertShares(shares: ExpenseShareInput[]) {
@@ -299,7 +299,7 @@ export async function createExpenseSplit(
     workspace_id: workspaceId,
     ...expensePayload({
       ...input,
-      amount: amounts[i],
+      amount: amounts[i] ?? 0,
       projectId: share.projectId,
       splitGroupId: groupId,
       splitPercent: groupId ? share.percent : null,
@@ -342,10 +342,10 @@ export async function updateExpenseSplit(
 
   const saved: ExpenseRow[] = [];
   for (let i = 0; i < input.shares.length; i += 1) {
-    const share = input.shares[i];
+    const share = input.shares[i]!;
     const payload: ExpenseInput = {
       ...input,
-      amount: amounts[i],
+      amount: amounts[i] ?? 0,
       projectId: share.projectId,
       splitGroupId: groupId,
       splitPercent: groupId ? share.percent : null,

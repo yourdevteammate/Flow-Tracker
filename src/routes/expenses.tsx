@@ -91,7 +91,7 @@ function groupExpenses(rows: ExpenseRow[]): ExpenseGroup[] {
   }
   return [...map.entries()]
     .map(([key, list]) => {
-      const first = list[0];
+      const first = list[0]!;
       return {
         key,
         rows: list,
@@ -437,7 +437,7 @@ function ByProjectView({
                             <button
                               className="hover:underline"
                               onClick={() =>
-                                onEdit(groupExpenses([e])[0])
+                                onEdit(groupExpenses([e])[0]!)
                               }
                             >
                               {formatMoney(e.amount, currency)}
@@ -494,7 +494,7 @@ function AllExpensesView({
         </thead>
         <tbody>
           {groups.map((g) => {
-            const first = g.rows[0];
+            const first = g.rows[0]!;
             const split = g.rows.length > 1;
             return (
               <tr key={g.key} className="group border-b border-border last:border-0 align-top">
@@ -599,7 +599,7 @@ function blankForm(categories: ExpenseCategoryRow[], currentMemberId: string | n
 }
 
 function formFromRows(rows: ExpenseRow[], currentMemberId: string | null): DialogForm {
-  const first = rows[0];
+  const first = rows[0]!;
   const total = rows.reduce((a, r) => a + r.amount, 0);
   const projectIds = rows.map((r) => r.projectId ?? "none");
   const percents: Record<string, string> = {};
