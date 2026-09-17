@@ -120,10 +120,15 @@ export const NAV_SECTIONS: NavSection[] = [
     key: "finance",
     label: "Finance",
     icon: Wallet,
-    match: ["/expenses", "/invoices"],
-    anyOf: ["expenses.view", "invoices.view"],
-    roles: MANAGERS,
+    match: ["/expenses", "/invoices", "/splitwise"],
+    anyOf: ["expenses.view", "invoices.view", "splitwise.view"],
     rows: [
+      {
+        to: "/splitwise",
+        label: "Splitwise",
+        icon: HandCoins,
+        capability: "splitwise.view",
+      },
       {
         to: "/expenses",
         label: "Expenses",
