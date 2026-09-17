@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Columns3, LayoutList, Loader2, Plus, Search, Star } from "lucide-react";
@@ -102,7 +102,12 @@ function ProjectsPage() {
 
   const [view, setView] = useState<"list" | "board">("list");
   const [search, setSearch] = useState("");
-  const [workspaceId, setWorkspaceId] = useState<string>("all");
+  // Projects belong to one workspace, so the list opens on the workspace the
+  // person is currently in. "All workspaces" stays available as a filter.
+  const [workspaceId, setWorkspaceId] = useState<string>(activeWorkspace?.id ?? "all");
+  useEffect(() => {
+    if (activeWorkspace?.id) setWorkspaceId(activeWorkspace.id);
+  }, [activeWorkspace?.id]);
   const [status, setStatus] = useState<ProjectStatus | "all" | "open">("open");
   const [teamId, setTeamId] = useState<string>("all");
   const [clientId, setClientId] = useState<string>("all");

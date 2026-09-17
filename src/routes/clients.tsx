@@ -73,7 +73,11 @@ function ClientsPage() {
   const orgId = activeOrganization?.id ?? null;
 
   const [search, setSearch] = useState("");
-  const [workspaceId, setWorkspaceId] = useState<string>("all");
+  // Clients belong to a workspace, so the list follows the active workspace.
+  const [workspaceId, setWorkspaceId] = useState<string>(activeWorkspace?.id ?? "all");
+  useEffect(() => {
+    if (activeWorkspace?.id) setWorkspaceId(activeWorkspace.id);
+  }, [activeWorkspace?.id]);
   const [status, setStatus] = useState<ClientStatus | "all">("active");
   const [editing, setEditing] = useState<ClientRow | null>(null);
   const [creating, setCreating] = useState(false);

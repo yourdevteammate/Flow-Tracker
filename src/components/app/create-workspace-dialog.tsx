@@ -20,6 +20,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useOrganization } from "@/lib/auth/organization-context";
+import { useIdentity } from "@/components/app/workspace";
+import { setMemberWorkspaces } from "@/lib/members/api";
+import {
+  WorkspacePeopleList,
+  alwaysHasAccess,
+  useOrganizationMembers,
+} from "@/components/app/workspace-people";
 
 const CURRENCIES = ["USD", "EUR", "GBP", "CAD", "AUD", "PKR", "INR", "AED"];
 const TIMEZONES = [
@@ -45,17 +52,22 @@ export function CreateWorkspaceDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const { activeOrganization, activeWorkspace, createWorkspace } = useOrganization();
+  const identity = useIdentity();
+  const membersQuery = useOrganizationMembers(activeOrganization?.id ?? null, open);
+  const members = membersQuery.data?.rows ?? [];
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [timezone, setTimezone] = useState("UTC");
   const [currency, setCurrency] = useState("USD");
   const [weekStart, setWeekStart] = useState("1");
+  const [people, setPeople] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (!open) return;
     setName("");
     setDescription("");
+    setPeople(new Set());
     setTimezone(activeWorkspace?.timezone || activeOrganization?.default_timezone || "UTC");
     setCurrency(activeWorkspace?.currency || activeOrganization?.default_currency || "USD");
     setWeekStart(String(activeWorkspace?.week_start ?? 1));
@@ -77,7 +89,31 @@ export function CreateWorkspaceDialog({
         currency,
         weekStart: Number(weekStart),
       });
-      toast.success(`${workspace.name} created`);
+
+      // Grant the chosen people access, keeping the workspaces they already had.
+      const chosen = members.filter(
+        (member) =>
+          people.has(member.id) && member.id !== identity.membershipId && !alwaysHasAccess(member),
+      );
+      let failed = 0;
+      for (const member of chosen) {
+        const ids = new Set(member.workspaces.map((w) => w.id));
+        ids.add(workspace.id);
+        try {
+          await setMemberWorkspaces(member.id, [...ids]);
+        } catch {
+          failed += 1;
+        }
+      }
+      if (failed) {
+        toast.error(`${workspace.name} created, but ${failed} person could not be added.`);
+      } else {
+        toast.success(
+          chosen.length
+            ? `${workspace.name} created with ${chosen.length + 1} people`
+            : `${workspace.name} created`,
+        );
+      }
       onOpenChange(false);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not create the workspace");
@@ -140,6 +176,27 @@ export function CreateWorkspaceDialog({
                 </SelectContent>
               </Select>
             </div>
+          </div>
+          <div className="space-y-1.5">
+            <Label className="text-[12px]">People in this workspace</Label>
+            <WorkspacePeopleList
+              members={members}
+              selected={people}
+              loading={membersQuery.isLoading}
+              lockedIds={identity.membershipId ? [identity.membershipId] : []}
+              onToggle={(id, next) =>
+                setPeople((prev) => {
+                  const copy = new Set(prev);
+                  if (next) copy.add(id);
+                  else copy.delete(id);
+                  return copy;
+                })
+              }
+            />
+            <p className="text-[11px] text-muted-foreground">
+              Only these people will see this workspace's projects, teams and time. You can change
+              this later in Settings → Workspaces.
+            </p>
           </div>
           <div className="space-y-1.5">
             <Label className="text-[12px]">Week starts on</Label>

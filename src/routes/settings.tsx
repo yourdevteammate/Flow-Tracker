@@ -19,8 +19,9 @@ import { PageHeader, Panel } from "@/components/app/common";
 import { useWorkspace } from "@/components/app/workspace";
 import { useWorkspaceSettings } from "@/lib/settings/use-workspace-settings";
 import type { SharedWorkspaceSettings } from "@/lib/settings/api";
-import { Blocks, Building2, CalendarRange, Clock, Plus, Receipt, Wallet } from "lucide-react";
+import { Blocks, Building2, CalendarRange, Clock, Plus, Receipt, Users, Wallet } from "lucide-react";
 import { CreateWorkspaceDialog } from "@/components/app/create-workspace-dialog";
+import { WorkspacePeopleDialog } from "@/components/app/workspace-people";
 import { useOrganization } from "@/lib/auth/organization-context";
 import { usePermissions } from "@/lib/permissions";
 import type { AppKey } from "@/lib/data/types";
@@ -397,9 +398,10 @@ function ActiveWorkspacePanel() {
 /** Extra workspaces live here — most companies never need a second one. */
 
 function WorkspacesPanel() {
-  const { workspaces } = useOrganization();
+  const { workspaces, activeOrganization } = useOrganization();
   const perms = usePermissions();
   const [open, setOpen] = useState(false);
+  const [peopleFor, setPeopleFor] = useState<{ id: string; name: string } | null>(null);
   if (!perms.has("workspace.manage")) return null;
 
   return (
@@ -417,13 +419,33 @@ function WorkspacesPanel() {
           <div key={w.id} className="flex items-center gap-2 px-3 py-2 text-[13px]">
             <span className="min-w-0 flex-1 truncate">{w.name}</span>
             <span className="text-[11px] text-muted-foreground">{w.currency}</span>
+            <Button
+              size="sm"
+              variant="ghost"
+              className="h-7 text-[11px]"
+              onClick={() => setPeopleFor({ id: w.id, name: w.name })}
+            >
+              <Users className="mr-1 h-3 w-3" /> People
+            </Button>
           </div>
         ))}
       </div>
       <p className="px-3 py-2 text-[11px] text-muted-foreground">
-        Most companies only need one workspace. Add another to keep separate teams or brands apart.
+        Each workspace keeps its own projects, teams and time. People only see the workspaces they
+        belong to.
       </p>
       <CreateWorkspaceDialog open={open} onOpenChange={setOpen} />
+      {peopleFor ? (
+        <WorkspacePeopleDialog
+          open
+          onOpenChange={(next) => {
+            if (!next) setPeopleFor(null);
+          }}
+          organizationId={activeOrganization?.id ?? null}
+          workspaceId={peopleFor.id}
+          workspaceName={peopleFor.name}
+        />
+      ) : null}
     </Panel>
   );
 }

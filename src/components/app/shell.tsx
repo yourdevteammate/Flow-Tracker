@@ -153,7 +153,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           {workspaces.length > 1 ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm" className="hidden h-7 max-w-[180px] gap-1 px-2 text-xs md:inline-flex">
+                <Button variant="ghost" size="sm" className="inline-flex h-7 max-w-[180px] gap-1 px-2 text-xs">
                   <span className="truncate">{activeWorkspace?.name ?? "Choose workspace"}</span>
                   <ChevronsUpDown className="h-3.5 w-3.5 shrink-0" />
                 </Button>
