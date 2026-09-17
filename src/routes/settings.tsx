@@ -530,6 +530,16 @@ function WorkspacesPanel() {
           workspaceName={peopleFor.name}
         />
       ) : null}
+      {deleteFor ? (
+        <DeleteWorkspaceDialog
+          open
+          onOpenChange={(next) => {
+            if (!next) setDeleteFor(null);
+          }}
+          workspaceId={deleteFor.id}
+          workspaceName={deleteFor.name}
+        />
+      ) : null}
     </Panel>
   );
 }
