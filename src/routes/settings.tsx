@@ -113,6 +113,8 @@ function SettingsPage() {
 
             <ProfilePanel />
 
+            <PasswordPanel />
+
             <Panel title="Invoice defaults" bodyClassName="grid gap-3 p-3 md:grid-cols-3">
               <Field label="Default tax %">
                 <Input
@@ -314,6 +316,76 @@ const FEATURES: { key: AppKey; name: string; description: string; icon: typeof B
   { key: "planner", name: "Planner", description: "Schedule work against team capacity.", icon: Blocks },
 ];
 
+function PasswordPanel() {
+  const { updatePassword } = useAuth();
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  async function save() {
+    if (!current) {
+      toast.error("Enter your current password");
+      return;
+    }
+    if (next.length < 8) {
+      toast.error("New password must be at least 8 characters");
+      return;
+    }
+    if (next !== confirm) {
+      toast.error("New passwords don't match");
+      return;
+    }
+    setSaving(true);
+    const res = await updatePassword(next, current);
+    setSaving(false);
+    if (res.ok) {
+      setCurrent("");
+      setNext("");
+      setConfirm("");
+      toast.success("Password updated");
+    } else toast.error(res.error ?? "Could not update your password");
+  }
+
+  return (
+    <Panel title="Password" bodyClassName="grid gap-3 p-3 md:grid-cols-3">
+      <Field label="Current password">
+        <Input
+          className="h-8"
+          type="password"
+          autoComplete="current-password"
+          value={current}
+          onChange={(e) => setCurrent(e.target.value)}
+        />
+      </Field>
+      <Field label="New password">
+        <Input
+          className="h-8"
+          type="password"
+          autoComplete="new-password"
+          placeholder="At least 8 characters"
+          value={next}
+          onChange={(e) => setNext(e.target.value)}
+        />
+      </Field>
+      <Field label="Confirm new password">
+        <Input
+          className="h-8"
+          type="password"
+          autoComplete="new-password"
+          value={confirm}
+          onChange={(e) => setConfirm(e.target.value)}
+        />
+      </Field>
+      <div className="md:col-span-3">
+        <Button size="sm" className="h-8" disabled={saving} onClick={() => void save()}>
+          Update password
+        </Button>
+      </div>
+    </Panel>
+  );
+}
+
 function FeaturesPanel() {
   const { perms } = useWorkspace();
   const { settings, update } = useWorkspaceSettings();
@@ -497,10 +569,9 @@ function OrganizationPanel() {
 }
 
 function ProfilePanel() {
-  const { profile, user, updateProfile, updatePassword } = useAuth();
+  const { profile, user, updateProfile } = useAuth();
   const [fullName, setFullName] = useState(profile?.full_name ?? "");
   const [displayName, setDisplayName] = useState(profile?.display_name ?? "");
-  const [password, setPassword] = useState("");
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -523,20 +594,6 @@ function ProfilePanel() {
     else toast.error(res.error ?? "Could not update your profile");
   }
 
-  async function savePassword() {
-    if (password.length < 8) {
-      toast.error("Password must be at least 8 characters");
-      return;
-    }
-    setSaving(true);
-    const res = await updatePassword(password);
-    setSaving(false);
-    if (res.ok) {
-      setPassword("");
-      toast.success("Password updated");
-    } else toast.error(res.error ?? "Could not update your password");
-  }
-
   return (
     <Panel title="Your profile" bodyClassName="grid gap-3 p-3 md:grid-cols-2">
       <Field label="Full name">
@@ -553,27 +610,9 @@ function ProfilePanel() {
       <Field label="Email">
         <Input className="h-8" value={user?.email ?? ""} disabled />
       </Field>
-      <Field label="New password">
-        <Input
-          className="h-8"
-          type="password"
-          value={password}
-          placeholder="At least 8 characters"
-          onChange={(e) => setPassword(e.target.value)}
-        />
-      </Field>
       <div className="flex gap-2 md:col-span-2">
         <Button size="sm" className="h-8" disabled={saving} onClick={() => void saveProfile()}>
           Save profile
-        </Button>
-        <Button
-          size="sm"
-          variant="outline"
-          className="h-8"
-          disabled={saving || !password}
-          onClick={() => void savePassword()}
-        >
-          Update password
         </Button>
       </div>
     </Panel>
