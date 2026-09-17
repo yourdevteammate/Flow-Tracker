@@ -68,8 +68,17 @@ export const Route = createFileRoute("/api/public/integrations/asana/webhook/$co
           return new Response("Bad payload", { status: 400 });
         }
 
-        const { enqueueJobIfIdle } = await import("@/lib/integrations/asana/queue.server");
+        const { enqueueJobIfIdle, processQueue } = await import(
+          "@/lib/integrations/asana/queue.server"
+        );
         await enqueueJobIfIdle(connectionId, "webhook", targets);
+        // No scheduler runs on this database, so the receiver drives the worker
+        // itself. Bounded to one job; failures are recorded on the job row.
+        try {
+          await processQueue(1);
+        } catch (err) {
+          console.error("[asana webhook] worker run failed", err);
+        }
         return new Response("ok");
       },
     },

@@ -153,7 +153,13 @@ export const saveAsanaSelection = createServerFn({ method: "POST" })
     return { ok: true, webhookErrors };
   });
 
-/** Queues a sync. Returns immediately; the worker picks the job up. */
+/**
+ * Queues a sync and then drives the worker in the same request.
+ *
+ * This project's database has no scheduler extension installed, so nothing
+ * would ever pick the job up otherwise. The worker itself is unchanged: the
+ * same atomic claim, one job per connection, pull-only.
+ */
 export const syncAsanaNow = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: { connectionId: string }) => data)
@@ -164,8 +170,60 @@ export const syncAsanaNow = createServerFn({ method: "POST" })
     } as never);
     if (error) throw new Error(error.message);
     const payload = result as unknown as { id: string; already_queued: boolean };
-    return { jobId: payload.id, alreadyQueued: payload.already_queued };
+
+    const { processQueue } = await import("./asana/queue.server");
+    let status = "queued";
+    let message: string | null = null;
+    try {
+      const worker = await processQueue();
+      const mine = worker.results.find((r) => r.connectionId === data.connectionId);
+      if (mine) {
+        status = mine.status;
+        message = mine.error ?? null;
+      }
+    } catch (err) {
+      status = "failed";
+      message = err instanceof Error ? err.message : String(err);
+    }
+
+    let processed = 0;
+    let failed = 0;
+    const { data: job } = await context.supabase
+      .from("sync_jobs")
+      .select("items_processed, items_failed, status")
+      .eq("id", payload.id)
+      .maybeSingle();
+    if (job) {
+      const row = job as { items_processed: number; items_failed: number; status: string };
+      processed = row.items_processed ?? 0;
+      failed = row.items_failed ?? 0;
+      if (status === "queued") status = row.status;
+    }
+
+    return {
+      jobId: payload.id,
+      alreadyQueued: payload.already_queued,
+      status,
+      error: message,
+      processed,
+      failed,
+    };
   });
+
+/**
+ * Self-healing entry point: drains whatever is sitting in the queue (including
+ * jobs abandoned mid-run). Safe to call repeatedly — it no-ops on an empty queue.
+ */
+export const drainAsanaQueue = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { connectionId: string }) => data)
+  .handler(async ({ data, context }) => {
+    await loadConnectionForAdmin(context.supabase as never, context.userId, data.connectionId);
+    const { processQueue } = await import("./asana/queue.server");
+    const worker = await processQueue();
+    return { claimed: worker.claimed, recovered: worker.recovered };
+  });
+
 
 /**
  * Mirror a just-created project into Asana, when the organization has an active
