@@ -22,6 +22,7 @@ import type { SharedWorkspaceSettings } from "@/lib/settings/api";
 import { Blocks, Building2, CalendarRange, Clock, Plus, Receipt, Trash2, Users, Wallet } from "lucide-react";
 import { CreateWorkspaceDialog } from "@/components/app/create-workspace-dialog";
 import { WorkspacePeopleDialog } from "@/components/app/workspace-people";
+import { DeleteWorkspaceDialog } from "@/components/app/delete-workspace-dialog";
 import { useOrganization } from "@/lib/auth/organization-context";
 import { usePermissions } from "@/lib/permissions";
 import type { AppKey } from "@/lib/data/types";
