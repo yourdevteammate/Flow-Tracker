@@ -137,6 +137,16 @@ function ProjectDetailPage() {
   });
 
   const project = projectQuery.data ?? null;
+
+  // Opening a project that lives in another workspace switches you into it, so
+  // the rest of the app stays consistent with what you are looking at.
+  const { activeWorkspace, workspaces, switchWorkspace } = useOrganization();
+  useEffect(() => {
+    if (!project) return;
+    if (activeWorkspace?.id === project.workspaceId) return;
+    if (workspaces.some((w) => w.id === project.workspaceId)) switchWorkspace(project.workspaceId);
+  }, [project, activeWorkspace?.id, workspaces, switchWorkspace]);
+
   const ctx = project
     ? {
         visibility: project.visibility,

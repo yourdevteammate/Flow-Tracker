@@ -71,8 +71,10 @@ function MyTasksPage() {
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
 
   const membershipId = identity.membershipId;
+  const workspaceId = identity.workspaceId;
   const filters = {
     ...(identity.organizationId ? { organizationId: identity.organizationId } : {}),
+    ...(workspaceId ? { workspaceId } : {}),
     assigneeMembershipId: membershipId ?? "all",
     status: (bucket === "completed" ? "completed" : "open") as TaskStatus | "open",
     due: (bucket === "all" || bucket === "completed" ? "all" : bucket) as
@@ -86,7 +88,7 @@ function MyTasksPage() {
   const query = useQuery({
     queryKey: ["my-tasks", membershipId, filters],
     queryFn: () => fetchTasks(filters),
-    enabled: Boolean(membershipId),
+    enabled: Boolean(membershipId && workspaceId),
   });
 
   const tasks = query.data ?? [];

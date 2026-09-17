@@ -16,6 +16,7 @@ export function MyDay() {
   const identity = useIdentity();
   const membershipId = identity.membershipId;
   const orgId = identity.organizationId;
+  const workspaceId = identity.workspaceId;
   useTick();
 
   const { data: timer } = useQuery({
@@ -25,29 +26,31 @@ export function MyDay() {
   });
 
   const { data: tasks } = useQuery({
-    queryKey: ["my-day-tasks", orgId, membershipId],
+    queryKey: ["my-day-tasks", orgId, workspaceId, membershipId],
     queryFn: () =>
       fetchTasks({
         organizationId: orgId!,
+        ...(workspaceId ? { workspaceId } : {}),
         assigneeMembershipId: membershipId!,
         status: "open",
         sort: "due",
         topLevelOnly: true,
         limit: 8,
       }),
-    enabled: Boolean(orgId && membershipId),
+    enabled: Boolean(orgId && membershipId && workspaceId),
   });
 
   const { data: projects } = useQuery({
-    queryKey: ["my-day-projects", orgId, membershipId],
+    queryKey: ["my-day-projects", orgId, workspaceId, membershipId],
     queryFn: () =>
       fetchProjects({
         organizationId: orgId!,
         membershipId,
+        workspaceId: workspaceId ?? "all",
         status: "open",
         sort: "updated",
       }),
-    enabled: Boolean(orgId),
+    enabled: Boolean(orgId && workspaceId),
   });
 
   const myTasks = tasks ?? [];

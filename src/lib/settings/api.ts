@@ -95,3 +95,18 @@ export async function saveWorkspaceSettings(
 }
 
 export const workspaceSettingsKey = (workspaceId: string | null) => ["workspace-settings", workspaceId] as const;
+
+/**
+ * Deletes a workspace and moves everything it contained into another workspace
+ * of the same organization. Owner-only; enforced in the database.
+ */
+export async function deleteWorkspace(
+  workspaceId: string,
+  targetWorkspaceId: string,
+): Promise<void> {
+  const { error } = await supabase.rpc("delete_workspace", {
+    p_workspace_id: workspaceId,
+    p_target_workspace_id: targetWorkspaceId,
+  });
+  if (error) throw new Error(error.message);
+}

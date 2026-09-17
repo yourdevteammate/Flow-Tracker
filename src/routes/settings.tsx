@@ -19,9 +19,10 @@ import { PageHeader, Panel } from "@/components/app/common";
 import { useWorkspace } from "@/components/app/workspace";
 import { useWorkspaceSettings } from "@/lib/settings/use-workspace-settings";
 import type { SharedWorkspaceSettings } from "@/lib/settings/api";
-import { Blocks, Building2, CalendarRange, Clock, Plus, Receipt, Users, Wallet } from "lucide-react";
+import { Blocks, Building2, CalendarRange, Clock, Plus, Receipt, Trash2, Users, Wallet } from "lucide-react";
 import { CreateWorkspaceDialog } from "@/components/app/create-workspace-dialog";
 import { WorkspacePeopleDialog } from "@/components/app/workspace-people";
+import { DeleteWorkspaceDialog } from "@/components/app/delete-workspace-dialog";
 import { useOrganization } from "@/lib/auth/organization-context";
 import { usePermissions } from "@/lib/permissions";
 import type { AppKey } from "@/lib/data/types";
@@ -470,10 +471,12 @@ function ActiveWorkspacePanel() {
 /** Extra workspaces live here — most companies never need a second one. */
 
 function WorkspacesPanel() {
-  const { workspaces, activeOrganization } = useOrganization();
+  const { workspaces, activeOrganization, activeRole } = useOrganization();
   const perms = usePermissions();
   const [open, setOpen] = useState(false);
   const [peopleFor, setPeopleFor] = useState<{ id: string; name: string } | null>(null);
+  const [deleteFor, setDeleteFor] = useState<{ id: string; name: string } | null>(null);
+  const isOwner = activeRole === "owner";
   if (!perms.has("workspace.manage")) return null;
 
   return (
@@ -499,6 +502,16 @@ function WorkspacesPanel() {
             >
               <Users className="mr-1 h-3 w-3" /> People
             </Button>
+            {isOwner && workspaces.length > 1 ? (
+              <Button
+                size="sm"
+                variant="ghost"
+                className="h-7 text-[11px] text-destructive hover:text-destructive"
+                onClick={() => setDeleteFor({ id: w.id, name: w.name })}
+              >
+                <Trash2 className="mr-1 h-3 w-3" /> Delete
+              </Button>
+            ) : null}
           </div>
         ))}
       </div>
@@ -516,6 +529,16 @@ function WorkspacesPanel() {
           organizationId={activeOrganization?.id ?? null}
           workspaceId={peopleFor.id}
           workspaceName={peopleFor.name}
+        />
+      ) : null}
+      {deleteFor ? (
+        <DeleteWorkspaceDialog
+          open
+          onOpenChange={(next) => {
+            if (!next) setDeleteFor(null);
+          }}
+          workspaceId={deleteFor.id}
+          workspaceName={deleteFor.name}
         />
       ) : null}
     </Panel>
