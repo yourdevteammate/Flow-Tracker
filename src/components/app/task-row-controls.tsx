@@ -107,9 +107,7 @@ export function TaskPriorityControl({
   useReleasePointerLock(open);
   useEffect(() => setValue(task.priority), [task.priority]);
 
-  const badge = (
-    <StatusBadge tone={PRIORITY_TONE[value]}>{TASK_PRIORITY_LABEL[value]}</StatusBadge>
-  );
+  const badge = <StatusBadge tone={PRIORITY_TONE[value]}>{TASK_PRIORITY_LABEL[value]}</StatusBadge>;
   if (!canEdit) return badge;
 
   const save = async (next: TaskPriority) => {
@@ -439,7 +437,11 @@ export function TaskTagsControl({
             onClick={() => void addNew()}
             disabled={busy || !draft.trim()}
           >
-            {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
+            {busy ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Plus className="h-3.5 w-3.5" />
+            )}
           </Button>
         </div>
         <div className="mt-2 max-h-56 space-y-0.5 overflow-y-auto">

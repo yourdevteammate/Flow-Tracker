@@ -76,10 +76,7 @@ function MyTasksPage() {
     assigneeMembershipId: membershipId ?? "all",
     status: (bucket === "completed" ? "completed" : "open") as TaskStatus | "open",
     due: (bucket === "all" || bucket === "completed" ? "all" : bucket) as
-      | "all"
-      | "today"
-      | "upcoming"
-      | "overdue",
+      "all" | "today" | "upcoming" | "overdue",
     priority,
     search,
     sort: "due" as const,

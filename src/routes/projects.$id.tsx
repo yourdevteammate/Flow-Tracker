@@ -59,10 +59,7 @@ import {
   TaskStatusControl,
   TaskTagsControl,
 } from "@/components/app/task-row-controls";
-import {
-  NewTaskAssigneePicker,
-  TaskAssigneeControl,
-} from "@/components/app/task-assignee-picker";
+import { NewTaskAssigneePicker, TaskAssigneeControl } from "@/components/app/task-assignee-picker";
 import { fetchMyTaskTotals } from "@/lib/time/api";
 import { formatDuration } from "@/lib/format";
 import { usePermissions } from "@/lib/permissions";
@@ -477,10 +474,7 @@ function TasksTab({
   const sectionTotals = useMemo(() => {
     const map: Record<string, number> = {};
     for (const group of groups) {
-      map[group.id ?? "none"] = group.tasks.reduce(
-        (sum, t) => sum + (taskTotals[t.id] ?? 0),
-        0,
-      );
+      map[group.id ?? "none"] = group.tasks.reduce((sum, t) => sum + (taskTotals[t.id] ?? 0), 0);
     }
     return map;
   }, [groups, taskTotals]);
