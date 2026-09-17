@@ -130,8 +130,8 @@ function ExpensesPage() {
   const categoriesQuery = useQuery({
     queryKey: ["expense-categories", orgId, workspaceId],
     queryFn: () =>
-      fetchExpenseCategories({ organizationId: orgId!, workspaceId: workspaceId ?? "all" }),
-    enabled: Boolean(orgId),
+      fetchExpenseCategories({ organizationId: orgId!, workspaceId: workspaceId! }),
+    enabled: Boolean(orgId && workspaceId),
   });
 
   const projectsQuery = useQuery({
@@ -140,10 +140,10 @@ function ExpensesPage() {
       fetchProjects({
         organizationId: orgId!,
         membershipId: activeOrganizationMembership?.id ?? null,
-        workspaceId: workspaceId ?? "all",
+        workspaceId: workspaceId!,
         status: "all",
       }),
-    enabled: Boolean(orgId),
+    enabled: Boolean(orgId && workspaceId),
   });
 
   const membersQuery = useQuery({
