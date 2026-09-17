@@ -361,10 +361,10 @@ function CreateInvoiceDialog({
       fetchProjects({
         organizationId: organizationId!,
         membershipId,
-        workspaceId: workspaceId ?? "all",
+        workspaceId: workspaceId!,
         clientId: effectiveClientId,
       }),
-    enabled: open && Boolean(organizationId) && Boolean(effectiveClientId),
+    enabled: open && Boolean(organizationId) && Boolean(workspaceId) && Boolean(effectiveClientId),
   });
   const clientProjects: ProjectRow[] = projectsQuery.data ?? [];
 
