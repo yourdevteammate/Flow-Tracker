@@ -85,13 +85,12 @@ function TeamsPage() {
     <div>
       <PageHeader
         title="Teams"
-        subtitle="Departments, team leads and the projects each team owns."
+        actions={perms.canCreateTeam ? <NewTeamDialog /> : null}
       />
       <div className="p-4">
         <Panel
-          title={`Teams${rows.length ? ` · ${rows.length}` : ""}`}
+          title={rows.length ? `${rows.length} teams` : "Teams"}
           bodyClassName="p-0"
-          actions={perms.canCreateTeam ? <NewTeamDialog /> : null}
         >
           <div className="flex flex-wrap items-center gap-2 border-b border-border p-2">
             <div className="relative min-w-[200px] flex-1">

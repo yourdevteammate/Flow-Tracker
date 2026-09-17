@@ -223,7 +223,7 @@ function MobileNav() {
     (!i.capability || perms.has(i.capability)) && (!i.roles || (perms.role && i.roles.includes(perms.role))),
   );
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t border-border bg-surface md:hidden">
+    <nav className="glass-strong fixed inset-x-0 bottom-0 z-30 flex border-t border-border md:hidden">
       {items.map((i) => {
         const active = pathname === i.to || pathname.startsWith(`${i.to}/`);
         const Icon = i.icon;
@@ -232,7 +232,7 @@ function MobileNav() {
             key={i.to}
             to={i.to}
             className={cn(
-              "flex flex-1 flex-col items-center gap-0.5 py-2 text-[10px]",
+              "flex min-h-14 flex-1 flex-col items-center justify-center gap-1 py-2 text-[11px]",
               active ? "text-primary" : "text-muted-foreground",
             )}
           >

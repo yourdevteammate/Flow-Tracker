@@ -75,7 +75,7 @@ function TeamPage() {
 
   return (
     <div>
-      <PageHeader title="People" subtitle="Company members and invitations." />
+      <PageHeader title="People" />
       <div className="p-4">
         <Tabs value={tab} onValueChange={setTab}>
           <TabsList className="mb-3 h-8">

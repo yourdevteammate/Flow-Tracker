@@ -144,7 +144,6 @@ function InvoicesPage() {
     <div>
       <PageHeader
         title="Invoices"
-        subtitle="Turn billable work into money owed — and money received."
         actions={
           <Button
             size="sm"
