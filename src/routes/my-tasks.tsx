@@ -198,6 +198,7 @@ function MyTasksPage() {
                         organizationId={identity.organizationId}
                         workspaceId={identity.workspaceId}
                         trackedSeconds={taskTotals[t.id] ?? 0}
+                        onChanged={refresh}
                         onOpen={() => setOpenTaskId(t.id)}
                         onToggle={async (next) => {
                           await setTaskStatus(t.id, next);
