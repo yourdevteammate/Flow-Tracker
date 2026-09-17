@@ -20,6 +20,13 @@ export const Route = createFileRoute("/reset-password")({
   component: ResetPasswordPage,
 });
 
+/**
+ * Supabase clears the URL hash as soon as it inspects it, so snapshot the
+ * original address while this module loads — before any Supabase call.
+ */
+const initialHash = typeof window === "undefined" ? "" : window.location.hash;
+const initialSearch = typeof window === "undefined" ? "" : window.location.search;
+
 type LinkState =
   | { status: "checking" }
   | { status: "ready" }
@@ -42,8 +49,8 @@ function friendlyLinkError(raw: string | null | undefined): string {
 async function establishRecoverySession(): Promise<LinkState> {
   if (typeof window === "undefined") return { status: "checking" };
 
-  const query = new URLSearchParams(window.location.search);
-  const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+  const query = new URLSearchParams(window.location.search || initialSearch);
+  const hash = new URLSearchParams((window.location.hash || initialHash).replace(/^#/, ""));
   const read = (key: string) => query.get(key) ?? hash.get(key);
 
   const linkError = read("error_description") ?? read("error_code") ?? read("error");
@@ -72,7 +79,7 @@ async function establishRecoverySession(): Promise<LinkState> {
     return { status: "ready" };
   }
 
-  const code = query.get("code");
+  const code = query.get("code") ?? new URLSearchParams(initialSearch).get("code");
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     clearUrl();
