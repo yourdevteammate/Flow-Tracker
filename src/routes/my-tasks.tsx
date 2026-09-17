@@ -319,33 +319,13 @@ function TaskRowLine({
         <span className="truncate">{task.dueDate ?? "No date"}</span>
       </span>
       <div className="hidden md:block">
-        <StatusBadge tone={PRIORITY_TONE[task.priority]}>
-          {TASK_PRIORITY_LABEL[task.priority]}
-        </StatusBadge>
+        <TaskPriorityControl task={task} canEdit onChanged={onChanged} />
       </div>
       <div className="hidden lg:block">
-        <StatusBadge tone={STATUS_TONE[task.status]}>{TASK_STATUS_LABEL[task.status]}</StatusBadge>
+        <TaskStatusControl task={task} canEdit onChanged={onChanged} />
       </div>
       <div className="hidden min-w-0 items-center gap-1 overflow-hidden xl:flex">
-        {task.tags.length ? (
-          <>
-            {task.tags.slice(0, 2).map((tag) => (
-              <span
-                key={tag.id}
-                className="max-w-[70px] truncate rounded border border-border bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground"
-              >
-                {tag.name}
-              </span>
-            ))}
-            {task.tags.length > 2 ? (
-              <span className="shrink-0 text-[11px] text-muted-foreground">
-                +{task.tags.length - 2} more
-              </span>
-            ) : null}
-          </>
-        ) : (
-          <span className="text-[12px] text-muted-foreground">No tags</span>
-        )}
+        <TaskTagsControl task={task} canEdit onChanged={onChanged} />
       </div>
     </div>
   );
