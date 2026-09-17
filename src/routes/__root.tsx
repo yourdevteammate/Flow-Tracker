@@ -11,6 +11,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import "@/lib/auth/url-snapshot";
 import { RouteGate } from "@/components/app/route-gate";
 import { AuthProvider } from "@/lib/auth/auth-context";
 import { OrganizationProvider } from "@/lib/auth/organization-context";

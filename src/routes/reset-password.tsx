@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { AuthError, AuthShell } from "@/components/auth/auth-shell";
 import { useAuth } from "@/lib/auth/auth-context";
 import { supabase } from "@/integrations/supabase/client";
+import { initialHash, initialSearch } from "@/lib/auth/url-snapshot";
 
 export const Route = createFileRoute("/reset-password")({
   head: () => ({
@@ -19,13 +20,6 @@ export const Route = createFileRoute("/reset-password")({
   }),
   component: ResetPasswordPage,
 });
-
-/**
- * Supabase clears the URL hash as soon as it inspects it, so snapshot the
- * original address while this module loads — before any Supabase call.
- */
-const initialHash = typeof window === "undefined" ? "" : window.location.hash;
-const initialSearch = typeof window === "undefined" ? "" : window.location.search;
 
 type LinkState =
   | { status: "checking" }
