@@ -5,6 +5,7 @@ import {
   CalendarRange,
   Clock,
   FolderKanban,
+  HandCoins,
   Home,
   ListChecks,
   Receipt,
