@@ -397,9 +397,10 @@ function ActiveWorkspacePanel() {
 /** Extra workspaces live here — most companies never need a second one. */
 
 function WorkspacesPanel() {
-  const { workspaces } = useOrganization();
+  const { workspaces, activeOrganization } = useOrganization();
   const perms = usePermissions();
   const [open, setOpen] = useState(false);
+  const [peopleFor, setPeopleFor] = useState<{ id: string; name: string } | null>(null);
   if (!perms.has("workspace.manage")) return null;
 
   return (
