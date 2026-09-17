@@ -204,18 +204,24 @@ function IntegrationsPage() {
 
   async function sync(connection: ConnectionRow) {
     if (connection.provider === "asana") {
-      // Queued, not run here: the request returns straight away and the
-      // activity list updates itself as the background worker makes progress.
       setBusy(connection.id);
       try {
         const result = await syncAsanaNow({ data: { connectionId: connection.id } });
-        toast.success(
-          result.alreadyQueued
-            ? "A sync is already waiting to run"
-            : "Sync queued — it will run in the background",
-        );
+        if (result.status === "failed") {
+          toast.error(result.error ?? "Sync failed");
+        } else if (result.status === "requeued") {
+          toast.message("Asana asked us to slow down — the sync will retry shortly");
+        } else if (result.status === "queued" || result.status === "running") {
+          toast.message("Sync is running in the background");
+        } else {
+          toast.success(
+            `Sync ${result.status}: ${result.processed} items updated${
+              result.failed ? `, ${result.failed} failed` : ""
+            }`,
+          );
+        }
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Could not queue the sync");
+        toast.error(e instanceof Error ? e.message : "Could not run the sync");
       } finally {
         setBusy(null);
         refresh();
