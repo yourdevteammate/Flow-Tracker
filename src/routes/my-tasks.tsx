@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarDays, Loader2, Timer as TimerIcon } from "lucide-react";
+import { Loader2, Timer as TimerIcon } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import {
@@ -16,13 +16,18 @@ import { AccessDenied } from "@/components/app/permission";
 import { TaskDetailDrawer } from "@/components/app/task-detail";
 import { TaskAssigneeControl } from "@/components/app/task-assignee-picker";
 import { TaskTimerButton } from "@/components/app/task-timer-button";
+import {
+  TaskDueDateControl,
+  TaskPriorityControl,
+  TaskStatusControl,
+  TaskTagsControl,
+} from "@/components/app/task-row-controls";
 import { useIdentity } from "@/components/app/workspace";
 import { usePermissions } from "@/lib/permissions";
 import { fetchMyTaskTotalsForTasks } from "@/lib/time/api";
 import {
   TASK_PRIORITIES,
   TASK_PRIORITY_LABEL,
-  TASK_STATUS_LABEL,
   fetchTasks,
   setTaskStatus,
   type TaskPriority,
@@ -52,21 +57,6 @@ export const Route = createFileRoute("/my-tasks")({
 });
 
 type Bucket = "today" | "upcoming" | "overdue" | "completed" | "all";
-
-const PRIORITY_TONE: Record<TaskPriority, "neutral" | "primary" | "warning" | "danger"> = {
-  low: "neutral",
-  normal: "primary",
-  high: "warning",
-  urgent: "danger",
-};
-
-const STATUS_TONE: Record<TaskStatus, "neutral" | "primary" | "success" | "warning" | "danger"> = {
-  todo: "neutral",
-  in_progress: "primary",
-  blocked: "warning",
-  completed: "success",
-  cancelled: "danger",
-};
 
 const TASK_GRID =
   "grid grid-cols-[minmax(220px,1fr)_92px_150px_118px] md:grid-cols-[minmax(220px,1fr)_92px_150px_118px_104px] lg:grid-cols-[minmax(220px,1fr)_92px_150px_118px_104px_118px] xl:grid-cols-[minmax(220px,1fr)_92px_150px_118px_104px_118px_180px]";
