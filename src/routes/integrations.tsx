@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Blocks, Loader2, PlugZap, RefreshCw, Settings2, Unplug } from "lucide-react";
@@ -27,6 +27,7 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
+  drainAsanaQueue,
   listAsanaResources,
   retryPushCreate,
   saveAsanaSelection,
@@ -188,6 +189,25 @@ function IntegrationsPage() {
     if (configureId === "pending" && asanaConnection) setConfigureId(asanaConnection.id);
   }, [configureId, asanaConnection]);
 
+  // Nothing schedules the sync worker on this database, so a job left waiting
+  // (or abandoned mid-run) is picked up when someone opens this page.
+  const stuckJobId =
+    jobsQuery.data?.find(
+      (j) =>
+        j.connectionId === asanaConnection?.id && (j.status === "queued" || j.status === "running"),
+    )?.id ?? null;
+  const drainedRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!stuckJobId || !asanaConnection || !canManage) return;
+    if (drainedRef.current === stuckJobId) return;
+    drainedRef.current = stuckJobId;
+    void drainAsanaQueue({ data: { connectionId: asanaConnection.id } })
+      .then(() => refresh())
+      .catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stuckJobId, asanaConnection?.id, canManage]);
+
+
   async function connectAsana() {
     if (!orgId || !workspaceId) return;
     setBusy("asana");
@@ -204,18 +224,24 @@ function IntegrationsPage() {
 
   async function sync(connection: ConnectionRow) {
     if (connection.provider === "asana") {
-      // Queued, not run here: the request returns straight away and the
-      // activity list updates itself as the background worker makes progress.
       setBusy(connection.id);
       try {
         const result = await syncAsanaNow({ data: { connectionId: connection.id } });
-        toast.success(
-          result.alreadyQueued
-            ? "A sync is already waiting to run"
-            : "Sync queued — it will run in the background",
-        );
+        if (result.status === "failed") {
+          toast.error(result.error ?? "Sync failed");
+        } else if (result.status === "requeued") {
+          toast.message("Asana asked us to slow down — the sync will retry shortly");
+        } else if (result.status === "queued" || result.status === "running") {
+          toast.message("Sync is running in the background");
+        } else {
+          toast.success(
+            `Sync ${result.status}: ${result.processed} items updated${
+              result.failed ? `, ${result.failed} failed` : ""
+            }`,
+          );
+        }
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Could not queue the sync");
+        toast.error(e instanceof Error ? e.message : "Could not run the sync");
       } finally {
         setBusy(null);
         refresh();
