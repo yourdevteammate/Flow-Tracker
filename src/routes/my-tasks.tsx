@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarDays, Loader2, Timer as TimerIcon } from "lucide-react";
+import { Loader2, Timer as TimerIcon } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import {
@@ -16,13 +16,18 @@ import { AccessDenied } from "@/components/app/permission";
 import { TaskDetailDrawer } from "@/components/app/task-detail";
 import { TaskAssigneeControl } from "@/components/app/task-assignee-picker";
 import { TaskTimerButton } from "@/components/app/task-timer-button";
+import {
+  TaskDueDateControl,
+  TaskPriorityControl,
+  TaskStatusControl,
+  TaskTagsControl,
+} from "@/components/app/task-row-controls";
 import { useIdentity } from "@/components/app/workspace";
 import { usePermissions } from "@/lib/permissions";
 import { fetchMyTaskTotalsForTasks } from "@/lib/time/api";
 import {
   TASK_PRIORITIES,
   TASK_PRIORITY_LABEL,
-  TASK_STATUS_LABEL,
   fetchTasks,
   setTaskStatus,
   type TaskPriority,
@@ -53,21 +58,6 @@ export const Route = createFileRoute("/my-tasks")({
 
 type Bucket = "today" | "upcoming" | "overdue" | "completed" | "all";
 
-const PRIORITY_TONE: Record<TaskPriority, "neutral" | "primary" | "warning" | "danger"> = {
-  low: "neutral",
-  normal: "primary",
-  high: "warning",
-  urgent: "danger",
-};
-
-const STATUS_TONE: Record<TaskStatus, "neutral" | "primary" | "success" | "warning" | "danger"> = {
-  todo: "neutral",
-  in_progress: "primary",
-  blocked: "warning",
-  completed: "success",
-  cancelled: "danger",
-};
-
 const TASK_GRID =
   "grid grid-cols-[minmax(220px,1fr)_92px_150px_118px] md:grid-cols-[minmax(220px,1fr)_92px_150px_118px_104px] lg:grid-cols-[minmax(220px,1fr)_92px_150px_118px_104px_118px] xl:grid-cols-[minmax(220px,1fr)_92px_150px_118px_104px_118px_180px]";
 
@@ -86,10 +76,7 @@ function MyTasksPage() {
     assigneeMembershipId: membershipId ?? "all",
     status: (bucket === "completed" ? "completed" : "open") as TaskStatus | "open",
     due: (bucket === "all" || bucket === "completed" ? "all" : bucket) as
-      | "all"
-      | "today"
-      | "upcoming"
-      | "overdue",
+      "all" | "today" | "upcoming" | "overdue",
     priority,
     search,
     sort: "due" as const,
@@ -198,6 +185,7 @@ function MyTasksPage() {
                         organizationId={identity.organizationId}
                         workspaceId={identity.workspaceId}
                         trackedSeconds={taskTotals[t.id] ?? 0}
+                        onChanged={refresh}
                         onOpen={() => setOpenTaskId(t.id)}
                         onToggle={async (next) => {
                           await setTaskStatus(t.id, next);
@@ -252,6 +240,7 @@ function TaskRowLine({
   trackedSeconds,
   onOpen,
   onToggle,
+  onChanged,
 }: {
   task: TaskRow;
   organizationId: string | null;
@@ -259,13 +248,8 @@ function TaskRowLine({
   trackedSeconds: number;
   onOpen: () => void;
   onToggle: (next: TaskStatus) => void | Promise<void>;
+  onChanged: () => void;
 }) {
-  const overdue =
-    task.dueDate &&
-    task.status !== "completed" &&
-    task.status !== "cancelled" &&
-    new Date(task.dueDate) < new Date(new Date().toDateString());
-
   return (
     <div className={`${TASK_GRID} group h-11 items-center px-3 text-[14px] hover:bg-muted/25`}>
       <div className="flex min-w-0 items-center gap-2">
@@ -312,40 +296,17 @@ function TaskRowLine({
           canManageMembers={false}
         />
       </div>
-      <span
-        className={`flex min-w-0 items-center gap-1.5 text-[12px] ${overdue ? "text-destructive" : "text-muted-foreground"}`}
-      >
-        <CalendarDays className="h-3.5 w-3.5 shrink-0" />
-        <span className="truncate">{task.dueDate ?? "No date"}</span>
-      </span>
+      <div className="min-w-0">
+        <TaskDueDateControl task={task} canEdit onChanged={onChanged} />
+      </div>
       <div className="hidden md:block">
-        <StatusBadge tone={PRIORITY_TONE[task.priority]}>
-          {TASK_PRIORITY_LABEL[task.priority]}
-        </StatusBadge>
+        <TaskPriorityControl task={task} canEdit onChanged={onChanged} />
       </div>
       <div className="hidden lg:block">
-        <StatusBadge tone={STATUS_TONE[task.status]}>{TASK_STATUS_LABEL[task.status]}</StatusBadge>
+        <TaskStatusControl task={task} canEdit onChanged={onChanged} />
       </div>
       <div className="hidden min-w-0 items-center gap-1 overflow-hidden xl:flex">
-        {task.tags.length ? (
-          <>
-            {task.tags.slice(0, 2).map((tag) => (
-              <span
-                key={tag.id}
-                className="max-w-[70px] truncate rounded border border-border bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground"
-              >
-                {tag.name}
-              </span>
-            ))}
-            {task.tags.length > 2 ? (
-              <span className="shrink-0 text-[11px] text-muted-foreground">
-                +{task.tags.length - 2} more
-              </span>
-            ) : null}
-          </>
-        ) : (
-          <span className="text-[12px] text-muted-foreground">No tags</span>
-        )}
+        <TaskTagsControl task={task} canEdit onChanged={onChanged} />
       </div>
     </div>
   );
