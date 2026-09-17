@@ -3,7 +3,7 @@ import { RequirePermission } from "@/components/app/permission";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { addDays, format } from "date-fns";
-import { AlertTriangle, Copy, Loader2, Plus, Trash2 } from "lucide-react";
+import { AlertTriangle, Copy, Loader2, Plus, Printer, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,6 +33,7 @@ import {
   StatusBadge,
 } from "@/components/app/common";
 import { useOrganization } from "@/lib/auth/organization-context";
+import { openInvoicePrintView } from "@/lib/invoices/print";
 import { fetchClients, type ClientRow } from "@/lib/clients/api";
 import { fetchProjects, type ProjectRow } from "@/lib/projects/api";
 import {
@@ -203,6 +204,11 @@ function InvoicesPage() {
             <EmptyState
               title="No invoices"
               description="Create one from uninvoiced time and expenses."
+              action={
+                <Button size="sm" className="gap-1" onClick={() => setCreateOpen(true)}>
+                  <Plus className="h-3.5 w-3.5" /> Create from unbilled work
+                </Button>
+              }
             />
           ) : (
             <div className="overflow-x-auto">
@@ -223,7 +229,9 @@ function InvoicesPage() {
                   {rows.map(({ invoice, displayStatus, totals }) => (
                     <tr
                       key={invoice.id}
-                      className="group cursor-pointer border-b border-border last:border-0 hover:bg-accent/50"
+                      className={`group cursor-pointer border-b border-border last:border-0 hover:bg-accent/50 ${
+                        displayStatus === "overdue" ? "bg-destructive/5" : ""
+                      }`}
                       onClick={() => setSelected(invoice.id)}
                     >
                       <td className="data-cell font-medium">{invoice.number}</td>
@@ -811,6 +819,23 @@ function InvoiceDetail({
             </div>
 
             <DialogFooter className="flex-wrap gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                className="gap-1"
+                onClick={() => {
+                  const ok = openInvoicePrintView({
+                    invoice,
+                    items,
+                    payments,
+                    currency,
+                    organizationName: organizationName ?? "",
+                  });
+                  if (!ok) toast.error("Allow pop-ups to print this invoice");
+                }}
+              >
+                <Printer className="h-3.5 w-3.5" /> Print / PDF
+              </Button>
               {invoice.status === "draft" ? (
                 <Button
                   size="sm"
