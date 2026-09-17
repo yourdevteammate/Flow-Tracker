@@ -48,6 +48,8 @@ export const ROLE_CAPABILITIES: Record<OrganizationRole, readonly Capability[]> 
     "reports.view_team",
     "expenses.view",
     "invoices.view",
+    "splitwise.view",
+    "splitwise.manage_all",
     "integrations.manage",
     "apps.manage",
     "audit.view",
@@ -97,6 +99,8 @@ export const ROLE_CAPABILITIES: Record<OrganizationRole, readonly Capability[]> 
     "reports.view_team",
     "expenses.view",
     "invoices.view",
+    "splitwise.view",
+    "splitwise.manage_all",
     "integrations.manage",
     "apps.manage",
     "audit.view",
@@ -135,10 +139,13 @@ export const ROLE_CAPABILITIES: Record<OrganizationRole, readonly Capability[]> 
     "reports.view_team",
     "expenses.view",
     "invoices.view",
+    "splitwise.view",
+    "splitwise.manage_all",
   ],
   // Standard employee: own work and own time only. No reports, no billing,
   // no visibility of anyone else's time.
   member: [
+    "splitwise.view",
     "members.view",
     "teams.view",
     "projects.view",
@@ -147,7 +154,7 @@ export const ROLE_CAPABILITIES: Record<OrganizationRole, readonly Capability[]> 
     "time.edit_own",
   ],
   // External collaborator: explicitly shared projects plus own time.
-  guest: ["projects.view", "time.view_own", "time.edit_own"],
+  guest: ["projects.view", "time.view_own", "time.edit_own", "splitwise.view"],
 };
 
 export function hasCapability(
