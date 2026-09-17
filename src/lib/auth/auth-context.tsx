@@ -34,7 +34,8 @@ interface AuthContextValue {
   signUp: (input: { fullName: string; email: string; password: string }) => Promise<AuthResult>;
   signOut: () => Promise<void>;
   resetPassword: (email: string) => Promise<AuthResult>;
-  updatePassword: (password: string) => Promise<AuthResult>;
+  /** Pass currentPassword for a signed-in change; omit it during password recovery. */
+  updatePassword: (password: string, currentPassword?: string) => Promise<AuthResult>;
   updateProfile: (patch: Partial<Profile>) => Promise<AuthResult>;
 }
 
@@ -168,12 +169,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { ok: true };
   }, []);
 
-  const updatePassword = useCallback<AuthContextValue["updatePassword"]>(async (password) => {
-    const { error } = await supabase.auth.updateUser({ password });
-    if (error) return { ok: false, error: friendlyAuthError(error.message) };
-    setIsRecovery(false);
-    return { ok: true };
-  }, []);
+  const updatePassword = useCallback<AuthContextValue["updatePassword"]>(
+    async (password, currentPassword) => {
+      // A signed-in change re-checks the current password first; recovery links
+      // already proved ownership of the mailbox, so they skip this step.
+      if (currentPassword) {
+        const { data } = await supabase.auth.getUser();
+        const email = data.user?.email;
+        if (!email) return { ok: false, error: "You need to be signed in to change your password." };
+        const { error: verifyError } = await supabase.auth.signInWithPassword({
+          email,
+          password: currentPassword,
+        });
+        if (verifyError) return { ok: false, error: "Your current password is incorrect." };
+      }
+      const { error } = await supabase.auth.updateUser({ password });
+      if (error) return { ok: false, error: friendlyAuthError(error.message) };
+      setIsRecovery(false);
+      return { ok: true };
+    },
+    [],
+  );
 
   const updateProfile = useCallback<AuthContextValue["updateProfile"]>(
     async (patch) => {
