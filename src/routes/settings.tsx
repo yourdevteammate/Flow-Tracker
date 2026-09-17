@@ -501,6 +501,16 @@ function WorkspacesPanel() {
             >
               <Users className="mr-1 h-3 w-3" /> People
             </Button>
+            {isOwner && workspaces.length > 1 ? (
+              <Button
+                size="sm"
+                variant="ghost"
+                className="h-7 text-[11px] text-destructive hover:text-destructive"
+                onClick={() => setDeleteFor({ id: w.id, name: w.name })}
+              >
+                <Trash2 className="mr-1 h-3 w-3" /> Delete
+              </Button>
+            ) : null}
           </div>
         ))}
       </div>
