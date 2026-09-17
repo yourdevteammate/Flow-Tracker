@@ -38,17 +38,20 @@ function SectionHeading({ children }: { children: React.ReactNode }) {
 function RecentProjectLinks() {
   const identity = useIdentity();
   const orgId = identity.organizationId;
+  const workspaceId = identity.workspaceId;
   const { data } = useQuery({
-    queryKey: ["nav-projects", orgId, identity.membershipId],
+    // Scoped to the workspace you are in — a project never shows in another workspace.
+    queryKey: ["nav-projects", orgId, workspaceId, identity.membershipId],
     queryFn: () =>
       fetchProjects({
         organizationId: orgId ?? "",
         membershipId: identity.membershipId,
+        workspaceId: workspaceId ?? "all",
         status: "open",
         sort: "updated",
         search: "",
       }),
-    enabled: Boolean(orgId),
+    enabled: Boolean(orgId && workspaceId),
   });
   const unique = Array.from(
     new Map((data ?? []).map((project) => [project.name.trim().toLocaleLowerCase(), project])).values(),
