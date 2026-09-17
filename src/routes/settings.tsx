@@ -19,7 +19,7 @@ import { PageHeader, Panel } from "@/components/app/common";
 import { useWorkspace } from "@/components/app/workspace";
 import { useWorkspaceSettings } from "@/lib/settings/use-workspace-settings";
 import type { SharedWorkspaceSettings } from "@/lib/settings/api";
-import { Blocks, Building2, CalendarRange, Clock, Plus, Receipt, Users, Wallet } from "lucide-react";
+import { Blocks, Building2, CalendarRange, Clock, Plus, Receipt, Trash2, Users, Wallet } from "lucide-react";
 import { CreateWorkspaceDialog } from "@/components/app/create-workspace-dialog";
 import { WorkspacePeopleDialog } from "@/components/app/workspace-people";
 import { useOrganization } from "@/lib/auth/organization-context";
