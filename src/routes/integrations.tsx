@@ -189,6 +189,25 @@ function IntegrationsPage() {
     if (configureId === "pending" && asanaConnection) setConfigureId(asanaConnection.id);
   }, [configureId, asanaConnection]);
 
+  // Nothing schedules the sync worker on this database, so a job left waiting
+  // (or abandoned mid-run) is picked up when someone opens this page.
+  const stuckJobId =
+    jobsQuery.data?.find(
+      (j) =>
+        j.connectionId === asanaConnection?.id && (j.status === "queued" || j.status === "running"),
+    )?.id ?? null;
+  const drainedRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!stuckJobId || !asanaConnection || !canManage) return;
+    if (drainedRef.current === stuckJobId) return;
+    drainedRef.current = stuckJobId;
+    void drainAsanaQueue({ data: { connectionId: asanaConnection.id } })
+      .then(() => refresh())
+      .catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stuckJobId, asanaConnection?.id, canManage]);
+
+
   async function connectAsana() {
     if (!orgId || !workspaceId) return;
     setBusy("asana");
