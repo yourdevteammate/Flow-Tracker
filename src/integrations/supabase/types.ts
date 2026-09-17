@@ -3081,6 +3081,10 @@ export type Database = {
       }
       delete_task_comment: { Args: { p_comment_id: string }; Returns: Json }
       delete_time_entry: { Args: { p_entry_id: string }; Returns: Json }
+      delete_workspace: {
+        Args: { p_target_workspace_id: string; p_workspace_id: string }
+        Returns: Json
+      }
       discard_timer: { Args: { p_timer_id: string }; Returns: Json }
       disconnect_integration: {
         Args: { p_connection_id: string }
