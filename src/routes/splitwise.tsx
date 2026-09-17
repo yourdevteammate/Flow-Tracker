@@ -176,7 +176,7 @@ function SplitwisePage() {
   if (!workspaceId) {
     return (
       <div className="flex flex-1 flex-col">
-        <PageHeader title="Splitwise" subtitle="Split costs between people" />
+        <PageHeader title="Splitwise" />
         <EmptyState title="Pick a workspace first" />
       </div>
     );
@@ -186,7 +186,6 @@ function SplitwisePage() {
     <div className="flex flex-1 flex-col overflow-hidden">
       <PageHeader
         title="Splitwise"
-        subtitle="Split a cost between people and keep track of who owes whom"
         actions={
           <div className="flex gap-2">
             <Button variant="outline" size="sm" onClick={() => setSettleOpen(true)}>

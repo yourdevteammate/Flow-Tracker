@@ -72,7 +72,7 @@ function SettingsPage() {
   if (!canViewOrgSettings) {
     return (
       <div>
-        <PageHeader title="Settings" subtitle="Your personal account details." />
+        <PageHeader title="Settings" />
         <div className="space-y-3 p-4">
           <ProfilePanel />
         </div>
@@ -82,10 +82,7 @@ function SettingsPage() {
 
   return (
     <div>
-      <PageHeader
-        title="Settings"
-        subtitle="Rules that shape how everyone tracks and bills time."
-      />
+      <PageHeader title="Settings" />
 
       <div className="p-4">
         <Tabs key={requestedTab} defaultValue={requestedTab}>

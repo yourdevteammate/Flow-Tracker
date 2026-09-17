@@ -196,26 +196,29 @@ function ProjectsPage() {
     <div>
       <PageHeader
         title="Projects"
-        subtitle="Plan work, staff it and follow progress across every client and team."
         actions={
           <div className="flex items-center gap-1.5">
-            <div className="flex overflow-hidden rounded border border-border">
-              <button
+            <div className="flex overflow-hidden rounded-md border border-border bg-muted/60 p-0.5">
+              <Button
                 type="button"
+                variant="ghost"
+                size="icon"
                 onClick={() => setView("list")}
-                className={cn("px-2 py-1", view === "list" && "bg-muted")}
+                className={cn("h-7 w-7 rounded", view === "list" && "bg-surface shadow-sm")}
                 aria-label="List view"
               >
                 <LayoutList className="h-3.5 w-3.5" />
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
+                variant="ghost"
+                size="icon"
                 onClick={() => setView("board")}
-                className={cn("px-2 py-1", view === "board" && "bg-muted")}
+                className={cn("h-7 w-7 rounded", view === "board" && "bg-surface shadow-sm")}
                 aria-label="Board view"
               >
                 <Columns3 className="h-3.5 w-3.5" />
-              </button>
+              </Button>
             </div>
             {perms.canCreateProject ? (
               <Button size="sm" className="h-7" onClick={() => setCreating(true)}>
