@@ -272,6 +272,7 @@ export type Database = {
           expense_date: string
           id: string
           invoice_id: string | null
+          name: string
           organization_id: string
           organization_membership_id: string | null
           project_id: string | null
@@ -294,6 +295,7 @@ export type Database = {
           expense_date: string
           id?: string
           invoice_id?: string | null
+          name?: string
           organization_id: string
           organization_membership_id?: string | null
           project_id?: string | null
@@ -316,6 +318,7 @@ export type Database = {
           expense_date?: string
           id?: string
           invoice_id?: string | null
+          name?: string
           organization_id?: string
           organization_membership_id?: string | null
           project_id?: string | null
