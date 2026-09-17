@@ -1659,6 +1659,203 @@ export type Database = {
           },
         ]
       }
+      shared_expense_shares: {
+        Row: {
+          created_at: string
+          id: string
+          organization_membership_id: string
+          share_amount: number
+          share_percent: number | null
+          shared_expense_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          organization_membership_id: string
+          share_amount: number
+          share_percent?: number | null
+          shared_expense_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          organization_membership_id?: string
+          share_amount?: number
+          share_percent?: number | null
+          shared_expense_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shared_expense_shares_organization_membership_id_fkey"
+            columns: ["organization_membership_id"]
+            isOneToOne: false
+            referencedRelation: "organization_memberships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shared_expense_shares_shared_expense_id_fkey"
+            columns: ["shared_expense_id"]
+            isOneToOne: false
+            referencedRelation: "shared_expenses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shared_expenses: {
+        Row: {
+          amount: number
+          created_at: string
+          created_by_membership_id: string
+          currency: string
+          id: string
+          note: string | null
+          organization_id: string
+          paid_by_membership_id: string
+          spent_on: string
+          split_method: string
+          title: string
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          created_by_membership_id: string
+          currency?: string
+          id?: string
+          note?: string | null
+          organization_id: string
+          paid_by_membership_id: string
+          spent_on?: string
+          split_method?: string
+          title: string
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          created_by_membership_id?: string
+          currency?: string
+          id?: string
+          note?: string | null
+          organization_id?: string
+          paid_by_membership_id?: string
+          spent_on?: string
+          split_method?: string
+          title?: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shared_expenses_created_by_membership_id_fkey"
+            columns: ["created_by_membership_id"]
+            isOneToOne: false
+            referencedRelation: "organization_memberships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shared_expenses_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shared_expenses_paid_by_membership_id_fkey"
+            columns: ["paid_by_membership_id"]
+            isOneToOne: false
+            referencedRelation: "organization_memberships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shared_expenses_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shared_settlements: {
+        Row: {
+          amount: number
+          created_at: string
+          created_by_membership_id: string
+          from_membership_id: string
+          id: string
+          note: string | null
+          organization_id: string
+          settled_on: string
+          to_membership_id: string
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          created_by_membership_id: string
+          from_membership_id: string
+          id?: string
+          note?: string | null
+          organization_id: string
+          settled_on?: string
+          to_membership_id: string
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          created_by_membership_id?: string
+          from_membership_id?: string
+          id?: string
+          note?: string | null
+          organization_id?: string
+          settled_on?: string
+          to_membership_id?: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shared_settlements_created_by_membership_id_fkey"
+            columns: ["created_by_membership_id"]
+            isOneToOne: false
+            referencedRelation: "organization_memberships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shared_settlements_from_membership_id_fkey"
+            columns: ["from_membership_id"]
+            isOneToOne: false
+            referencedRelation: "organization_memberships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shared_settlements_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shared_settlements_to_membership_id_fkey"
+            columns: ["to_membership_id"]
+            isOneToOne: false
+            referencedRelation: "organization_memberships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shared_settlements_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sync_conflicts: {
         Row: {
           created_at: string
@@ -3260,6 +3457,10 @@ export type Database = {
       revoke_organization_invitation: {
         Args: { p_invitation_id: string }
         Returns: Json
+      }
+      save_shared_expense: {
+        Args: { p_expense: Json; p_shares: Json }
+        Returns: string
       }
       service_claim_sync_jobs: {
         Args: { p_limit?: number }
