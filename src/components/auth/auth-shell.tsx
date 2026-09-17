@@ -71,18 +71,18 @@ export function AuthShell({
   showHistoryNav?: boolean;
 }) {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted/40 px-4 py-10">
+    <div className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
       <div className="w-full max-w-[400px]">
         <div className="mb-5 flex items-center justify-center gap-2">
-          <div className="flex h-7 w-7 items-center justify-center rounded bg-primary text-[12px] font-bold text-primary-foreground">
+          <div className="flex h-9 w-9 items-center justify-center rounded-md border border-primary/20 bg-primary-soft font-display text-lg text-primary">
             CH
           </div>
-          <span className="text-[15px] font-semibold tracking-tight">Chronoly</span>
+          <span className="font-display text-xl">Chronoly</span>
         </div>
-        <div className="rounded-lg border border-border bg-surface p-6 shadow-sm">
+        <div className="glass-strong shadow-float rounded-lg border border-border-strong p-7">
           {showHistoryNav ? <HistoryNav /> : null}
-          <h1 className="text-[17px] font-semibold tracking-tight">{title}</h1>
-          {subtitle ? <p className="mt-1 text-[13px] text-muted-foreground">{subtitle}</p> : null}
+          <h1 className="font-display text-3xl leading-none">{title}</h1>
+          {subtitle ? <p className="mt-2 text-sm text-muted-foreground">{subtitle}</p> : null}
           <div className="mt-5">{children}</div>
         </div>
         {footer ? <div className="mt-4 text-center text-[12px] text-muted-foreground">{footer}</div> : null}

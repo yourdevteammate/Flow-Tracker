@@ -93,11 +93,11 @@ function HomePage() {
 
   return (
     <div>
-      <div className="border-b border-border bg-surface px-5 py-4">
-        <h1 className="text-[17px] font-semibold">
+      <div className="border-b border-border bg-surface px-6 py-5">
+        <h1 className="font-display text-[27px] leading-none font-normal">
           Good {greeting}, {identity.name.split(" ")[0]}
         </h1>
-        <p className="mt-0.5 text-xs text-muted-foreground">
+        <p className="mt-2 text-sm text-muted-foreground">
           {activeWorkspace?.name || activeOrganization?.name || "Workspace"} ·{" "}
           {format(new Date(), "EEEE, MMMM d, yyyy")}
         </p>

@@ -81,14 +81,14 @@ export function GlobalTimer({ className }: { className?: string }) {
 
   if (timer) {
     return (
-      <div className={cn("flex items-center gap-2", className)}>
+      <div className={cn("flex items-center justify-end gap-2", className)}>
         <div className="hidden min-w-0 flex-col leading-tight sm:flex">
-          <span className="truncate text-[12px] font-medium">{runningLabel}</span>
-          <span className="truncate text-[11px] text-muted-foreground">
+          <span className="truncate text-sm font-medium">{runningLabel}</span>
+          <span className="truncate text-xs text-muted-foreground">
             {timer.projectName ?? "No project"}
           </span>
         </div>
-        <span className="font-mono text-[13px] tabular-nums text-primary">
+        <span className="font-mono text-sm tabular-nums text-primary">
           {formatStopwatch(elapsed)}
         </span>
         <Button
@@ -105,7 +105,7 @@ export function GlobalTimer({ className }: { className?: string }) {
   }
 
   return (
-    <div className={cn("flex items-center gap-2", className)}>
+    <div className={cn("flex items-center justify-end gap-2", className)}>
       <Popover>
         <PopoverTrigger asChild>
           <Button variant="outline" size="sm" className="h-7 gap-1 text-xs">

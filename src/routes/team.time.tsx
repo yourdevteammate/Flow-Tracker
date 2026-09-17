@@ -295,7 +295,6 @@ function TeamTimePage() {
     <div className="space-y-4">
       <PageHeader
         title="Team Time"
-        subtitle="Review tracked time across your team. Read-only — nobody else's time can be changed here."
         actions={
           <Button size="sm" variant="outline" onClick={exportCsv} disabled={entries.length === 0}>
             <Download className="mr-1.5 h-3.5 w-3.5" /> Export CSV

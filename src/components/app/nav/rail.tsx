@@ -10,6 +10,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import { useTheme } from "@/lib/theme";
 import { useIdentity } from "../workspace";
 import { UserAvatar } from "../common";
@@ -24,14 +25,15 @@ function ThemeToggle() {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="icon"
           aria-label={label}
           onClick={toggle}
-          className="mt-auto flex h-10 w-10 items-center justify-center rounded text-sidebar-foreground transition-colors hover:bg-accent"
+          className="mt-auto h-10 w-10 rounded-md text-sidebar-foreground"
         >
           {dark ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}
-        </button>
+        </Button>
       </TooltipTrigger>
       <TooltipContent side="right">{label}</TooltipContent>
     </Tooltip>
@@ -58,8 +60,8 @@ export function NavRail({
   const identity = useIdentity();
   const signOut = useSignOut();
   return (
-    <div className="flex w-[56px] shrink-0 flex-col items-center gap-1 border-r border-sidebar-border bg-sidebar py-2">
-      <div className="mb-1 flex h-7 w-7 items-center justify-center rounded bg-primary text-[11px] font-bold text-primary-foreground">
+    <div className="glass-surface flex w-[64px] shrink-0 flex-col items-center gap-1.5 border-r border-sidebar-border py-2.5">
+      <div className="mb-2 flex h-9 w-9 items-center justify-center rounded-md border border-primary/20 bg-primary-soft font-display text-lg text-primary">
         {orgInitials}
       </div>
       {sections.map((section) => {
@@ -69,21 +71,24 @@ export function NavRail({
         return (
           <Tooltip key={section.key}>
             <TooltipTrigger asChild>
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="icon"
                 aria-label={section.label}
                 aria-current={isActive ? "page" : undefined}
                 onClick={() => onSelect(section.key)}
                 className={cn(
-                  "flex h-10 w-10 flex-col items-center justify-center gap-0.5 rounded text-sidebar-foreground transition-colors",
+                  "relative flex h-11 w-11 flex-col items-center justify-center gap-0.5 rounded-md text-sidebar-foreground transition-colors",
                   isActive || isSelected
                     ? "bg-sidebar-accent text-sidebar-accent-foreground"
                     : "hover:bg-accent",
                 )}
               >
-                <Icon className="h-[18px] w-[18px]" />
+                <Icon className="h-[19px] w-[19px] stroke-[1.75]" />
                 <span className="max-w-full truncate text-[9px] leading-none">{section.label}</span>
-              </button>
+                {isActive ? <span className="absolute -left-1.5 h-5 w-0.5 rounded-full bg-primary" /> : null}
+              </Button>
             </TooltipTrigger>
             <TooltipContent side="right">{section.label}</TooltipContent>
           </Tooltip>

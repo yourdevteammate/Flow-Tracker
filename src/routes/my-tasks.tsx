@@ -117,7 +117,6 @@ function MyTasksPage() {
     <div>
       <PageHeader
         title="My Tasks"
-        subtitle="Everything assigned to you across projects."
         actions={
           <div className="flex flex-wrap items-center gap-1.5">
             <Input

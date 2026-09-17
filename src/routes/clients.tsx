@@ -103,18 +103,20 @@ function ClientsPage() {
 
   return (
     <div>
-      <PageHeader title="Clients" subtitle="Companies you work for and bill." />
+      <PageHeader
+        title="Clients"
+        actions={
+          perms.canManageClients ? (
+            <Button size="sm" onClick={() => setCreating(true)}>
+              <Plus className="mr-1 h-3.5 w-3.5" /> New client
+            </Button>
+          ) : null
+        }
+      />
       <div className="p-4">
         <Panel
-          title={`Clients${rows.length ? ` · ${rows.length}` : ""}`}
+          title={rows.length ? `${rows.length} clients` : "Clients"}
           bodyClassName="p-0"
-          actions={
-            perms.canManageClients ? (
-              <Button size="sm" className="h-7" onClick={() => setCreating(true)}>
-                <Plus className="mr-1 h-3.5 w-3.5" /> New client
-              </Button>
-            ) : null
-          }
         >
           <div className="flex flex-wrap items-center gap-2 border-b border-border p-2">
             <div className="relative min-w-[200px] flex-1">

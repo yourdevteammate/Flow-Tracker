@@ -92,6 +92,14 @@ export function AppShell({ children }: { children: ReactNode }) {
     null;
   const panelSection = sections.find((s) => s.key === currentKey) ?? null;
   const panelVisible = pref.pinned || Boolean(selected);
+  const closePanel = () => {
+    setPref({ pinned: false });
+    setSelected(null);
+  };
+  const openPanel = () => {
+    setSelected(activeSection ?? sections[0]?.key ?? null);
+    setPref({ pinned: true });
+  };
 
   if (!ready) {
     return (
@@ -119,15 +127,17 @@ export function AppShell({ children }: { children: ReactNode }) {
           sections={sections}
           activeSection={activeSection}
           selected={currentKey ?? ""}
-          onSelect={(key) => setSelected((prev) => (prev === key && !pref.pinned ? null : key))}
+           onSelect={(key) => {
+             if (panelVisible && currentKey === key) closePanel();
+             else setSelected(key);
+           }}
           orgInitials={(activeOrganization?.name ?? "CH").slice(0, 2).toUpperCase()}
         />
         {panelVisible ? (
           <NavPanel
             section={panelSection}
             pathname={pathname}
-            pinned={pref.pinned}
-            onTogglePin={() => setPref({ pinned: !pref.pinned })}
+             onClose={closePanel}
             hasWorkspace={Boolean(activeWorkspace)}
             onNavigate={() => {
               if (!pref.pinned) setSelected(null);
@@ -136,15 +146,15 @@ export function AppShell({ children }: { children: ReactNode }) {
         ) : null}
       </div>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-12 shrink-0 items-center gap-3 border-b border-border bg-surface px-3">
+         <header className="glass-surface relative z-20 flex h-14 shrink-0 items-center gap-3 border-b border-border px-4 shadow-sm">
           <Button
             variant="ghost"
             size="sm"
-            className="hidden h-7 w-7 p-0 md:inline-flex"
-            aria-label={pref.pinned ? "Hide navigation panel" : "Show navigation panel"}
-            onClick={() => setPref({ pinned: !pref.pinned })}
+             className="hidden h-8 w-8 p-0 md:inline-flex"
+             aria-label={panelVisible ? "Hide navigation panel" : "Show navigation panel"}
+             onClick={() => (panelVisible ? closePanel() : openPanel())}
           >
-            {pref.pinned ? (
+             {panelVisible ? (
               <PanelLeftClose className="h-4 w-4" />
             ) : (
               <PanelLeftOpen className="h-4 w-4" />
@@ -153,7 +163,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           {workspaces.length > 1 ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm" className="inline-flex h-7 max-w-[180px] gap-1 px-2 text-xs">
+                 <Button variant="ghost" size="sm" className="inline-flex h-8 max-w-[220px] gap-1.5 px-2.5 text-sm">
                   <span className="truncate">{activeWorkspace?.name ?? "Choose workspace"}</span>
                   <ChevronsUpDown className="h-3.5 w-3.5 shrink-0" />
                 </Button>
@@ -213,7 +223,7 @@ function MobileNav() {
     (!i.capability || perms.has(i.capability)) && (!i.roles || (perms.role && i.roles.includes(perms.role))),
   );
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t border-border bg-surface md:hidden">
+    <nav className="glass-strong fixed inset-x-0 bottom-0 z-30 flex border-t border-border md:hidden">
       {items.map((i) => {
         const active = pathname === i.to || pathname.startsWith(`${i.to}/`);
         const Icon = i.icon;
@@ -222,7 +232,7 @@ function MobileNav() {
             key={i.to}
             to={i.to}
             className={cn(
-              "flex flex-1 flex-col items-center gap-0.5 py-2 text-[10px]",
+              "flex min-h-14 flex-1 flex-col items-center justify-center gap-1 py-2 text-[11px]",
               active ? "text-primary" : "text-muted-foreground",
             )}
           >

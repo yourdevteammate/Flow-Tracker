@@ -176,7 +176,7 @@ function SplitwisePage() {
   if (!workspaceId) {
     return (
       <div className="flex flex-1 flex-col">
-        <PageHeader title="Splitwise" subtitle="Split costs between people" />
+        <PageHeader title="Splitwise" />
         <EmptyState title="Pick a workspace first" />
       </div>
     );
@@ -186,7 +186,6 @@ function SplitwisePage() {
     <div className="flex flex-1 flex-col overflow-hidden">
       <PageHeader
         title="Splitwise"
-        subtitle="Split a cost between people and keep track of who owes whom"
         actions={
           <div className="flex gap-2">
             <Button variant="outline" size="sm" onClick={() => setSettleOpen(true)}>
@@ -225,7 +224,7 @@ function SplitwisePage() {
                 <KeyValue
                   label="You are owed"
                   value={
-                    <span className="text-emerald-500">
+                    <span className="text-success">
                       {formatMoney(balances?.totalOwedToMe ?? 0, currency)}
                     </span>
                   }
@@ -247,7 +246,7 @@ function SplitwisePage() {
                   value={
                     <span
                       className={
-                        (balances?.net ?? 0) >= 0 ? "text-emerald-500" : "text-destructive"
+                        (balances?.net ?? 0) >= 0 ? "text-success" : "text-destructive"
                       }
                     >
                       {formatMoney(balances?.net ?? 0, currency)}
@@ -268,7 +267,7 @@ function SplitwisePage() {
                       >
                         <span>{nameOf(p.membershipId)}</span>
                         <span className="flex items-center gap-3">
-                          <span className="num font-medium text-emerald-500">
+                           <span className="num font-medium text-success">
                             {formatMoney(p.amount, currency)}
                           </span>
                           <Button
@@ -381,7 +380,7 @@ function SplitwisePage() {
                               ) : (
                                 <span
                                   className={`num text-sm font-medium ${
-                                    delta > 0 ? "text-emerald-500" : "text-destructive"
+                                     delta > 0 ? "text-success" : "text-destructive"
                                   }`}
                                 >
                                   {delta > 0 ? "you get back " : "you owe "}
@@ -472,7 +471,7 @@ function SplitwisePage() {
                               Math.abs(net) < 0.01
                                 ? "text-muted-foreground"
                                 : net > 0
-                                  ? "text-emerald-500"
+                                   ? "text-success"
                                   : "text-destructive"
                             }`}
                           >

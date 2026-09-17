@@ -330,7 +330,6 @@ function MyTimePage() {
     <div className="flex min-h-0 flex-1 flex-col">
       <PageHeader
         title="My Time"
-        subtitle="Only your own time entries — nobody else's."
         actions={
           <>
             <div className="flex items-center rounded-md border border-border bg-surface">

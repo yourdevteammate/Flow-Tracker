@@ -138,7 +138,6 @@ function PlannerPage() {
     <div>
       <PageHeader
         title="Planner"
-        subtitle="Who is working on what, and whether the week fits."
         actions={
           perms.canManageProjects ? (
             <Button

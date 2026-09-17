@@ -211,7 +211,6 @@ function ExpensesPage() {
     <div>
       <PageHeader
         title="Expenses"
-        subtitle="Costs that belong on a project — split across projects when they are shared."
         actions={
           <Button
             size="sm"

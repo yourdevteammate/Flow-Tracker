@@ -27,11 +27,11 @@ export function UserAvatar({
 }) {
   return (
     <span
-      className="inline-flex shrink-0 items-center justify-center rounded-full font-medium text-white"
+        className="inline-flex shrink-0 items-center justify-center rounded-full bg-primary font-medium text-primary-foreground"
       style={{
         width: size,
         height: size,
-        backgroundColor: color ?? "#4f46e5",
+        ...(color ? { backgroundColor: color } : {}),
         fontSize: Math.max(9, size * 0.4),
       }}
       title={name}
@@ -63,7 +63,7 @@ export function StatusBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[11px] font-medium whitespace-nowrap",
+        "inline-flex items-center gap-1 rounded border px-2 py-0.5 text-xs font-medium whitespace-nowrap",
         toneClass[tone],
         className,
       )}
@@ -98,16 +98,16 @@ export function PageHeader({
   tabs?: ReactNode;
 }) {
   return (
-    <div className="border-b border-border bg-surface px-5 pt-4">
+    <div className="border-b border-border bg-surface px-6 pt-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-[17px] font-semibold">{title}</h1>
-          {subtitle ? <div className="mt-0.5 text-xs text-muted-foreground">{subtitle}</div> : null}
+          <h1 className="font-display text-[27px] leading-none font-normal">{title}</h1>
+          {subtitle ? <div className="sr-only">{subtitle}</div> : null}
         </div>
         <div className="flex flex-wrap items-center gap-2">{actions}</div>
       </div>
-      <div className="mt-3">{tabs}</div>
-      {!tabs ? <div className="h-3" /> : null}
+      <div className="mt-4">{tabs}</div>
+      {!tabs ? <div className="h-4" /> : null}
     </div>
   );
 }
@@ -128,12 +128,12 @@ export function Panel({
   return (
     <section className={cn("surface-panel", className)}>
       {title ? (
-        <header className="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
-          <h2 className="text-[13px] font-semibold">{title}</h2>
+        <header className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
+          <h2 className="text-sm font-semibold">{title}</h2>
           <div className="flex items-center gap-1.5">{actions}</div>
         </header>
       ) : null}
-      <div className={cn("p-3", bodyClassName)}>{children}</div>
+      <div className={cn("p-4", bodyClassName)}>{children}</div>
     </section>
   );
 }

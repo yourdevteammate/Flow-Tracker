@@ -268,10 +268,7 @@ function IntegrationsPage() {
 
   return (
     <div>
-      <PageHeader
-        title="Integrations"
-        subtitle="Bring work from your other tools in, and watch every sync run."
-      />
+      <PageHeader title="Integrations" />
 
       <div className="p-4">
         <Tabs defaultValue="providers">

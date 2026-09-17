@@ -233,11 +233,6 @@ function ReportsPage() {
     <div>
       <PageHeader
         title={teamView ? "Reports" : "My reports"}
-        subtitle={
-          teamView
-            ? "Live analytics over tracked time. Nothing here is stored — every total is recalculated on read."
-            : "Your own tracked time, summarised. Other people's time is not included."
-        }
       />
 
       <div className="space-y-3 p-4">
