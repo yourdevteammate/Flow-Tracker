@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, Plus, Search } from "lucide-react";
@@ -49,11 +49,15 @@ export const Route = createFileRoute("/teams/")({
 
 function TeamsPage() {
   const perms = usePermissions();
-  const { activeOrganization, workspaces } = useOrganization();
+  const { activeOrganization, activeWorkspace, workspaces } = useOrganization();
   const orgId = activeOrganization?.id ?? null;
 
   const [search, setSearch] = useState("");
-  const [workspaceId, setWorkspaceId] = useState<string>("all");
+  // Teams live inside a workspace, so the list follows the active workspace.
+  const [workspaceId, setWorkspaceId] = useState<string>(activeWorkspace?.id ?? "all");
+  useEffect(() => {
+    if (activeWorkspace?.id) setWorkspaceId(activeWorkspace.id);
+  }, [activeWorkspace?.id]);
   const [status, setStatus] = useState<TeamStatus | "all">("active");
   const [sort, setSort] = useState<"name" | "members" | "projects">("name");
 
