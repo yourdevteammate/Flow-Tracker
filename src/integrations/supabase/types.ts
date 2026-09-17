@@ -277,6 +277,8 @@ export type Database = {
           project_id: string | null
           quantity: number | null
           receipt_name: string | null
+          split_group_id: string | null
+          split_percent: number | null
           unit_rate: number | null
           updated_at: string
           workspace_id: string
@@ -297,6 +299,8 @@ export type Database = {
           project_id?: string | null
           quantity?: number | null
           receipt_name?: string | null
+          split_group_id?: string | null
+          split_percent?: number | null
           unit_rate?: number | null
           updated_at?: string
           workspace_id: string
@@ -317,6 +321,8 @@ export type Database = {
           project_id?: string | null
           quantity?: number | null
           receipt_name?: string | null
+          split_group_id?: string | null
+          split_percent?: number | null
           unit_rate?: number | null
           updated_at?: string
           workspace_id?: string
