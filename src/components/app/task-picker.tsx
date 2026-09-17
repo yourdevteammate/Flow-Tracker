@@ -54,10 +54,10 @@ export function TaskPicker({
       fetchProjects({
         organizationId: organizationId!,
         membershipId,
-        workspaceId: workspaceId ?? "all",
+        workspaceId: workspaceId!,
         status: "open",
       }),
-    enabled: open && !!organizationId,
+    enabled: open && !!organizationId && !!workspaceId,
   });
 
   const tasksQuery = useQuery({
@@ -65,12 +65,12 @@ export function TaskPicker({
     queryFn: () =>
       fetchTasks({
         organizationId: organizationId!,
-        ...(workspaceId ? { workspaceId } : {}),
+        workspaceId: workspaceId!,
         status: "open",
         topLevelOnly: true,
         limit: 500,
       }),
-    enabled: open && !!organizationId,
+    enabled: open && !!organizationId && !!workspaceId,
   });
 
   const clientsQuery = useQuery({
@@ -78,9 +78,9 @@ export function TaskPicker({
     queryFn: () =>
       fetchClients({
         organizationId: organizationId!,
-        workspaceId: workspaceId ?? "all",
+        workspaceId: workspaceId!,
       }),
-    enabled: open && !!organizationId,
+    enabled: open && !!organizationId && !!workspaceId,
   });
 
   const isLoading = projectsQuery.isLoading || tasksQuery.isLoading || clientsQuery.isLoading;
