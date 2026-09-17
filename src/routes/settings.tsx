@@ -470,10 +470,12 @@ function ActiveWorkspacePanel() {
 /** Extra workspaces live here — most companies never need a second one. */
 
 function WorkspacesPanel() {
-  const { workspaces, activeOrganization } = useOrganization();
+  const { workspaces, activeOrganization, activeRole } = useOrganization();
   const perms = usePermissions();
   const [open, setOpen] = useState(false);
   const [peopleFor, setPeopleFor] = useState<{ id: string; name: string } | null>(null);
+  const [deleteFor, setDeleteFor] = useState<{ id: string; name: string } | null>(null);
+  const isOwner = activeRole === "owner";
   if (!perms.has("workspace.manage")) return null;
 
   return (
