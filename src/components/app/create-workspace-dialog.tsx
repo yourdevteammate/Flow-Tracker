@@ -52,17 +52,22 @@ export function CreateWorkspaceDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const { activeOrganization, activeWorkspace, createWorkspace } = useOrganization();
+  const identity = useIdentity();
+  const membersQuery = useOrganizationMembers(activeOrganization?.id ?? null, open);
+  const members = membersQuery.data?.rows ?? [];
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [timezone, setTimezone] = useState("UTC");
   const [currency, setCurrency] = useState("USD");
   const [weekStart, setWeekStart] = useState("1");
+  const [people, setPeople] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (!open) return;
     setName("");
     setDescription("");
+    setPeople(new Set());
     setTimezone(activeWorkspace?.timezone || activeOrganization?.default_timezone || "UTC");
     setCurrency(activeWorkspace?.currency || activeOrganization?.default_currency || "USD");
     setWeekStart(String(activeWorkspace?.week_start ?? 1));
@@ -84,7 +89,31 @@ export function CreateWorkspaceDialog({
         currency,
         weekStart: Number(weekStart),
       });
-      toast.success(`${workspace.name} created`);
+
+      // Grant the chosen people access, keeping the workspaces they already had.
+      const chosen = members.filter(
+        (member) =>
+          people.has(member.id) && member.id !== identity.membershipId && !alwaysHasAccess(member),
+      );
+      let failed = 0;
+      for (const member of chosen) {
+        const ids = new Set(member.workspaces.map((w) => w.id));
+        ids.add(workspace.id);
+        try {
+          await setMemberWorkspaces(member.id, [...ids]);
+        } catch {
+          failed += 1;
+        }
+      }
+      if (failed) {
+        toast.error(`${workspace.name} created, but ${failed} person could not be added.`);
+      } else {
+        toast.success(
+          chosen.length
+            ? `${workspace.name} created with ${chosen.length + 1} people`
+            : `${workspace.name} created`,
+        );
+      }
       onOpenChange(false);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not create the workspace");
