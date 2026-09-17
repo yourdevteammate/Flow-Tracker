@@ -178,6 +178,27 @@ export function CreateWorkspaceDialog({
             </div>
           </div>
           <div className="space-y-1.5">
+            <Label className="text-[12px]">People in this workspace</Label>
+            <WorkspacePeopleList
+              members={members}
+              selected={people}
+              loading={membersQuery.isLoading}
+              lockedIds={identity.membershipId ? [identity.membershipId] : []}
+              onToggle={(id, next) =>
+                setPeople((prev) => {
+                  const copy = new Set(prev);
+                  if (next) copy.add(id);
+                  else copy.delete(id);
+                  return copy;
+                })
+              }
+            />
+            <p className="text-[11px] text-muted-foreground">
+              Only these people will see this workspace's projects, teams and time. You can change
+              this later in Settings → Workspaces.
+            </p>
+          </div>
+          <div className="space-y-1.5">
             <Label className="text-[12px]">Week starts on</Label>
             <Select value={weekStart} onValueChange={setWeekStart}>
               <SelectTrigger><SelectValue /></SelectTrigger>
