@@ -312,12 +312,9 @@ function TaskRowLine({
           canManageMembers={false}
         />
       </div>
-      <span
-        className={`flex min-w-0 items-center gap-1.5 text-[12px] ${overdue ? "text-destructive" : "text-muted-foreground"}`}
-      >
-        <CalendarDays className="h-3.5 w-3.5 shrink-0" />
-        <span className="truncate">{task.dueDate ?? "No date"}</span>
-      </span>
+      <div className="min-w-0">
+        <TaskDueDateControl task={task} canEdit onChanged={onChanged} />
+      </div>
       <div className="hidden md:block">
         <TaskPriorityControl task={task} canEdit onChanged={onChanged} />
       </div>
