@@ -88,7 +88,7 @@ function MyTasksPage() {
   const query = useQuery({
     queryKey: ["my-tasks", membershipId, filters],
     queryFn: () => fetchTasks(filters),
-    enabled: Boolean(membershipId),
+    enabled: Boolean(membershipId && workspaceId),
   });
 
   const tasks = query.data ?? [];
