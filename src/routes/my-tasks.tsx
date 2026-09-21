@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, Timer as TimerIcon } from "lucide-react";
+import { Loader2, Pencil, Timer as TimerIcon } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import {
@@ -30,6 +32,7 @@ import {
   TASK_PRIORITY_LABEL,
   fetchTasks,
   setTaskStatus,
+  updateTask,
   type TaskPriority,
   type TaskRow,
   type TaskStatus,
@@ -251,6 +254,32 @@ function TaskRowLine({
   onToggle: (next: TaskStatus) => void | Promise<void>;
   onChanged: () => void;
 }) {
+  const [editingTitle, setEditingTitle] = useState(false);
+  const [title, setTitle] = useState(task.title);
+  const [savingTitle, setSavingTitle] = useState(false);
+  useEffect(() => setTitle(task.title), [task.title]);
+
+  const saveTitle = async () => {
+    const next = title.trim();
+    if (!next || next === task.title) {
+      setTitle(task.title);
+      setEditingTitle(false);
+      return;
+    }
+    setSavingTitle(true);
+    try {
+      await updateTask(task.id, { title: next });
+      onChanged();
+      setEditingTitle(false);
+      toast.success("Task renamed");
+    } catch (error) {
+      setTitle(task.title);
+      toast.error(error instanceof Error ? error.message : "Task name could not be saved");
+    } finally {
+      setSavingTitle(false);
+    }
+  };
+
   return (
     <div className={`${TASK_GRID} group h-11 items-center px-3 text-[14px] hover:bg-muted/25`}>
       <div className="flex min-w-0 items-center gap-2">
@@ -262,15 +291,45 @@ function TaskRowLine({
             task.status === "completed" ? `Reopen ${task.title}` : `Complete ${task.title}`
           }
         />
-        <button
-          type="button"
-          onClick={onOpen}
-          className={`min-w-0 flex-1 truncate text-left hover:underline ${
-            task.status === "completed" ? "text-muted-foreground line-through" : ""
-          }`}
-        >
-          {task.title}
-        </button>
+        {editingTitle ? (
+          <Input
+            autoFocus
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+            onBlur={() => void saveTitle()}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") void saveTitle();
+              if (event.key === "Escape") {
+                setTitle(task.title);
+                setEditingTitle(false);
+              }
+            }}
+            disabled={savingTitle}
+            aria-label={`Rename ${task.title}`}
+            className="h-8 min-w-0 flex-1 px-2 text-[14px]"
+          />
+        ) : (
+          <button
+            type="button"
+            onClick={onOpen}
+            className={`min-w-0 flex-1 truncate text-left hover:underline ${
+              task.status === "completed" ? "text-muted-foreground line-through" : ""
+            }`}
+          >
+            {task.title}
+          </button>
+        )}
+        {!editingTitle ? (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7 shrink-0 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+            onClick={() => setEditingTitle(true)}
+            aria-label={`Rename ${task.title}`}
+          >
+            <Pencil className="h-3.5 w-3.5" />
+          </Button>
+        ) : null}
         {task.blocked ? (
           <StatusBadge tone="warning" className="shrink-0">
             Blocked
