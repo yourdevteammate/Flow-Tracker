@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { AlertCircle, ArrowLeft, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { AppLogo } from "@/components/ui/app-logo";
 
 function HistoryNav() {
   const [canGoForward, setCanGoForward] = useState(false);
@@ -73,11 +74,8 @@ export function AuthShell({
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
       <div className="w-full max-w-[400px]">
-        <div className="mb-5 flex items-center justify-center gap-2">
-          <div className="flex h-9 w-9 items-center justify-center rounded-md border border-primary/20 bg-primary-soft font-display text-lg text-primary">
-            CH
-          </div>
-          <span className="font-display text-xl">Chronoly</span>
+        <div className="mb-5 flex justify-center">
+          <AppLogo variant="logo" className="h-10 w-[165px]" />
         </div>
         <div className="glass-strong shadow-float rounded-lg border border-border-strong p-7">
           {showHistoryNav ? <HistoryNav /> : null}

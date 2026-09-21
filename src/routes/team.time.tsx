@@ -87,13 +87,13 @@ export const Route = createFileRoute("/team/time")({
   component: TeamTimeRoute,
   head: () => ({
     meta: [
-      { title: "Team Time — manager timesheets | Chronoly" },
+      { title: "Team Time — manager timesheets | Flowtracker" },
       {
         name: "description",
         content:
           "Review tracked time across your team by member, project, task and date, week by week.",
       },
-      { property: "og:title", content: "Team Time — manager timesheets | Chronoly" },
+      { property: "og:title", content: "Team Time — manager timesheets | Flowtracker" },
       {
         property: "og:description",
         content: "Weekly team timesheets with capacity, status and live timer visibility.",

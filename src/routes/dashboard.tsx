@@ -62,13 +62,13 @@ import { formatDuration, formatMoney, formatStopwatch, isoDate } from "@/lib/for
 export const Route = createFileRoute("/dashboard")({
   head: () => ({
     meta: [
-      { title: "Dashboard — Chronoly workspace overview" },
+      { title: "Dashboard — Flowtracker workspace overview" },
       {
         name: "description",
         content:
           "Live timers, team timesheets, upcoming time off, project profitability and expenses at a glance.",
       },
-      { property: "og:title", content: "Dashboard — Chronoly workspace overview" },
+      { property: "og:title", content: "Dashboard — Flowtracker workspace overview" },
       {
         property: "og:description",
         content: "Live timers, team timesheets, time off, profitability and expenses at a glance.",

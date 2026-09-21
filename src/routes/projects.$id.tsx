@@ -11,6 +11,7 @@ import {
   Filter,
   LayoutList,
   Loader2,
+  Pencil,
   Plus,
   Rows3,
   Search,
@@ -77,6 +78,7 @@ import {
   fetchProjectActivity,
   fetchProjectMembers,
   fetchProjectSections,
+  renameProjectSection,
   removeProjectMember,
   setProjectArchived,
   updateProject,
@@ -96,6 +98,7 @@ import {
   fetchTasks,
   moveTask,
   setTaskStatus,
+  updateTask,
   type TaskPriority,
   type TaskRow,
   type TaskSort,
@@ -377,6 +380,8 @@ function TasksTab({
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
   const [dragId, setDragId] = useState<string | null>(null);
   const [collapsedSections, setCollapsedSections] = useState<Set<string>>(new Set());
+  const [newSectionName, setNewSectionName] = useState("");
+  const [addingSection, setAddingSection] = useState(false);
 
   // Own tracked time per task — personal only, never other members' time.
   const { data: taskTotals = {} } = useQuery({
@@ -465,6 +470,29 @@ function TasksTab({
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const addSection = useMutation({
+    mutationFn: (name: string) => createProjectSection(project.id, name.trim()),
+    onSuccess: () => {
+      setNewSectionName("");
+      setAddingSection(false);
+      void queryClient.invalidateQueries({ queryKey: ["project-sections", project.id] });
+      onChanged();
+      toast.success("Section added");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const renameSection = useMutation({
+    mutationFn: ({ id, name }: { id: string; name: string }) =>
+      renameProjectSection(id, name.trim()),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["project-sections", project.id] });
+      onChanged();
+      toast.success("Section renamed");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   const tasks = tasksQuery.data ?? [];
   const sections = sectionsQuery.data ?? [];
   const people = peopleQuery.data ?? [];
@@ -542,6 +570,38 @@ function TasksTab({
           >
             <Plus className="h-4 w-4" /> Add task
           </Button>
+          {canManage ? (
+            addingSection ? (
+              <Input
+                autoFocus
+                value={newSectionName}
+                onChange={(event) => setNewSectionName(event.target.value)}
+                onBlur={() => {
+                  if (!newSectionName.trim()) setAddingSection(false);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && newSectionName.trim()) addSection.mutate(newSectionName);
+                  if (event.key === "Escape") {
+                    setNewSectionName("");
+                    setAddingSection(false);
+                  }
+                }}
+                placeholder="Section name"
+                aria-label="New section name"
+                className="h-8 w-36 text-[13px]"
+                disabled={addSection.isPending}
+              />
+            ) : (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-8 gap-1.5 px-2 text-[13px]"
+                onClick={() => setAddingSection(true)}
+              >
+                <Plus className="h-4 w-4" /> Section
+              </Button>
+            )
+          ) : null}
           <span className="hidden text-[12px] text-muted-foreground sm:inline">
             {tasks.length} task{tasks.length === 1 ? "" : "s"}
           </span>
@@ -745,28 +805,20 @@ function TasksTab({
                 onDrop={() => dropOn(group.id)}
                 className="border-b border-border last:border-b-0"
               >
-                <button
-                  type="button"
-                  onClick={() => toggleSection(group.id)}
-                  className="sticky left-0 flex h-11 w-full items-center gap-2 px-3 text-left text-[14px] font-semibold hover:bg-muted/40"
-                  aria-expanded={!collapsedSections.has(group.id ?? "none")}
-                >
-                  {collapsedSections.has(group.id ?? "none") ? (
-                    <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
-                  ) : (
-                    <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
-                  )}
-                  <span className="truncate">{group.name}</span>
-                  <span className="text-[12px] font-normal text-muted-foreground">
-                    {group.tasks.length}
-                  </span>
-                  <span
-                    className="ml-2 font-mono text-[12px] font-normal tabular-nums text-muted-foreground"
-                    title="Your tracked time in this section"
-                  >
-                    {formatDuration(sectionTotals[group.id ?? "none"] ?? 0)}
-                  </span>
-                </button>
+                <SectionHeader
+                  id={group.id}
+                  name={group.name}
+                  taskCount={group.tasks.length}
+                  trackedSeconds={sectionTotals[group.id ?? "none"] ?? 0}
+                  collapsed={collapsedSections.has(group.id ?? "none")}
+                  canRename={canManage && group.id !== null}
+                  pending={renameSection.isPending}
+                  onToggle={() => toggleSection(group.id)}
+                  onRename={(name) => {
+                    if (group.id) return renameSection.mutateAsync({ id: group.id, name });
+                    return Promise.resolve();
+                  }}
+                />
                 {!collapsedSections.has(group.id ?? "none") ? (
                   <div className="divide-y divide-border/60 border-t border-border/60">
                     {group.tasks.map((t) => (
@@ -901,6 +953,93 @@ function OverflowTooltip({ children }: { children: string }) {
   );
 }
 
+function SectionHeader({
+  name,
+  taskCount,
+  trackedSeconds,
+  collapsed,
+  canRename,
+  pending,
+  onToggle,
+  onRename,
+}: {
+  id: string | null;
+  name: string;
+  taskCount: number;
+  trackedSeconds: number;
+  collapsed: boolean;
+  canRename: boolean;
+  pending: boolean;
+  onToggle: () => void;
+  onRename: (name: string) => Promise<unknown>;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState(name);
+  useEffect(() => setValue(name), [name]);
+
+  const save = async () => {
+    const next = value.trim();
+    if (!next || next === name) {
+      setValue(name);
+      setEditing(false);
+      return;
+    }
+    await onRename(next);
+    setEditing(false);
+  };
+
+  return (
+    <div className="group sticky left-0 flex h-11 w-full items-center gap-2 px-3 text-[14px] font-semibold hover:bg-muted/40">
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        onClick={onToggle}
+        className="h-7 w-7 shrink-0"
+        aria-label={`${collapsed ? "Expand" : "Collapse"} ${name}`}
+        aria-expanded={!collapsed}
+      >
+        {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+      </Button>
+      {editing ? (
+        <Input
+          autoFocus
+          value={value}
+          onChange={(event) => setValue(event.target.value)}
+          onBlur={() => void save()}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") void save();
+            if (event.key === "Escape") {
+              setValue(name);
+              setEditing(false);
+            }
+          }}
+          disabled={pending}
+          aria-label={`Rename ${name} section`}
+          className="h-8 max-w-64 text-[14px] font-semibold"
+        />
+      ) : (
+        <span className="truncate">{name}</span>
+      )}
+      {!editing && canRename ? (
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-7 w-7 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+          onClick={() => setEditing(true)}
+          aria-label={`Rename ${name} section`}
+        >
+          <Pencil className="h-3.5 w-3.5" />
+        </Button>
+      ) : null}
+      <span className="text-[12px] font-normal text-muted-foreground">{taskCount}</span>
+      <span className="ml-2 font-mono text-[12px] font-normal tabular-nums text-muted-foreground" title="Your tracked time in this section">
+        {formatDuration(trackedSeconds)}
+      </span>
+    </div>
+  );
+}
+
 function InlineTaskInput({
   sectionName,
   pending,
@@ -992,6 +1131,32 @@ function TaskRowLine({
   onToggle: (next: TaskStatus) => void;
   onChanged: () => void;
 }) {
+  const [editingTitle, setEditingTitle] = useState(false);
+  const [title, setTitle] = useState(task.title);
+  const [savingTitle, setSavingTitle] = useState(false);
+  useEffect(() => setTitle(task.title), [task.title]);
+
+  const saveTitle = async () => {
+    const next = title.trim();
+    if (!next || next === task.title) {
+      setTitle(task.title);
+      setEditingTitle(false);
+      return;
+    }
+    setSavingTitle(true);
+    try {
+      await updateTask(task.id, { title: next });
+      onChanged();
+      setEditingTitle(false);
+      toast.success("Task renamed");
+    } catch (error) {
+      setTitle(task.title);
+      toast.error(error instanceof Error ? error.message : "Task name could not be saved");
+    } finally {
+      setSavingTitle(false);
+    }
+  };
+
   return (
     <div
       draggable={draggable}
@@ -1008,15 +1173,45 @@ function TaskRowLine({
             task.status === "completed" ? `Reopen ${task.title}` : `Complete ${task.title}`
           }
         />
-        <button
-          type="button"
-          onClick={onOpen}
-          className={`min-w-0 flex-1 text-left hover:underline ${
-            task.status === "completed" ? "text-muted-foreground line-through" : ""
-          }`}
-        >
-          <OverflowTooltip>{task.title}</OverflowTooltip>
-        </button>
+        {editingTitle ? (
+          <Input
+            autoFocus
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+            onBlur={() => void saveTitle()}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") void saveTitle();
+              if (event.key === "Escape") {
+                setTitle(task.title);
+                setEditingTitle(false);
+              }
+            }}
+            disabled={savingTitle}
+            aria-label={`Rename ${task.title}`}
+            className="h-8 min-w-0 flex-1 px-2 text-[14px]"
+          />
+        ) : (
+          <button
+            type="button"
+            onClick={onOpen}
+            className={`min-w-0 flex-1 text-left hover:underline ${
+              task.status === "completed" ? "text-muted-foreground line-through" : ""
+            }`}
+          >
+            <OverflowTooltip>{task.title}</OverflowTooltip>
+          </button>
+        )}
+        {canEdit && !editingTitle ? (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7 shrink-0 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+            onClick={() => setEditingTitle(true)}
+            aria-label={`Rename ${task.title}`}
+          >
+            <Pencil className="h-3.5 w-3.5" />
+          </Button>
+        ) : null}
         {task.blocked ? (
           <StatusBadge tone="warning" className="shrink-0">
             Blocked

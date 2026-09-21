@@ -10,9 +10,9 @@ import { useAuth } from "@/lib/auth/auth-context";
 export const Route = createFileRoute("/forgot-password")({
   head: () => ({
     meta: [
-      { title: "Reset your Chronoly password" },
-      { name: "description", content: "Request a password reset link for your Chronoly account." },
-      { property: "og:title", content: "Reset your Chronoly password" },
+      { title: "Reset your Flowtracker password" },
+      { name: "description", content: "Request a password reset link for your Flowtracker account." },
+      { property: "og:title", content: "Reset your Flowtracker password" },
       { property: "og:description", content: "Request a password reset link for your account." },
     ],
   }),

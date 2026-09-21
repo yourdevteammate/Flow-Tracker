@@ -15,6 +15,7 @@ import { useTheme } from "@/lib/theme";
 import { useIdentity } from "../workspace";
 import { UserAvatar } from "../common";
 import { useSignOut } from "@/lib/auth/use-sign-out";
+import { AppLogo } from "@/components/ui/app-logo";
 import type { NavSection } from "./nav-config";
 
 /** Sun/moon toggle pinned to the bottom of the far-left rail. */
@@ -49,7 +50,7 @@ export function NavRail({
   activeSection,
   selected,
   onSelect,
-  orgInitials,
+  orgInitials: _orgInitials,
 }: {
   sections: NavSection[];
   activeSection: string | null;
@@ -61,9 +62,7 @@ export function NavRail({
   const signOut = useSignOut();
   return (
     <div className="glass-surface flex w-[64px] shrink-0 flex-col items-center gap-1.5 border-r border-sidebar-border py-2.5">
-      <div className="mb-2 flex h-9 w-9 items-center justify-center rounded-md border border-primary/20 bg-primary-soft font-display text-lg text-primary">
-        {orgInitials}
-      </div>
+      <AppLogo variant="icon" className="mb-2 h-9 w-9 overflow-hidden rounded-md" />
       {sections.map((section) => {
         const Icon = section.icon;
         const isActive = activeSection === section.key;

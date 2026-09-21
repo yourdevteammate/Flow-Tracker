@@ -8,14 +8,14 @@ import { useAuth } from "@/lib/auth/auth-context";
 export const Route = createFileRoute("/admin")({
   head: () => ({
     meta: [
-      { title: "Platform admin — Timeflow internal" },
+      { title: "Platform admin — Flowtracker internal" },
       { name: "robots", content: "noindex" },
       {
         name: "description",
-        content: "Internal Timeflow portal for organizations, subscriptions and customers.",
+        content: "Internal Flowtracker portal for organizations, subscriptions and customers.",
       },
-      { property: "og:title", content: "Platform admin — Timeflow internal" },
-      { property: "og:description", content: "Internal Timeflow staff portal." },
+      { property: "og:title", content: "Platform admin — Flowtracker internal" },
+      { property: "og:description", content: "Internal Flowtracker staff portal." },
     ],
   }),
   component: AdminLayout,
@@ -49,7 +49,7 @@ function AdminLayout() {
         <div className="max-w-sm text-center">
           <h1 className="text-[16px] font-semibold">Not available</h1>
           <p className="mt-2 text-[13px] text-muted-foreground">
-            This area is for Timeflow staff only. Your company account does not include it.
+            This area is for Flowtracker staff only. Your company account does not include it.
           </p>
           <Button asChild size="sm" className="mt-4">
             <Link to="/dashboard">Back to your workspace</Link>
@@ -63,7 +63,7 @@ function AdminLayout() {
     <div className="flex min-h-screen bg-background">
       <aside className="flex w-[220px] shrink-0 flex-col border-r border-border bg-sidebar p-3">
         <div className="px-2 pb-3">
-          <div className="text-[13px] font-semibold">Timeflow Platform</div>
+          <div className="text-[13px] font-semibold">Flowtracker Platform</div>
           <div className="text-[11px] text-muted-foreground">
             {platform.platformRole ? PLATFORM_ROLE_LABEL[platform.platformRole] : ""}
           </div>

@@ -4,10 +4,10 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 export const Route = createFileRoute("/apps")({
   head: () => ({
     meta: [
-      { title: "Features — Timeflow settings" },
-      { name: "description", content: "Manage optional Timeflow features in organization settings." },
-      { property: "og:title", content: "Features — Timeflow settings" },
-      { property: "og:description", content: "Manage optional Timeflow features in organization settings." },
+      { title: "Features — Flowtracker settings" },
+      { name: "description", content: "Manage optional Flowtracker features in organization settings." },
+      { property: "og:title", content: "Features — Flowtracker settings" },
+      { property: "og:description", content: "Manage optional Flowtracker features in organization settings." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],

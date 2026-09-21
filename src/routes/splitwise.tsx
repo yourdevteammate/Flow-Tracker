@@ -54,13 +54,13 @@ import { formatMoney, isoDate } from "@/lib/format";
 export const Route = createFileRoute("/splitwise")({
   head: () => ({
     meta: [
-      { title: "Splitwise — split expenses between people | Chronoly" },
+      { title: "Splitwise — split expenses between people | Flowtracker" },
       {
         name: "description",
         content:
           "Split a shared cost between people, see exactly who owes whom, and record payments to settle up.",
       },
-      { property: "og:title", content: "Splitwise — split expenses between people | Chronoly" },
+      { property: "og:title", content: "Splitwise — split expenses between people | Flowtracker" },
       {
         property: "og:description",
         content: "See who owes whom and settle up in a few clicks.",

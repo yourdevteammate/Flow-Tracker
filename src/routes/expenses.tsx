@@ -53,13 +53,13 @@ import { formatMoney, isoDate } from "@/lib/format";
 export const Route = createFileRoute("/expenses")({
   head: () => ({
     meta: [
-      { title: "Expenses — costs split across projects | Chronoly" },
+      { title: "Expenses — costs split across projects | Flowtracker" },
       {
         name: "description",
         content:
           "Log expenses, split a single cost across several projects by percentage, and see spend per project.",
       },
-      { property: "og:title", content: "Expenses — costs split across projects | Chronoly" },
+      { property: "og:title", content: "Expenses — costs split across projects | Flowtracker" },
       {
         property: "og:description",
         content: "Split one cost across projects and see spend per project.",
@@ -215,7 +215,7 @@ function ExpensesPage() {
           <Button
             size="sm"
             className="h-7 gap-1 text-xs"
-            disabled={!orgId || !workspaceId || categories.length === 0}
+            disabled={!orgId || !workspaceId || categoriesQuery.isLoading}
             onClick={openNew}
           >
             <Plus className="h-3.5 w-3.5" /> Add expense
