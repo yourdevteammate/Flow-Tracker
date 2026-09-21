@@ -989,7 +989,7 @@ function SectionHeader({
   };
 
   return (
-    <div className="sticky left-0 flex h-11 w-full items-center gap-2 px-3 text-[14px] font-semibold hover:bg-muted/40">
+    <div className="group sticky left-0 flex h-11 w-full items-center gap-2 px-3 text-[14px] font-semibold hover:bg-muted/40">
       <Button
         type="button"
         variant="ghost"
