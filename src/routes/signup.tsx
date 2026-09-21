@@ -20,9 +20,9 @@ export const Route = createFileRoute("/signup")({
   }),
   head: () => ({
     meta: [
-      { title: "Create your Chronoly account" },
-      { name: "description", content: "Create a Chronoly account and set up your organization to start tracking time." },
-      { property: "og:title", content: "Create your Chronoly account" },
+      { title: "Create your Flowtracker account" },
+      { name: "description", content: "Create a Flowtracker account and set up your organization to start tracking time." },
+      { property: "og:title", content: "Create your Flowtracker account" },
       { property: "og:description", content: "Set up your organization and start tracking time in minutes." },
     ],
   }),

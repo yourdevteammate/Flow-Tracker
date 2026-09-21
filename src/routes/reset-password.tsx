@@ -12,9 +12,9 @@ import { initialHash, initialSearch } from "@/lib/auth/url-snapshot";
 export const Route = createFileRoute("/reset-password")({
   head: () => ({
     meta: [
-      { title: "Set a new Chronoly password" },
-      { name: "description", content: "Choose a new password for your Chronoly account." },
-      { property: "og:title", content: "Set a new Chronoly password" },
+      { title: "Set a new Flowtracker password" },
+      { name: "description", content: "Choose a new password for your Flowtracker account." },
+      { property: "og:title", content: "Set a new Flowtracker password" },
       { property: "og:description", content: "Choose a new password for your account." },
     ],
   }),

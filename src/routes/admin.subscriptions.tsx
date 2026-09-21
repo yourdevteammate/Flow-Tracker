@@ -5,10 +5,10 @@ import { fetchPlatformOrganizations } from "@/lib/platform";
 export const Route = createFileRoute("/admin/subscriptions")({
   head: () => ({
     meta: [
-      { title: "Subscriptions — Timeflow internal" },
+      { title: "Subscriptions — Flowtracker internal" },
       { name: "robots", content: "noindex" },
       { name: "description", content: "Subscription state for every customer organization." },
-      { property: "og:title", content: "Subscriptions — Timeflow internal" },
+      { property: "og:title", content: "Subscriptions — Flowtracker internal" },
       { property: "og:description", content: "Subscription state across all organizations." },
     ],
   }),

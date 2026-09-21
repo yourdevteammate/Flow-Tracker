@@ -20,10 +20,10 @@ export const Route = createFileRoute("/login")({
   }),
   head: () => ({
     meta: [
-      { title: "Sign in — Chronoly time tracking" },
-      { name: "description", content: "Sign in to your Chronoly workspace to track time, manage projects and review reports." },
-      { property: "og:title", content: "Sign in — Chronoly time tracking" },
-      { property: "og:description", content: "Sign in to your Chronoly workspace." },
+      { title: "Sign in — Flowtracker time tracking" },
+      { name: "description", content: "Sign in to your Flowtracker workspace to track time, manage projects and review reports." },
+      { property: "og:title", content: "Sign in — Flowtracker time tracking" },
+      { property: "og:description", content: "Sign in to your Flowtracker workspace." },
     ],
   }),
   component: LoginPage,

@@ -10,12 +10,12 @@ export const Route = createFileRoute("/billing")({
       { title: "Subscription — plan, seats and renewal" },
       {
         name: "description",
-        content: "See your Timeflow plan, subscription status, seats in use and renewal date.",
+        content: "See your Flowtracker plan, subscription status, seats in use and renewal date.",
       },
       { property: "og:title", content: "Subscription — plan, seats and renewal" },
       {
         property: "og:description",
-        content: "Your Timeflow plan, subscription status, seats and renewal date.",
+        content: "Your Flowtracker plan, subscription status, seats and renewal date.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

@@ -5,11 +5,11 @@ import { fetchPlatformAdmins, PLATFORM_ROLE_LABEL, usePlatformPermissions } from
 export const Route = createFileRoute("/admin/settings")({
   head: () => ({
     meta: [
-      { title: "Platform settings — Timeflow internal" },
+      { title: "Platform settings — Flowtracker internal" },
       { name: "robots", content: "noindex" },
-      { name: "description", content: "Timeflow staff accounts and their access level." },
-      { property: "og:title", content: "Platform settings — Timeflow internal" },
-      { property: "og:description", content: "Timeflow staff accounts and access levels." },
+      { name: "description", content: "Flowtracker staff accounts and their access level." },
+      { property: "og:title", content: "Platform settings — Flowtracker internal" },
+      { property: "og:description", content: "Flowtracker staff accounts and access levels." },
     ],
   }),
   component: AdminSettings,
@@ -27,7 +27,7 @@ function AdminSettings() {
     <div className="p-6">
       <h1 className="text-[18px] font-semibold">Platform settings</h1>
       <p className="mt-1 text-[13px] text-muted-foreground">
-        Timeflow staff accounts. This is entirely separate from customer organization roles — being
+        Flowtracker staff accounts. This is entirely separate from customer organization roles — being
         an Owner inside a company never grants access here.
       </p>
 

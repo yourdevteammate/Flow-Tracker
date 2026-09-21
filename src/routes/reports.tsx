@@ -49,13 +49,13 @@ import {
 export const Route = createFileRoute("/reports")({
   head: () => ({
     meta: [
-      { title: "Reports — time, teams and utilization | Chronoly" },
+      { title: "Reports — time, teams and utilization | Flowtracker" },
       {
         name: "description",
         content:
           "On-demand analytics over tracked time: hours by project, member, team and client, task status and utilization.",
       },
-      { property: "og:title", content: "Reports — time, teams and utilization | Chronoly" },
+      { property: "og:title", content: "Reports — time, teams and utilization | Flowtracker" },
       {
         property: "og:description",
         content: "Read-only analytics calculated live from your tracked time entries.",

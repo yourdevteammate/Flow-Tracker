@@ -5,10 +5,10 @@ import { fetchPlatformOrganizations } from "@/lib/platform";
 export const Route = createFileRoute("/admin/")({
   head: () => ({
     meta: [
-      { title: "Platform overview — Timeflow internal" },
+      { title: "Platform overview — Flowtracker internal" },
       { name: "robots", content: "noindex" },
       { name: "description", content: "Counts of organizations by subscription state." },
-      { property: "og:title", content: "Platform overview — Timeflow internal" },
+      { property: "og:title", content: "Platform overview — Flowtracker internal" },
       { property: "og:description", content: "Counts of organizations by subscription state." },
     ],
   }),
@@ -36,7 +36,7 @@ function AdminOverview() {
     <div className="p-6">
       <h1 className="text-[18px] font-semibold">Overview</h1>
       <p className="mt-1 text-[13px] text-muted-foreground">
-        Every customer organization on Timeflow. Payment data appears once Stripe is connected.
+        Every customer organization on Flowtracker. Payment data appears once Stripe is connected.
       </p>
 
       {error ? (

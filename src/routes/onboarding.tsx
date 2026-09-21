@@ -22,10 +22,10 @@ import { useQuery } from "@tanstack/react-query";
 export const Route = createFileRoute("/onboarding")({
   head: () => ({
     meta: [
-      { title: "Set up your company — Chronoly" },
+      { title: "Set up your company — Flowtracker" },
       { name: "description", content: "Set up your company so your team can start tracking time." },
-      { property: "og:title", content: "Set up your company — Chronoly" },
-      { property: "og:description", content: "Set up your company in Chronoly in under a minute." },
+      { property: "og:title", content: "Set up your company — Flowtracker" },
+      { property: "og:description", content: "Set up your company in Flowtracker in under a minute." },
     ],
   }),
   component: OnboardingPage,

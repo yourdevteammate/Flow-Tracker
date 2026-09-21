@@ -5,11 +5,11 @@ import { fetchPlatformOrganizations } from "@/lib/platform";
 export const Route = createFileRoute("/admin/organizations/")({
   head: () => ({
     meta: [
-      { title: "Organizations — Timeflow internal" },
+      { title: "Organizations — Flowtracker internal" },
       { name: "robots", content: "noindex" },
       { name: "description", content: "All customer organizations with plan and seat details." },
-      { property: "og:title", content: "Organizations — Timeflow internal" },
-      { property: "og:description", content: "All customer organizations on Timeflow." },
+      { property: "og:title", content: "Organizations — Flowtracker internal" },
+      { property: "og:description", content: "All customer organizations on Flowtracker." },
     ],
   }),
   component: AdminOrganizations,

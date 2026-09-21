@@ -60,13 +60,13 @@ export const Route = createFileRoute("/time")({
   component: MyTimePage,
   head: () => ({
     meta: [
-      { title: "My Time — Personal timesheets | Chronoly" },
+      { title: "My Time — Personal timesheets | Flowtracker" },
       {
         name: "description",
         content:
           "Review, add and organise your own tracked time by day or in a weekly timesheet grid.",
       },
-      { property: "og:title", content: "My Time — Personal timesheets | Chronoly" },
+      { property: "og:title", content: "My Time — Personal timesheets | Flowtracker" },
       {
         property: "og:description",
         content: "Your personal time entries, weekly totals and running timer in one place.",

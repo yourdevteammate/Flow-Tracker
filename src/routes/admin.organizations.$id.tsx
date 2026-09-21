@@ -11,10 +11,10 @@ import {
 export const Route = createFileRoute("/admin/organizations/$id")({
   head: () => ({
     meta: [
-      { title: "Organization detail — Timeflow internal" },
+      { title: "Organization detail — Flowtracker internal" },
       { name: "robots", content: "noindex" },
       { name: "description", content: "Internal detail view for one customer organization." },
-      { property: "og:title", content: "Organization detail — Timeflow internal" },
+      { property: "og:title", content: "Organization detail — Flowtracker internal" },
       { property: "og:description", content: "Internal detail view for one organization." },
     ],
   }),
@@ -114,7 +114,7 @@ function AdminOrganizationDetail() {
       <div className="mt-6 rounded border border-border p-4">
         <h2 className="text-[14px] font-semibold">Operational actions</h2>
         <p className="mt-1 text-[12px] text-muted-foreground">
-          Suspending blocks the customer from using Timeflow. Every change is recorded in the audit
+          Suspending blocks the customer from using Flowtracker. Every change is recorded in the audit
           log. Signing in as a customer is not possible.
         </p>
         <div className="mt-3 flex gap-2">

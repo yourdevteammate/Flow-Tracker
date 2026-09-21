@@ -9,10 +9,10 @@ import type { OrganizationRole } from "@/lib/permissions";
 export const Route = createFileRoute("/admin/customers")({
   head: () => ({
     meta: [
-      { title: "Customers — Timeflow internal" },
+      { title: "Customers — Flowtracker internal" },
       { name: "robots", content: "noindex" },
       { name: "description", content: "People across all customer organizations." },
-      { property: "og:title", content: "Customers — Timeflow internal" },
+      { property: "og:title", content: "Customers — Flowtracker internal" },
       { property: "og:description", content: "People across all customer organizations." },
     ],
   }),

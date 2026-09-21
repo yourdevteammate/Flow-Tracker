@@ -18,13 +18,13 @@ export const Route = createFileRoute("/invite/$token")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Join your team on Chronoly" },
+      { title: "Join your team on Flowtracker" },
       {
         name: "description",
-        content: "Accept your Chronoly invitation and start tracking time with your team.",
+        content: "Accept your Flowtracker invitation and start tracking time with your team.",
       },
-      { property: "og:title", content: "Join your team on Chronoly" },
-      { property: "og:description", content: "Accept your Chronoly invitation." },
+      { property: "og:title", content: "Join your team on Flowtracker" },
+      { property: "og:description", content: "Accept your Flowtracker invitation." },
     ],
   }),
   component: InvitePage,
