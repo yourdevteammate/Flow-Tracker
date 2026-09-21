@@ -14,16 +14,17 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useOptionalAuth } from "@/lib/auth/auth-context";
+import { AppLogo } from "@/components/ui/app-logo";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Chronoly — Time tracking for focused teams" },
+      { title: "Flowtracker — Time tracking for focused teams" },
       {
         name: "description",
         content: "Track time, manage projects, and understand team performance in one focused workspace.",
       },
-      { property: "og:title", content: "Chronoly — Time tracking for focused teams" },
+      { property: "og:title", content: "Flowtracker — Time tracking for focused teams" },
       {
         property: "og:description",
         content: "Track time, manage projects, and understand team performance in one focused workspace.",
@@ -70,11 +71,8 @@ function LandingPage() {
     <div className="min-h-screen bg-background text-foreground">
       <header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 lg:px-8">
-          <Link to="/" className="flex items-center gap-2.5" aria-label="Chronoly home">
-            <span className="flex h-8 w-8 items-center justify-center rounded-md bg-primary text-xs font-bold text-primary-foreground">
-              CH
-            </span>
-            <span className="text-base font-semibold">Chronoly</span>
+          <Link to="/" className="flex items-center" aria-label="Flowtracker home">
+            <AppLogo variant="logo" className="h-9 w-[148px]" />
           </Link>
 
           <nav className="hidden items-center gap-8 md:flex" aria-label="Main navigation">
@@ -128,7 +126,7 @@ function LandingPage() {
                 Every hour, project, and priority in one place.
               </h1>
               <p className="mt-6 max-w-xl text-base leading-7 text-muted-foreground sm:text-lg">
-                Chronoly gives teams a clean way to track time, run projects, and understand where work is going—without adding more busywork.
+                Flowtracker gives teams a clean way to track time, run projects, and understand where work is going—without adding more busywork.
               </p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                 <Button asChild size="lg" className="h-11 px-5">
@@ -150,7 +148,7 @@ function LandingPage() {
             <div className="max-w-2xl">
               <p className="text-xs font-semibold uppercase text-primary">One connected workspace</p>
               <h2 className="mt-3 text-3xl font-semibold sm:text-4xl">Know what is moving—and what is not.</h2>
-              <p className="mt-4 text-base leading-7 text-muted-foreground">Chronoly connects daily work to the numbers that matter, so everyone sees the same picture.</p>
+              <p className="mt-4 text-base leading-7 text-muted-foreground">Flowtracker connects daily work to the numbers that matter, so everyone sees the same picture.</p>
             </div>
             <div className="mt-12 grid gap-px overflow-hidden rounded-lg border border-border bg-border md:grid-cols-3">
               {FEATURES.map(({ icon: Icon, title, description }) => (
@@ -202,7 +200,7 @@ function LandingPage() {
 
       <footer className="border-t border-border bg-background">
         <div className="mx-auto flex max-w-7xl flex-col gap-4 px-5 py-8 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between lg:px-8">
-          <div className="flex items-center gap-2"><span className="font-semibold text-foreground">Chronoly</span><span>Time and work, understood.</span></div>
+          <div className="flex items-center gap-3"><AppLogo variant="wordmark" className="h-6 w-[115px]" /><span>Time and work, understood.</span></div>
           <div className="flex items-center gap-5"><Link to="/login" className="hover:text-foreground">Sign in</Link><Link to="/signup" className="hover:text-foreground">Create account</Link></div>
         </div>
       </footer>

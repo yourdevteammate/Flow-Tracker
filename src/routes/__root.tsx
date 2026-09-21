@@ -84,13 +84,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Chronoly — Time tracking & workforce management" },
+      { title: "Flowtracker — Time tracking & workforce management" },
       {
         name: "description",
         content:
-          "Chronoly is a compact time-tracking workspace with timers, timesheets, budgets, planning, expenses and invoicing.",
+          "Flowtracker is a compact time-tracking workspace with timers, timesheets, budgets, planning, expenses and invoicing.",
       },
-      { property: "og:title", content: "Chronoly — Time tracking & workforce management" },
+      { property: "og:title", content: "Flowtracker — Time tracking & workforce management" },
       {
         property: "og:description",
         content: "Timers, timesheets, budgets, planning, expenses and invoicing in one workspace.",
@@ -109,8 +109,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Work+Sans:wght@400;500;600;650&display=swap",
       },
-      { rel: "icon", type: "image/png", href: "/favicon.png" },
-      { rel: "apple-touch-icon", href: "/favicon.png" },
+      { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
+      { rel: "apple-touch-icon", href: "/favicon.svg" },
     ],
     scripts: [
       {
