@@ -126,26 +126,23 @@ function mapEntry(r: RawEntry): TimeEntryRow {
 export interface MyTimeQuery {
   membershipId: string;
   workspaceId: string;
-  fromDate: string;
-  toDate: string;
+  fromDate?: string;
+  toDate?: string;
 }
 
-/**
- * Own time entries for a date range. Row-level security already restricts this
- * to entries the signed-in person may read; the membership filter keeps My Time
- * personal even for owners and managers who could see other people's time.
- */
 export async function fetchMyTimeEntries(q: MyTimeQuery): Promise<TimeEntryRow[]> {
-  const { data, error } = await supabase
+  let query = supabase
     .from("time_entries")
     .select(ENTRY_COLUMNS)
     .eq("organization_membership_id", q.membershipId)
     .eq("workspace_id", q.workspaceId)
-    .gte("entry_date", q.fromDate)
-    .lte("entry_date", q.toDate)
-    .is("deleted_at", null)
+    .is("deleted_at", null);
+  if (q.fromDate) query = query.gte("entry_date", q.fromDate);
+  if (q.toDate) query = query.lte("entry_date", q.toDate);
+  const { data, error } = await query
     .order("entry_date", { ascending: false })
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .limit(2000);
   if (error) throw new Error(error.message);
   return ((data ?? []) as unknown as RawEntry[]).map(mapEntry);
 }

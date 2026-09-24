@@ -79,7 +79,10 @@ function MyTasksPage() {
     ...(identity.organizationId ? { organizationId: identity.organizationId } : {}),
     ...(workspaceId ? { workspaceId } : {}),
     assigneeMembershipId: membershipId ?? "all",
-    status: (bucket === "completed" ? "completed" : "open") as TaskStatus | "open",
+    status: (bucket === "completed" ? "completed" : bucket === "all" ? "all" : "open") as
+      | TaskStatus
+      | "open"
+      | "all",
     due: (bucket === "all" || bucket === "completed" ? "all" : bucket) as
       "all" | "today" | "upcoming" | "overdue",
     priority,
