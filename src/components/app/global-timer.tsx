@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Play, Square, StickyNote } from "lucide-react";
 import { toast } from "sonner";
@@ -7,12 +7,15 @@ import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { TimeTargetPicker, type TimeTarget } from "./time-target-picker";
 import { useIdentity } from "./workspace";
-import { fetchActiveTimer, startTimer, stopTimer } from "@/lib/time/api";
+import { MAX_TIMER_SECONDS, fetchActiveTimer, startTimer, stopTimer } from "@/lib/time/api";
 import { formatStopwatch } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const elapsedSeconds = (startedAt: string) =>
-  Math.max(0, Math.floor((Date.now() - new Date(startedAt).getTime()) / 1000));
+  Math.min(
+    MAX_TIMER_SECONDS,
+    Math.max(0, Math.floor((Date.now() - new Date(startedAt).getTime()) / 1000)),
+  );
 
 /**
  * Global timer control. The running timer lives in the database, so it survives
@@ -72,6 +75,20 @@ export function GlobalTimer({ className }: { className?: string }) {
     },
     onError: (e: Error) => toast.error(e.message),
   });
+
+  const autoStoppedRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!timer || elapsed < MAX_TIMER_SECONDS || autoStoppedRef.current === timer.id) return;
+    autoStoppedRef.current = timer.id;
+    stopTimer(timer.id)
+      .catch(() => undefined)
+      .finally(() => {
+        toast.info("Timer stopped automatically after 6 hours");
+        refresh();
+        void qc.invalidateQueries({ queryKey: ["task-time-totals"] });
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [timer, elapsed]);
 
   if (!membershipId || !workspaceId) return null;
 

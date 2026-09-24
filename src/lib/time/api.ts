@@ -515,3 +515,6 @@ export async function fetchMyTaskTotalsForTasks(
   }
   return totals;
 }
+
+/** Timers stop automatically after this many seconds (6 hours). */
+export const MAX_TIMER_SECONDS = 21600;
