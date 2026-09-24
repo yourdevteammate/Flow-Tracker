@@ -3,12 +3,16 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Play, Square } from "lucide-react";
 import { toast } from "sonner";
 import { useIdentity } from "./workspace";
-import { fetchActiveTimer, startTimer, stopTimer } from "@/lib/time/api";
+import { MAX_TIMER_SECONDS, fetchActiveTimer, startTimer, stopTimer } from "@/lib/time/api";
 import { formatDuration, formatStopwatch } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
+// Capped so the row counter freezes at 6:00:00; the global timer performs the auto-stop.
 const elapsedSeconds = (startedAt: string) =>
-  Math.max(0, Math.floor((Date.now() - new Date(startedAt).getTime()) / 1000));
+  Math.min(
+    MAX_TIMER_SECONDS,
+    Math.max(0, Math.floor((Date.now() - new Date(startedAt).getTime()) / 1000)),
+  );
 
 /**
  * Personal quick-track control for a single task row.
