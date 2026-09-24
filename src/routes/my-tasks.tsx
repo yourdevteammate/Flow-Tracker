@@ -139,7 +139,7 @@ function MyTasksPage() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All open</SelectItem>
+                <SelectItem value="all">All tasks</SelectItem>
                 <SelectItem value="today">Due today</SelectItem>
                 <SelectItem value="upcoming">Upcoming</SelectItem>
                 <SelectItem value="overdue">Overdue</SelectItem>
