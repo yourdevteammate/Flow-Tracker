@@ -3101,6 +3101,7 @@ export type Database = {
         Returns: Json
       }
       approve_timesheet: { Args: { p_timesheet_id: string }; Returns: Json }
+      auto_stop_expired_timers: { Args: never; Returns: number }
       change_organization_member_role: {
         Args: {
           membership_id: string
