@@ -117,7 +117,10 @@ function MyTasksPage() {
   }
 
   const byProject = new Map<string, TaskRow[]>();
-  for (const t of tasks) byProject.set(t.projectId, [...(byProject.get(t.projectId) ?? []), t]);
+  const ordered = [...tasks].sort(
+    (a, b) => Number(a.status === "completed" || a.status === "cancelled") - Number(b.status === "completed" || b.status === "cancelled"),
+  );
+  for (const t of ordered) byProject.set(t.projectId, [...(byProject.get(t.projectId) ?? []), t]);
 
   return (
     <div>
