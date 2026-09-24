@@ -152,6 +152,14 @@ function MyTimePage() {
 
   const entries = entriesQuery.data ?? [];
 
+  const [range, setRange] = useState<"week" | "all">("week");
+  const allQuery = useQuery({
+    queryKey: ["my-time", membershipId, workspaceId, "all"],
+    queryFn: () =>
+      fetchMyTimeEntries({ membershipId: membershipId!, workspaceId: workspaceId! }),
+    enabled: Boolean(membershipId && workspaceId) && range === "all",
+  });
+
 
   /* --------------------------- local ui state -------------------------- */
   const [extraRows, setExtraRows] = useState<TimesheetRow[]>([]);
@@ -321,10 +329,28 @@ function MyTimePage() {
 
 
   /* ------------------------------- render ------------------------------ */
-  const listGroups = days
-    .map((d) => ({ day: d, items: entries.filter((e) => e.entryDate === d) }))
-    .filter((g) => g.items.length)
-    .reverse();
+  const listEntries = range === "week" ? entries : (allQuery.data ?? []);
+  const listTotal = listEntries.reduce((s, e) => s + e.durationSeconds, 0);
+  const listGroups =
+    range === "week"
+      ? days
+          .map((d) => ({ day: d, items: entries.filter((e) => e.entryDate === d) }))
+          .filter((g) => g.items.length)
+          .reverse()
+      : [...new Set(listEntries.map((e) => e.entryDate))]
+          .sort()
+          .reverse()
+          .map((d) => ({ day: d, items: listEntries.filter((e) => e.entryDate === d) }));
+  const projectTotals = (() => {
+    const m = new Map<string, { name: string; color: string | null; seconds: number }>();
+    for (const e of listEntries) {
+      const name = e.projectName ?? "No project";
+      const cur = m.get(name) ?? { name, color: e.projectColor ?? null, seconds: 0 };
+      cur.seconds += e.durationSeconds;
+      m.set(name, cur);
+    }
+    return [...m.values()].sort((a, b) => b.seconds - a.seconds);
+  })();
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -458,12 +484,53 @@ function MyTimePage() {
           {/* ------------------------------ list ------------------------------ */}
           <TabsContent value="list" className="mt-3 space-y-3">
             <div className="flex items-center justify-between text-xs text-muted-foreground">
-              <span>{entries.length} entries this week</span>
+              <div className="flex items-center gap-2">
+                <div className="flex items-center rounded-md border border-border bg-surface">
+                  <Button
+                    variant={range === "week" ? "secondary" : "ghost"}
+                    size="sm"
+                    className="h-7 rounded-r-none px-2 text-xs"
+                    onClick={() => setRange("week")}
+                  >
+                    This week
+                  </Button>
+                  <Button
+                    variant={range === "all" ? "secondary" : "ghost"}
+                    size="sm"
+                    className="h-7 rounded-l-none px-2 text-xs"
+                    onClick={() => setRange("all")}
+                  >
+                    All time
+                  </Button>
+                </div>
+                <span>
+                  {listEntries.length} entries{range === "week" ? " this week" : ""}
+                </span>
+              </div>
               <span className="font-medium text-foreground">
-                Week total {formatDuration(total)}
+                {range === "week" ? "Week total" : "Total"} {formatDuration(listTotal)}
               </span>
             </div>
-            {entriesQuery.isLoading ? (
+            {range === "all" && projectTotals.length > 0 ? (
+              <div className="flex flex-wrap gap-2 text-[12px]">
+                {projectTotals.map((p) => (
+                  <span
+                    key={p.name}
+                    className="flex items-center gap-1.5 rounded-md border border-border px-2 py-1"
+                  >
+                    <span
+                      className="h-2 w-2 rounded-full"
+                      style={{ background: p.color ?? "var(--color-muted)" }}
+                    />
+                    {p.name}
+                    <span className="font-mono tabular-nums text-muted-foreground">
+                      {formatDuration(p.seconds)}
+                    </span>
+                  </span>
+                ))}
+              </div>
+            ) : null}
+            {(range === "week" ? entriesQuery.isLoading : allQuery.isLoading) ? (
               <Panel>
                 <p className="text-xs text-muted-foreground">Loading your time…</p>
               </Panel>

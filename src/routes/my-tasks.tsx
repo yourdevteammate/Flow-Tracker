@@ -79,7 +79,10 @@ function MyTasksPage() {
     ...(identity.organizationId ? { organizationId: identity.organizationId } : {}),
     ...(workspaceId ? { workspaceId } : {}),
     assigneeMembershipId: membershipId ?? "all",
-    status: (bucket === "completed" ? "completed" : "open") as TaskStatus | "open",
+    status: (bucket === "completed" ? "completed" : bucket === "all" ? "all" : "open") as
+      | TaskStatus
+      | "open"
+      | "all",
     due: (bucket === "all" || bucket === "completed" ? "all" : bucket) as
       "all" | "today" | "upcoming" | "overdue",
     priority,
@@ -114,7 +117,10 @@ function MyTasksPage() {
   }
 
   const byProject = new Map<string, TaskRow[]>();
-  for (const t of tasks) byProject.set(t.projectId, [...(byProject.get(t.projectId) ?? []), t]);
+  const ordered = [...tasks].sort(
+    (a, b) => Number(a.status === "completed" || a.status === "cancelled") - Number(b.status === "completed" || b.status === "cancelled"),
+  );
+  for (const t of ordered) byProject.set(t.projectId, [...(byProject.get(t.projectId) ?? []), t]);
 
   return (
     <div>
@@ -133,7 +139,7 @@ function MyTasksPage() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All open</SelectItem>
+                <SelectItem value="all">All tasks</SelectItem>
                 <SelectItem value="today">Due today</SelectItem>
                 <SelectItem value="upcoming">Upcoming</SelectItem>
                 <SelectItem value="overdue">Overdue</SelectItem>
