@@ -183,7 +183,7 @@ function ProjectDetailPage() {
   }
 
   return (
-    <Tabs defaultValue="list">
+    <Tabs defaultValue="list" className="min-w-0 max-w-full overflow-x-hidden">
       <div className="border-b border-border bg-surface px-5 pt-4">
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
           <div className="flex min-w-0 items-center gap-2">
@@ -795,8 +795,8 @@ function TasksTab({
           ))}
         </div>
       ) : (
-        <div className="max-h-[70vh] overflow-auto">
-          <div className="min-w-[680px]">
+        <div className="max-w-full min-w-0 overflow-x-auto overscroll-x-contain">
+          <div className="w-max min-w-full">
             <TaskListHeader />
             {groups.map((group, groupIndex) => (
               <div
