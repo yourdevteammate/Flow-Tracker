@@ -103,7 +103,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   if (!ready) {
     return (
-      <div className="flex h-screen">
+      <div className="flex h-screen min-h-0 max-w-full overflow-hidden supports-[height:100dvh]:h-dvh">
         <div className="w-[228px] border-r border-border bg-sidebar p-3">
           <Skeleton className="h-6 w-24" />
           <div className="mt-4 space-y-2">
@@ -112,7 +112,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             ))}
           </div>
         </div>
-        <div className="flex-1 p-6">
+        <div className="min-w-0 flex-1 overflow-hidden p-6">
           <Skeleton className="h-8 w-64" />
           <Skeleton className="mt-4 h-64 w-full" />
         </div>
@@ -121,8 +121,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-background">
-      <div className="hidden md:flex">
+    <div className="flex h-screen min-h-0 max-w-full overflow-hidden bg-background supports-[height:100dvh]:h-dvh">
+      <div className="hidden min-h-0 shrink-0 md:flex">
         <NavRail
           sections={sections}
           activeSection={activeSection}
@@ -145,8 +145,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           />
         ) : null}
       </div>
-      <div className="flex min-w-0 flex-1 flex-col">
-         <header className="glass-surface relative z-20 flex h-14 shrink-0 items-center gap-3 border-b border-border px-4 shadow-sm">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+         <header className="glass-surface relative z-20 flex h-14 min-w-0 shrink-0 items-center gap-3 border-b border-border px-4 shadow-sm">
           <Button
             variant="ghost"
             size="sm"
@@ -178,12 +178,12 @@ export function AppShell({ children }: { children: ReactNode }) {
               </DropdownMenuContent>
             </DropdownMenu>
           ) : null}
-          <GlobalTimer className="max-w-[620px] flex-1" />
+          <GlobalTimer className="min-w-0 max-w-[620px] flex-1" />
           <div className="md:hidden">
             <ThemeToggle />
           </div>
         </header>
-        <main className="min-h-0 flex-1 overflow-y-auto pb-16 md:pb-0">{children}</main>
+        <main className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain pb-16 md:pb-0">{children}</main>
         <MobileNav />
       </div>
     </div>

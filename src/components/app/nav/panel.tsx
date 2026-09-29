@@ -103,7 +103,7 @@ export function NavPanel({
   let previousGroup: string | undefined;
 
   return (
-    <aside className="glass-surface flex w-[236px] shrink-0 flex-col border-r border-sidebar-border" onClick={() => onNavigate?.()}>
+    <aside className="glass-surface flex min-h-0 w-[236px] shrink-0 flex-col overflow-hidden border-r border-sidebar-border" onClick={() => onNavigate?.()}>
       <div className="flex h-14 shrink-0 items-center gap-1 border-b border-sidebar-border px-4">
         <span className="font-display min-w-0 flex-1 truncate text-xl">{section.label}</span>
         <Button
@@ -119,7 +119,7 @@ export function NavPanel({
           <X className="h-4 w-4" />
         </Button>
       </div>
-      <div className="flex-1 overflow-hidden px-2.5 py-3">
+      <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-2.5 py-3">
         {!hasWorkspace ? (
           <div className="px-2 py-3 text-[12px] text-muted-foreground">Choose a workspace to get started.</div>
         ) : null}

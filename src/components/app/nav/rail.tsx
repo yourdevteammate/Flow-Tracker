@@ -61,7 +61,7 @@ export function NavRail({
   const identity = useIdentity();
   const signOut = useSignOut();
   return (
-    <div className="glass-surface flex w-[64px] shrink-0 flex-col items-center gap-1.5 border-r border-sidebar-border py-2.5">
+    <div className="glass-surface flex min-h-0 w-[64px] shrink-0 flex-col items-center gap-1.5 overflow-hidden border-r border-sidebar-border py-2.5">
       <AppLogo variant="icon" className="mb-2 h-9 w-9 overflow-hidden rounded-md" />
       {sections.map((section) => {
         const Icon = section.icon;
