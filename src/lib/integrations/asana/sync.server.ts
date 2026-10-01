@@ -369,21 +369,40 @@ export async function runAsanaSync(
         }
 
         // Tasks that vanished from Asana are cancelled locally, never deleted,
-        // so tracked time stays intact.
-        const orphaned = mappings.filter(
+        // so tracked time stays intact. Safety guard: if Asana suddenly returns
+        // nothing or a large share is missing (account deleted, access revoked,
+        // partial outage), local data is left untouched.
+        const candidates = mappings.filter(
           (m) => m.entity_type === "task" && !seen.has(m.external_id),
         );
-        for (const orphan of orphaned) {
+        const orphanIds: string[] = [];
+        for (const orphan of candidates) {
           const { data: task } = await supabaseAdmin
             .from("tasks")
-            .select("id, project_id, status")
+            .select("id, project_id")
             .eq("id", orphan.internal_entity_id)
             .maybeSingle();
           if (task && (task as { project_id: string }).project_id === localProjectId) {
+            orphanIds.push(orphan.internal_entity_id);
+          }
+        }
+        const knownInProject = orphanIds.length + remoteTasks.length;
+        const massChange =
+          orphanIds.length > 0 &&
+          (remoteTasks.length === 0 || orphanIds.length / Math.max(knownInProject, 1) > 0.2);
+        if (massChange) {
+          await supabaseAdmin.rpc("service_record_sync_progress", {
+            p_job_id: jobId,
+            p_items_processed: 0,
+            p_items_failed: 0,
+            p_error_message: `Safety guard: ${orphanIds.length} task(s) missing from Asana project ${remoteProject.name}; kept unchanged in Flowtracker.`,
+          } as never);
+        } else {
+          for (const id of orphanIds) {
             await supabaseAdmin
               .from("tasks")
               .update({ status: "cancelled", updated_at: new Date().toISOString() } as never)
-              .eq("id", orphan.internal_entity_id);
+              .eq("id", id);
           }
         }
       } catch (projectError) {
