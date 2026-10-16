@@ -60,6 +60,23 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [pref, setPref] = useNavPreference();
 
+  // Due-date reminder check while the app is open (at most every 15 minutes per browser).
+  useEffect(() => {
+    if (!activeOrganization) return;
+    const run = () => {
+      const key = "ft-due-reminders-at";
+      const last = Number(localStorage.getItem(key) ?? 0);
+      if (Date.now() - last < 15 * 60 * 1000) return;
+      localStorage.setItem(key, String(Date.now()));
+      void import("@/lib/notifications/task-emails.functions")
+        .then(({ runDueReminders }) => runDueReminders())
+        .catch(() => undefined);
+    };
+    run();
+    const id = setInterval(run, 15 * 60 * 1000);
+    return () => clearInterval(id);
+  }, [activeOrganization]);
+
   // Only sections with at least one permitted row are shown at all.
   const sections: NavSection[] = useMemo(
     () => {
