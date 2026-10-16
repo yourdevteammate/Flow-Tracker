@@ -43,6 +43,7 @@ import { Route as TeamsIndexRouteImport } from './routes/teams.index'
 import { Route as TeamsIdRouteImport } from './routes/teams.$id'
 import { Route as AdminOrganizationsIndexRouteImport } from './routes/admin.organizations.index'
 import { Route as AdminOrganizationsIdRouteImport } from './routes/admin.organizations.$id'
+import { Route as ApiPublicNotificationsDueRemindersRouteImport } from './routes/api/public/notifications/due-reminders'
 import { Route as ApiPublicIntegrationsAsanaCallbackRouteImport } from './routes/api/public/integrations/asana/callback'
 import { Route as ApiPublicIntegrationsAsanaCronRouteImport } from './routes/api/public/integrations/asana/cron'
 import { Route as ApiPublicIntegrationsAsanaProcessRouteImport } from './routes/api/public/integrations/asana/process'
@@ -218,6 +219,12 @@ const AdminOrganizationsIdRoute = AdminOrganizationsIdRouteImport.update({
   path: '/organizations/$id',
   getParentRoute: () => AdminRoute,
 } as any)
+const ApiPublicNotificationsDueRemindersRoute =
+  ApiPublicNotificationsDueRemindersRouteImport.update({
+    id: '/api/public/notifications/due-reminders',
+    path: '/api/public/notifications/due-reminders',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicIntegrationsAsanaCallbackRoute =
   ApiPublicIntegrationsAsanaCallbackRouteImport.update({
     id: '/api/public/integrations/asana/callback',
@@ -278,6 +285,7 @@ export interface FileRoutesByFullPath {
   '/teams/': typeof TeamsIndexRoute
   '/admin/organizations/$id': typeof AdminOrganizationsIdRoute
   '/admin/organizations/': typeof AdminOrganizationsIndexRoute
+  '/api/public/notifications/due-reminders': typeof ApiPublicNotificationsDueRemindersRoute
   '/api/public/integrations/asana/callback': typeof ApiPublicIntegrationsAsanaCallbackRoute
   '/api/public/integrations/asana/cron': typeof ApiPublicIntegrationsAsanaCronRoute
   '/api/public/integrations/asana/process': typeof ApiPublicIntegrationsAsanaProcessRoute
@@ -317,6 +325,7 @@ export interface FileRoutesByTo {
   '/teams': typeof TeamsIndexRoute
   '/admin/organizations/$id': typeof AdminOrganizationsIdRoute
   '/admin/organizations': typeof AdminOrganizationsIndexRoute
+  '/api/public/notifications/due-reminders': typeof ApiPublicNotificationsDueRemindersRoute
   '/api/public/integrations/asana/callback': typeof ApiPublicIntegrationsAsanaCallbackRoute
   '/api/public/integrations/asana/cron': typeof ApiPublicIntegrationsAsanaCronRoute
   '/api/public/integrations/asana/process': typeof ApiPublicIntegrationsAsanaProcessRoute
@@ -358,6 +367,7 @@ export interface FileRoutesById {
   '/teams/': typeof TeamsIndexRoute
   '/admin/organizations/$id': typeof AdminOrganizationsIdRoute
   '/admin/organizations/': typeof AdminOrganizationsIndexRoute
+  '/api/public/notifications/due-reminders': typeof ApiPublicNotificationsDueRemindersRoute
   '/api/public/integrations/asana/callback': typeof ApiPublicIntegrationsAsanaCallbackRoute
   '/api/public/integrations/asana/cron': typeof ApiPublicIntegrationsAsanaCronRoute
   '/api/public/integrations/asana/process': typeof ApiPublicIntegrationsAsanaProcessRoute
@@ -400,6 +410,7 @@ export interface FileRouteTypes {
     | '/teams/'
     | '/admin/organizations/$id'
     | '/admin/organizations/'
+    | '/api/public/notifications/due-reminders'
     | '/api/public/integrations/asana/callback'
     | '/api/public/integrations/asana/cron'
     | '/api/public/integrations/asana/process'
@@ -439,6 +450,7 @@ export interface FileRouteTypes {
     | '/teams'
     | '/admin/organizations/$id'
     | '/admin/organizations'
+    | '/api/public/notifications/due-reminders'
     | '/api/public/integrations/asana/callback'
     | '/api/public/integrations/asana/cron'
     | '/api/public/integrations/asana/process'
@@ -479,6 +491,7 @@ export interface FileRouteTypes {
     | '/teams/'
     | '/admin/organizations/$id'
     | '/admin/organizations/'
+    | '/api/public/notifications/due-reminders'
     | '/api/public/integrations/asana/callback'
     | '/api/public/integrations/asana/cron'
     | '/api/public/integrations/asana/process'
@@ -514,6 +527,7 @@ export interface RootRouteChildren {
   ProjectsIndexRoute: typeof ProjectsIndexRoute
   TeamIndexRoute: typeof TeamIndexRoute
   TeamsIndexRoute: typeof TeamsIndexRoute
+  ApiPublicNotificationsDueRemindersRoute: typeof ApiPublicNotificationsDueRemindersRoute
   ApiPublicIntegrationsAsanaCallbackRoute: typeof ApiPublicIntegrationsAsanaCallbackRoute
   ApiPublicIntegrationsAsanaCronRoute: typeof ApiPublicIntegrationsAsanaCronRoute
   ApiPublicIntegrationsAsanaProcessRoute: typeof ApiPublicIntegrationsAsanaProcessRoute
@@ -760,6 +774,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminOrganizationsIdRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/api/public/notifications/due-reminders': {
+      id: '/api/public/notifications/due-reminders'
+      path: '/api/public/notifications/due-reminders'
+      fullPath: '/api/public/notifications/due-reminders'
+      preLoaderRoute: typeof ApiPublicNotificationsDueRemindersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/integrations/asana/callback': {
       id: '/api/public/integrations/asana/callback'
       path: '/api/public/integrations/asana/callback'
@@ -840,6 +861,8 @@ const rootRouteChildren: RootRouteChildren = {
   ProjectsIndexRoute: ProjectsIndexRoute,
   TeamIndexRoute: TeamIndexRoute,
   TeamsIndexRoute: TeamsIndexRoute,
+  ApiPublicNotificationsDueRemindersRoute:
+    ApiPublicNotificationsDueRemindersRoute,
   ApiPublicIntegrationsAsanaCallbackRoute:
     ApiPublicIntegrationsAsanaCallbackRoute,
   ApiPublicIntegrationsAsanaCronRoute: ApiPublicIntegrationsAsanaCronRoute,
