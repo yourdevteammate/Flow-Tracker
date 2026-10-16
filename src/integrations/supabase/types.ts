@@ -2470,6 +2470,51 @@ export type Database = {
           },
         ]
       }
+      task_email_notifications: {
+        Row: {
+          created_at: string
+          due_date: string | null
+          id: string
+          kind: string
+          organization_membership_id: string
+          sent_at: string
+          task_id: string
+        }
+        Insert: {
+          created_at?: string
+          due_date?: string | null
+          id?: string
+          kind: string
+          organization_membership_id: string
+          sent_at?: string
+          task_id: string
+        }
+        Update: {
+          created_at?: string
+          due_date?: string | null
+          id?: string
+          kind?: string
+          organization_membership_id?: string
+          sent_at?: string
+          task_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_email_notifications_organization_membership_id_fkey"
+            columns: ["organization_membership_id"]
+            isOneToOne: false
+            referencedRelation: "organization_memberships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_email_notifications_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       task_tags: {
         Row: {
           created_at: string
@@ -3493,6 +3538,20 @@ export type Database = {
         }[]
       }
       pending_invitations_for_me: { Args: never; Returns: Json }
+      pending_task_due_reminders: {
+        Args: { p_limit?: number }
+        Returns: {
+          due_date: string
+          email: string
+          full_name: string
+          kind: string
+          organization_membership_id: string
+          project_id: string
+          project_name: string
+          task_id: string
+          title: string
+        }[]
+      }
       platform_list_admins: {
         Args: never
         Returns: {
