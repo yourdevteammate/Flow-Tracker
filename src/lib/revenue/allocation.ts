@@ -29,7 +29,7 @@ export function allocateByWeight<K>(amount: number, weights: Map<K, number>): { 
   if (!total) return [];
   const percents = entries.map(([, w]) => (w / total) * 100);
   const amounts = allocateByPercent(amount, percents);
-  return entries.map(([key], i) => ({ key, percent: percents[i], amount: amounts[i] }));
+  return entries.map(([key], i) => ({ key, percent: percents[i] ?? 0, amount: amounts[i] ?? 0 }));
 }
 
 export const percentTotal = (values: number[]) =>

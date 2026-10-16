@@ -64,13 +64,13 @@ export async function fetchRevenue(filters: {
     supabase
       .from("invoice_payments")
       .select(
-        "id, date, amount, note, invoices!inner(id, number, workspace_id, organization_id, client_id, currency, period_start, period_end, status, invoice_projects(project_id))",
+        "id, payment_date, amount, note, invoices!inner(id, number, workspace_id, organization_id, client_id, currency, period_start, period_end, status, invoice_projects(project_id))",
       )
       .eq("invoices.organization_id", filters.organizationId)
       .eq("invoices.workspace_id", filters.workspaceId)
-      .gte("date", filters.start)
-      .lte("date", filters.end)
-      .order("date", { ascending: false }),
+      .gte("payment_date", filters.start)
+      .lte("payment_date", filters.end)
+      .order("payment_date", { ascending: false }),
   ]);
   if (manualRes.error) throw new Error(manualRes.error.message);
   if (paymentsRes.error) throw new Error(paymentsRes.error.message);
@@ -120,7 +120,7 @@ export async function fetchRevenue(filters: {
     if (!inv || inv.status === "void") continue;
     const amount = Number(row.amount);
     const projectIds = (inv.invoice_projects ?? []).map((p) => p.project_id);
-    const month = monthBounds(row.date);
+    const month = monthBounds(row.payment_date);
     const periodStart = inv.period_start ?? month.start;
     const periodEnd = inv.period_end ?? month.end;
     const percents = projectIds.length ? equalPercents(projectIds.length) : [100];
@@ -130,7 +130,7 @@ export async function fetchRevenue(filters: {
       kind: "invoice",
       name: `Invoice ${inv.number}`,
       description: row.note ?? "",
-      date: row.date,
+      date: row.payment_date,
       amount,
       currency: inv.currency,
       clientId: inv.client_id,
@@ -138,8 +138,8 @@ export async function fetchRevenue(filters: {
       invoiceId: inv.id,
       projects: (projectIds.length ? projectIds : [null]).map((pid, i) => ({
         projectId: pid,
-        percent: percents[i],
-        amount: amounts[i],
+        percent: percents[i] ?? 0,
+        amount: amounts[i] ?? 0,
         peopleMethod: pid ? "hours" : "none",
         periodStart,
         periodEnd,
@@ -168,8 +168,8 @@ async function resolveHoursShares(organizationId: string, workspaceId: string, i
   );
   if (!shares.length) return;
   const projectIds = [...new Set(shares.map((s) => s.projectId!))];
-  const minStart = shares.reduce((a, s) => (s.periodStart! < a ? s.periodStart! : a), shares[0].periodStart!);
-  const maxEnd = shares.reduce((a, s) => (s.periodEnd! > a ? s.periodEnd! : a), shares[0].periodEnd!);
+  const minStart = shares.reduce((a, s) => (s.periodStart! < a ? s.periodStart! : a), shares[0]!.periodStart!);
+  const maxEnd = shares.reduce((a, s) => (s.periodEnd! > a ? s.periodEnd! : a), shares[0]!.periodEnd!);
 
   const { data, error } = await supabase
     .from("time_entries")

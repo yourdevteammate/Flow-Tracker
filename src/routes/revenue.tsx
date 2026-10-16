@@ -359,7 +359,6 @@ function RevenuePage() {
         title="Delete this revenue?"
         description={confirm ? `${confirm.name} — ${money(confirm.amount)}` : ""}
         confirmLabel="Delete"
-        destructive
         onConfirm={() => confirm && remove.mutate(confirm)}
       />
     </div>
@@ -433,7 +432,7 @@ function RevenueDialog(props: {
         source,
         projects: projectIds.map((pid, i) => ({
           projectId: pid,
-          percent: projPercents[i],
+          percent: projPercents[i] ?? 0,
           peopleMethod: method,
           periodStart: method === "hours" ? periodStart : null,
           periodEnd: method === "hours" ? periodEnd : null,
