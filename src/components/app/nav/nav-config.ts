@@ -10,6 +10,7 @@ import {
   ListChecks,
   Receipt,
   Settings,
+  TrendingUp,
   Users,
   UsersRound,
   Wallet,
@@ -121,8 +122,8 @@ export const NAV_SECTIONS: NavSection[] = [
     key: "finance",
     label: "Finance",
     icon: Wallet,
-    match: ["/expenses", "/invoices", "/splitwise"],
-    anyOf: ["expenses.view", "invoices.view", "splitwise.view"],
+    match: ["/expenses", "/invoices", "/splitwise", "/revenue"],
+    anyOf: ["expenses.view", "invoices.view", "splitwise.view", "revenue.view"],
     rows: [
       {
         to: "/splitwise",
@@ -143,6 +144,12 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: Receipt,
         app: "invoices",
         capability: "invoices.view",
+      },
+      {
+        to: "/revenue",
+        label: "Revenue",
+        icon: TrendingUp,
+        capability: "revenue.view",
       },
     ],
   },
