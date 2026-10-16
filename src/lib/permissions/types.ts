@@ -66,6 +66,7 @@ export const CAPABILITIES = [
   "reports.view_team",
   "expenses.view",
   "invoices.view",
+  "revenue.view",
   "splitwise.view",
   "splitwise.manage_all",
   "integrations.manage",

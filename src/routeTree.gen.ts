@@ -25,6 +25,7 @@ import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as PlannerRouteImport } from './routes/planner'
 import { Route as ReportsRouteImport } from './routes/reports'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as RevenueRouteImport } from './routes/revenue'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as SplitwiseRouteImport } from './routes/splitwise'
@@ -125,6 +126,11 @@ const ReportsRoute = ReportsRouteImport.update({
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RevenueRoute = RevenueRouteImport.update({
+  id: '/revenue',
+  path: '/revenue',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SettingsRoute = SettingsRouteImport.update({
@@ -254,6 +260,7 @@ export interface FileRoutesByFullPath {
   '/planner': typeof PlannerRoute
   '/reports': typeof ReportsRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/revenue': typeof RevenueRoute
   '/settings': typeof SettingsRoute
   '/signup': typeof SignupRoute
   '/splitwise': typeof SplitwiseRoute
@@ -292,6 +299,7 @@ export interface FileRoutesByTo {
   '/planner': typeof PlannerRoute
   '/reports': typeof ReportsRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/revenue': typeof RevenueRoute
   '/settings': typeof SettingsRoute
   '/signup': typeof SignupRoute
   '/splitwise': typeof SplitwiseRoute
@@ -332,6 +340,7 @@ export interface FileRoutesById {
   '/planner': typeof PlannerRoute
   '/reports': typeof ReportsRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/revenue': typeof RevenueRoute
   '/settings': typeof SettingsRoute
   '/signup': typeof SignupRoute
   '/splitwise': typeof SplitwiseRoute
@@ -373,6 +382,7 @@ export interface FileRouteTypes {
     | '/planner'
     | '/reports'
     | '/reset-password'
+    | '/revenue'
     | '/settings'
     | '/signup'
     | '/splitwise'
@@ -411,6 +421,7 @@ export interface FileRouteTypes {
     | '/planner'
     | '/reports'
     | '/reset-password'
+    | '/revenue'
     | '/settings'
     | '/signup'
     | '/splitwise'
@@ -450,6 +461,7 @@ export interface FileRouteTypes {
     | '/planner'
     | '/reports'
     | '/reset-password'
+    | '/revenue'
     | '/settings'
     | '/signup'
     | '/splitwise'
@@ -490,6 +502,7 @@ export interface RootRouteChildren {
   PlannerRoute: typeof PlannerRoute
   ReportsRoute: typeof ReportsRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  RevenueRoute: typeof RevenueRoute
   SettingsRoute: typeof SettingsRoute
   SignupRoute: typeof SignupRoute
   SplitwiseRoute: typeof SplitwiseRoute
@@ -619,6 +632,13 @@ declare module '@tanstack/react-router' {
       path: '/reset-password'
       fullPath: '/reset-password'
       preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/revenue': {
+      id: '/revenue'
+      path: '/revenue'
+      fullPath: '/revenue'
+      preLoaderRoute: typeof RevenueRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/settings': {
@@ -808,6 +828,7 @@ const rootRouteChildren: RootRouteChildren = {
   PlannerRoute: PlannerRoute,
   ReportsRoute: ReportsRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  RevenueRoute: RevenueRoute,
   SettingsRoute: SettingsRoute,
   SignupRoute: SignupRoute,
   SplitwiseRoute: SplitwiseRoute,

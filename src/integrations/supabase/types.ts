@@ -1659,6 +1659,189 @@ export type Database = {
           },
         ]
       }
+      revenue_entries: {
+        Row: {
+          amount: number
+          client_id: string | null
+          created_at: string
+          created_by: string | null
+          currency: string
+          description: string
+          id: string
+          name: string
+          organization_id: string
+          revenue_date: string
+          source: string
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          amount: number
+          client_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          description?: string
+          id?: string
+          name: string
+          organization_id: string
+          revenue_date?: string
+          source?: string
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          amount?: number
+          client_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          description?: string
+          id?: string
+          name?: string
+          organization_id?: string
+          revenue_date?: string
+          source?: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "revenue_entries_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "revenue_entries_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "revenue_entries_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      revenue_person_shares: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          organization_id: string
+          organization_membership_id: string
+          percent: number
+          project_share_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: string
+          organization_id: string
+          organization_membership_id: string
+          percent: number
+          project_share_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          organization_id?: string
+          organization_membership_id?: string
+          percent?: number
+          project_share_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "revenue_person_shares_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "revenue_person_shares_organization_membership_id_fkey"
+            columns: ["organization_membership_id"]
+            isOneToOne: false
+            referencedRelation: "organization_memberships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "revenue_person_shares_project_share_id_fkey"
+            columns: ["project_share_id"]
+            isOneToOne: false
+            referencedRelation: "revenue_project_shares"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      revenue_project_shares: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          organization_id: string
+          people_method: string
+          percent: number
+          period_end: string | null
+          period_start: string | null
+          project_id: string
+          revenue_entry_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: string
+          organization_id: string
+          people_method?: string
+          percent: number
+          period_end?: string | null
+          period_start?: string | null
+          project_id: string
+          revenue_entry_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          organization_id?: string
+          people_method?: string
+          percent?: number
+          period_end?: string | null
+          period_start?: string | null
+          project_id?: string
+          revenue_entry_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "revenue_project_shares_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "revenue_project_shares_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "revenue_project_shares_revenue_entry_id_fkey"
+            columns: ["revenue_entry_id"]
+            isOneToOne: false
+            referencedRelation: "revenue_entries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       shared_expense_shares: {
         Row: {
           created_at: string
@@ -3272,6 +3455,7 @@ export type Database = {
         Args: { p_move_to_section_id?: string; p_section_id: string }
         Returns: Json
       }
+      delete_revenue_entry: { Args: { p_id: string }; Returns: undefined }
       delete_task: { Args: { p_task_id: string }; Returns: Json }
       delete_task_attachment: {
         Args: { p_attachment_id: string }
@@ -3459,6 +3643,7 @@ export type Database = {
         Args: { p_invitation_id: string }
         Returns: Json
       }
+      save_revenue_entry: { Args: { payload: Json }; Returns: string }
       save_shared_expense: {
         Args: { p_expense: Json; p_shares: Json }
         Returns: string
