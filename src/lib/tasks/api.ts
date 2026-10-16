@@ -376,7 +376,15 @@ export async function createTask(projectId: string, input: TaskInput): Promise<s
     }),
   );
   rpcError(error);
-  return (data as { task_id: string }).task_id;
+  const taskId = (data as { task_id: string }).task_id;
+  if (input.assigneeIds?.length) notifyAssignees(taskId);
+  return taskId;
+}
+
+function notifyAssignees(taskId: string) {
+  void import("@/lib/notifications/task-emails.functions")
+    .then(({ notifyTaskAssignees }) => notifyTaskAssignees({ data: { taskId } }))
+    .catch((err) => console.warn("Assignment email not sent", err));
 }
 
 export async function updateTask(taskId: string, input: TaskInput): Promise<void> {
@@ -454,6 +462,7 @@ export async function setTaskAssignees(taskId: string, membershipIds: string[]):
   ) {
     throw new Error("The saved assignees did not match your selection. Please try again.");
   }
+  if (normalizedIds.length) notifyAssignees(taskId);
   const task = await fetchTask(taskId);
   if (!task) throw new Error("The task could not be reloaded after assigning people.");
   return task;
