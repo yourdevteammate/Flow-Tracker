@@ -518,3 +518,67 @@ export async function fetchMyTaskTotalsForTasks(
 
 /** Timers stop automatically after this many seconds (6 hours). */
 export const MAX_TIMER_SECONDS = 21600;
+
+/* ------------------------------------------------------------------ *
+ * Timesheet export (RLS limits rows to people the reader may see)
+ * ------------------------------------------------------------------ */
+
+export interface TimeExportData {
+  entries: TimeEntryRow[];
+  clientByProject: Map<string, string>;
+  /** `${membershipId}:${periodStart}` → timesheet status */
+  timesheetStatus: Map<string, string>;
+}
+
+export async function fetchTimeExport(input: {
+  workspaceId: string;
+  membershipIds: string[];
+  fromDate: string;
+  toDate: string;
+}): Promise<TimeExportData> {
+  if (input.membershipIds.length === 0)
+    return { entries: [], clientByProject: new Map(), timesheetStatus: new Map() };
+  const { data, error } = await supabase
+    .from("time_entries")
+    .select(ENTRY_COLUMNS)
+    .eq("workspace_id", input.workspaceId)
+    .in("organization_membership_id", input.membershipIds)
+    .gte("entry_date", input.fromDate)
+    .lte("entry_date", input.toDate)
+    .is("deleted_at", null)
+    .order("entry_date", { ascending: true })
+    .limit(10000);
+  if (error) throw new Error(error.message);
+  const entries = ((data ?? []) as unknown as RawEntry[]).map(mapEntry);
+
+  const clientByProject = new Map<string, string>();
+  const projectIds = [...new Set(entries.map((e) => e.projectId).filter(Boolean))] as string[];
+  if (projectIds.length) {
+    const { data: projects } = await supabase
+      .from("projects")
+      .select("id, client_id")
+      .in("id", projectIds);
+    const clientIds = [
+      ...new Set((projects ?? []).map((p) => p.client_id).filter(Boolean)),
+    ] as string[];
+    if (clientIds.length) {
+      const { data: clients } = await supabase.from("clients").select("id, name").in("id", clientIds);
+      const names = new Map((clients ?? []).map((c) => [c.id, c.name as string]));
+      for (const p of projects ?? [])
+        if (p.client_id && names.has(p.client_id)) clientByProject.set(p.id, names.get(p.client_id)!);
+    }
+  }
+
+  const timesheetStatus = new Map<string, string>();
+  const { data: sheets } = await supabase
+    .from("timesheets")
+    .select("organization_membership_id, period_start, status")
+    .eq("workspace_id", input.workspaceId)
+    .in("organization_membership_id", input.membershipIds)
+    .gte("period_start", addDaysISO(input.fromDate, -6))
+    .lte("period_start", input.toDate);
+  for (const s of sheets ?? [])
+    timesheetStatus.set(`${s.organization_membership_id}:${s.period_start}`, s.status);
+
+  return { entries, clientByProject, timesheetStatus };
+}
