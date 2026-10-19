@@ -229,6 +229,8 @@ export function TaskDueDateControl({
   const [open, setOpen] = useState(false);
   useReleasePointerLock(open);
   useEffect(() => setValue(task.dueDate), [task.dueDate]);
+  const [start, setStart] = useState<string | null>(task.startDate);
+  useEffect(() => setStart(task.startDate), [task.startDate]);
 
   const overdue =
     value &&
@@ -248,10 +250,38 @@ export function TaskDueDateControl({
       ) : (
         <CalendarDays className="h-3.5 w-3.5 shrink-0" />
       )}
-      <span className="truncate">{value ?? "No date"}</span>
+      <span className="truncate" title={start ? `Starts ${start}` : undefined}>
+        {value ?? (start ? `Starts ${start}` : "No date")}
+      </span>
     </span>
   );
   if (!canEdit) return label;
+
+  const saveDates = async (nextStart: string | null, nextDue: string | null, close = true) => {
+    const prev = [start, value] as const;
+    setStart(nextStart);
+    setValue(nextDue);
+    if (close) setOpen(false);
+    setSaving(true);
+    try {
+      await updateTask(task.id, taskInputFrom(task, { startDate: nextStart, dueDate: nextDue }));
+      onChanged?.();
+    } catch (error) {
+      setStart(prev[0]);
+      setValue(prev[1]);
+      toast.error(errorMessage(error));
+    } finally {
+      setSaving(false);
+    }
+  };
+  const shift = (days: number) => {
+    const today = toISODate(new Date());
+    const base = start ?? value ?? today;
+    return saveDates(
+      shiftISO(start ?? (value ? null : base), days),
+      value ? shiftISO(value, days) : null,
+    );
+  };
 
   const save = async (next: string | null) => {
     const previous = value;
@@ -288,7 +318,24 @@ export function TaskDueDateControl({
           initialFocus
           className={cn("p-3 pointer-events-auto")}
         />
-        <div className="border-t border-border p-2">
+        <div className="space-y-2 border-t border-border p-2">
+          <label className="flex items-center justify-between gap-2 text-[12px] text-muted-foreground">
+            Start date
+            <Input
+              type="date"
+              value={start ?? ""}
+              onChange={(e) => void saveDates(e.target.value || null, value, false)}
+              className="h-7 w-[140px] text-[12px]"
+            />
+          </label>
+          <div className="grid grid-cols-2 gap-1">
+            <Button variant="outline" size="sm" className="h-7 text-[12px]" onClick={() => void shift(-7)}>
+              ← Previous week
+            </Button>
+            <Button variant="outline" size="sm" className="h-7 text-[12px]" onClick={() => void shift(7)}>
+              Next week →
+            </Button>
+          </div>
           <Button
             variant="ghost"
             size="sm"
@@ -296,7 +343,7 @@ export function TaskDueDateControl({
             onClick={() => void save(null)}
             disabled={!value}
           >
-            Clear date
+            Clear due date
           </Button>
         </div>
       </PopoverContent>
@@ -495,4 +542,11 @@ export function TaskTagsControl({
       </PopoverContent>
     </Popover>
   );
+}
+
+function shiftISO(iso: string | null, days: number): string | null {
+  if (!iso) return null;
+  const d = new Date(`${iso}T00:00:00`);
+  d.setDate(d.getDate() + days);
+  return toISODate(d);
 }
