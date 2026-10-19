@@ -230,8 +230,8 @@ export function TimesheetExportDialog({
                   <Calendar
                     mode="range"
                     numberOfMonths={2}
-                    defaultMonth={from ? isoToDate(from) : undefined}
-                    selected={{ from: from ? isoToDate(from) : undefined, to: to ? isoToDate(to) : undefined }}
+                    {...(from ? { defaultMonth: isoToDate(from) } : {})}
+                    selected={from ? { from: isoToDate(from), ...(to ? { to: isoToDate(to) } : {}) } : undefined}
                     onSelect={(r) => {
                       setPreset("custom");
                       setFrom(r?.from ? toISODate(r.from) : "");
