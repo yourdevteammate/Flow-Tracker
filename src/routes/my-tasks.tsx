@@ -1,4 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useOrganization } from "@/lib/auth/organization-context";
+import { addDays, weekOf } from "@/lib/time/export";
+import { toISODate } from "@/lib/time/api";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, Pencil, Timer as TimerIcon } from "lucide-react";
@@ -70,6 +73,7 @@ function MyTasksPage() {
   const queryClient = useQueryClient();
   const [bucket, setBucket] = useState<Bucket>("all");
   const [priority, setPriority] = useState<TaskPriority | "all">("all");
+  const [week, setWeek] = useState<"any" | "last" | "this" | "next">("any");
   const [search, setSearch] = useState("");
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
 
@@ -97,7 +101,18 @@ function MyTasksPage() {
     enabled: Boolean(membershipId && workspaceId),
   });
 
-  const tasks = query.data ?? [];
+  const { activeWorkspace } = useOrganization();
+  const wkStart = (activeWorkspace?.week_start ?? 1) as number;
+  const tasks = useMemo(() => {
+    const all = query.data ?? [];
+    if (week === "any") return all;
+    const cur = weekOf(toISODate(new Date()), wkStart);
+    const target = addDays(cur, week === "last" ? -7 : week === "next" ? 7 : 0);
+    return all.filter((t) => {
+      const d = t.startDate ?? t.dueDate;
+      return d ? weekOf(d, wkStart) === target : false;
+    });
+  }, [query.data, week, wkStart]);
   const taskIds = tasks.map((t) => t.id);
 
   // Own tracked time only — never anybody else's.
@@ -144,6 +159,17 @@ function MyTasksPage() {
                 <SelectItem value="upcoming">Upcoming</SelectItem>
                 <SelectItem value="overdue">Overdue</SelectItem>
                 <SelectItem value="completed">Completed</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select value={week} onValueChange={(v) => setWeek(v as typeof week)}>
+              <SelectTrigger className="h-7 w-[120px] text-[12px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="any">Any week</SelectItem>
+                <SelectItem value="last">Last week</SelectItem>
+                <SelectItem value="this">This week</SelectItem>
+                <SelectItem value="next">Next week</SelectItem>
               </SelectContent>
             </Select>
             <Select value={priority} onValueChange={(v) => setPriority(v as typeof priority)}>

@@ -80,6 +80,7 @@ import {
   type TimesheetStatus,
 } from "@/lib/timesheets/api";
 import { cn } from "@/lib/utils";
+import { TimesheetExportDialog } from "@/components/app/timesheet-export-dialog";
 import { TimeOffTab } from "./team.index";
 
 
@@ -237,6 +238,7 @@ function TeamTimePage() {
   });
 
   const allMembers = membersQuery.data ?? [];
+  const [exportOpen, setExportOpen] = useState(false);
 
   // Team filtering picks members; entries are still counted once per member.
   const members = useMemo(() => {
@@ -293,12 +295,27 @@ function TeamTimePage() {
 
   return (
     <div className="space-y-4">
+      <TimesheetExportDialog
+        open={exportOpen}
+        onOpenChange={setExportOpen}
+        workspaceId={workspaceId ?? null}
+        weekStart={weekStart}
+        people={allMembers.map((m) => ({ membershipId: m.membershipId, name: m.name }))}
+        allowPicker
+        organizationName={activeOrganization?.name ?? ""}
+        workspaceName={activeWorkspace?.name ?? ""}
+      />
       <PageHeader
         title="Team Time"
         actions={
-          <Button size="sm" variant="outline" onClick={exportCsv} disabled={entries.length === 0}>
-            <Download className="mr-1.5 h-3.5 w-3.5" /> Export CSV
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button size="sm" variant="outline" onClick={exportCsv} disabled={entries.length === 0}>
+              <Download className="mr-1.5 h-3.5 w-3.5" /> Export CSV
+            </Button>
+            <Button size="sm" onClick={() => setExportOpen(true)} disabled={allMembers.length === 0}>
+              <Download className="mr-1.5 h-3.5 w-3.5" /> Download timesheets
+            </Button>
+          </div>
         }
       />
 

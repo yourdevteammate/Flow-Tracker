@@ -16,6 +16,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TimeTargetPicker, type TimeTarget } from "./time-target-picker";
+import { weekOf } from "@/lib/time/export";
 import { parseClockInput, parseDurationInput } from "@/lib/format";
 import {
   createTimeEntry,
@@ -170,6 +171,11 @@ export function TimeEntryFormDialog({
               onChange={(e) => setDate(e.target.value)}
               className="h-8 text-[13px]"
             />
+            {entry && date && weekOf(date) !== weekOf(entry.entryDate) ? (
+              <p className="text-[11px] text-muted-foreground">
+                This moves the time to the week of {weekOf(date)}. Weeks already submitted or approved can't be changed.
+              </p>
+            ) : null}
           </div>
 
           <Tabs value={mode} onValueChange={(v) => setMode(v as "duration" | "interval")}>

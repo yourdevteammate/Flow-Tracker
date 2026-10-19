@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, Clock, Copy, Pencil, Play, Plus, Square, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Clock, Copy, Download, Pencil, Play, Plus, Square, Trash2 } from "lucide-react";
+import { TimesheetExportDialog } from "@/components/app/timesheet-export-dialog";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -91,8 +92,9 @@ const approvalTone = (s: TimeEntryRow["approvalStatus"]) =>
   s === "approved" ? "success" : s === "submitted" ? "warning" : s === "rejected" ? "danger" : "neutral";
 
 function MyTimePage() {
-  const { membershipId, workspaceId } = useIdentity();
-  const { activeWorkspace } = useOrganization();
+  const { membershipId, workspaceId, name: myName } = useIdentity();
+  const { activeWorkspace, activeOrganization } = useOrganization();
+  const [exportOpen, setExportOpen] = useState(false);
   const perms = usePermissions();
   const qc = useQueryClient();
 
@@ -354,6 +356,16 @@ function MyTimePage() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
+      <TimesheetExportDialog
+        open={exportOpen}
+        onOpenChange={setExportOpen}
+        workspaceId={workspaceId}
+        weekStart={weekStart}
+        people={membershipId ? [{ membershipId, name: myName }] : []}
+        allowPicker={false}
+        organizationName={activeOrganization?.name ?? ""}
+        workspaceName={activeWorkspace?.name ?? ""}
+      />
       <PageHeader
         title="My Time"
         actions={
@@ -389,6 +401,9 @@ function MyTimePage() {
             <span className="text-xs text-muted-foreground">
               {longDayLabel(anchor)} – {longDayLabel(rangeEnd)}
             </span>
+            <Button size="sm" variant="outline" className="h-7 gap-1 text-xs" onClick={() => setExportOpen(true)}>
+              <Download className="h-3.5 w-3.5" /> Download
+            </Button>
             {canAdd ? (
               <Button size="sm" className="h-7 gap-1 text-xs" onClick={() => openAdd({})}>
                 <Plus className="h-3.5 w-3.5" /> Add time
