@@ -340,9 +340,12 @@ async function buildPdf(
   }
 
   doc.addPage();
+  let firstOnPage = true;
   for (const g of groupEntries(entries, groupBy, weekStart)) {
+    const startY = firstOnPage ? 40 : y();
+    firstOnPage = false;
     autoTable(doc, {
-      startY: (doc as WithTable).lastAutoTable && doc.getNumberOfPages() > 1 && y() > 60 ? y() : 40,
+      startY,
       head: [[{ content: `${g.label}  ·  ${fmtH(g.seconds)} h`, colSpan: EXPORT_COLUMNS.length }], [...EXPORT_COLUMNS]],
       body: g.entries.map((e) => entryRow(e, weekStart).map(String)),
       styles: { fontSize: 7 },
