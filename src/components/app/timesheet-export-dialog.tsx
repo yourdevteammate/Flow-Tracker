@@ -105,9 +105,9 @@ export function TimesheetExportDialog({
 
   const run = async () => {
     if (!workspaceId) return;
-    if (!from || !to || from > to) return toast.error("Choose a valid date range");
+    if (!from || !to || from > to) { toast.error("Choose a valid date range"); return; }
     const selected = person === "all" ? people : people.filter((p) => p.membershipId === person);
-    if (selected.length === 0) return toast.error("No one to export");
+    if (selected.length === 0) { toast.error("No one to export"); return; }
     setBusy(true);
     try {
       const data = await fetchTimeExport({
