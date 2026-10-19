@@ -176,3 +176,41 @@ export function buildCsv(entries: ExportEntry[], weekStart = 1): string {
   lines.push(["Total", "", "", "", "", "", "", "", "", hours(totals(entries).seconds), "", ""].join(","));
   return "\uFEFF" + lines.join("\n");
 }
+
+export type RangePreset =
+  | "this_week" | "last_week" | "last_7" | "last_15" | "this_month" | "last_month" | "last_30" | "last_n" | "custom";
+
+export const MAX_RANGE_DAYS = 366;
+
+/** Inclusive day count between two ISO dates. */
+export function daysBetween(from: string, to: string): number {
+  return Math.round((parse(to).getTime() - parse(from).getTime()) / 86_400_000) + 1;
+}
+
+/** Resolve a preset to [from, to] (inclusive). `today` is YYYY-MM-DD. */
+export function rangeFor(p: RangePreset, today: string, weekStart = 1, nDays = 15): [string, string] {
+  const wk = weekOf(today, weekStart);
+  const [y, m] = today.split("-").map(Number) as [number, number];
+  const monthStart = (yy: number, mm: number) => fmt(new Date(Date.UTC(yy, mm - 1, 1)));
+  const monthEnd = (yy: number, mm: number) => fmt(new Date(Date.UTC(yy, mm, 0)));
+  const lastN = (n: number) => [addDays(today, -(Math.max(1, Math.floor(n)) - 1)), today] as [string, string];
+  switch (p) {
+    case "this_week": return [wk, addDays(wk, 6)];
+    case "last_week": return [addDays(wk, -7), addDays(wk, -1)];
+    case "last_7": return lastN(7);
+    case "last_15": return lastN(15);
+    case "last_30": return lastN(30);
+    case "last_n": return lastN(nDays);
+    case "this_month": return [monthStart(y, m), monthEnd(y, m)];
+    case "last_month": return [monthStart(y, m - 1), monthEnd(y, m - 1)];
+    default: return [today, today];
+  }
+}
+
+/** null when valid, otherwise a user-facing reason. */
+export function validateRange(from: string, to: string): string | null {
+  if (!from || !to) return "Choose a start and end date";
+  if (from > to) return "End date is before start date";
+  if (daysBetween(from, to) > MAX_RANGE_DAYS) return "Choose a range of one year or less";
+  return null;
+}

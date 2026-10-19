@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
-import { Download, Loader2 } from "lucide-react";
+import { CalendarIcon, Download, Loader2 } from "lucide-react";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,6 +24,10 @@ import { fetchTimeExport, toISODate } from "@/lib/time/api";
 import {
   EXPORT_COLUMNS,
   addDays,
+  daysBetween,
+  rangeFor,
+  validateRange,
+  type RangePreset,
   buildCsv,
   entryRow,
   groupEntries,
@@ -33,7 +39,7 @@ import {
   type ExportGroupBy,
 } from "@/lib/time/export";
 
-type Preset = "this_week" | "last_week" | "this_month" | "last_month" | "custom";
+type Preset = RangePreset;
 type Format = "pdf" | "xlsx" | "csv" | "sheets";
 
 export interface ExportPerson {
@@ -41,16 +47,8 @@ export interface ExportPerson {
   name: string;
 }
 
-function presetRange(p: Preset, weekStart: number): [string, string] {
-  const today = toISODate(new Date());
-  const wk = weekOf(today, weekStart);
-  if (p === "this_week") return [wk, addDays(wk, 6)];
-  if (p === "last_week") return [addDays(wk, -7), addDays(wk, -1)];
-  const d = new Date();
-  if (p === "this_month")
-    return [toISODate(new Date(d.getFullYear(), d.getMonth(), 1)), toISODate(new Date(d.getFullYear(), d.getMonth() + 1, 0))];
-  return [toISODate(new Date(d.getFullYear(), d.getMonth() - 1, 1)), toISODate(new Date(d.getFullYear(), d.getMonth(), 0))];
-}
+const isoToDate = (iso: string) => { const [y, m, d] = iso.split("-").map(Number); return new Date(y!, m! - 1, d!); };
+const pretty = (iso: string) => isoToDate(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 
 function downloadBlob(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
@@ -91,13 +89,17 @@ export function TimesheetExportDialog({
   const [format, setFormat] = useState<Format>("pdf");
   const [person, setPerson] = useState<string>("all");
   const [busy, setBusy] = useState(false);
+  const [nDays, setNDays] = useState(15);
+  const [calOpen, setCalOpen] = useState(false);
 
   useEffect(() => {
     if (preset === "custom") return;
-    const [f, t] = presetRange(preset, weekStart);
+    const [f, t] = rangeFor(preset, toISODate(new Date()), weekStart, nDays);
     setFrom(f);
     setTo(t);
-  }, [preset, weekStart]);
+  }, [preset, weekStart, nDays]);
+
+  const rangeError = validateRange(from, to);
 
   useEffect(() => {
     if (open) setPerson(allowPicker ? "all" : (people[0]?.membershipId ?? "all"));
@@ -105,7 +107,7 @@ export function TimesheetExportDialog({
 
   const run = async () => {
     if (!workspaceId) return;
-    if (!from || !to || from > to) { toast.error("Choose a valid date range"); return; }
+    if (rangeError) { toast.error(rangeError); return; }
     const selected = person === "all" ? people : people.filter((p) => p.membershipId === person);
     if (selected.length === 0) { toast.error("No one to export"); return; }
     setBusy(true);
@@ -196,17 +198,53 @@ export function TimesheetExportDialog({
               <SelectContent>
                 <SelectItem value="this_week">This week</SelectItem>
                 <SelectItem value="last_week">Last week</SelectItem>
+                <SelectItem value="last_7">Last 7 days</SelectItem>
+                <SelectItem value="last_15">Last 15 days</SelectItem>
+                <SelectItem value="last_30">Last 30 days</SelectItem>
                 <SelectItem value="this_month">This month</SelectItem>
                 <SelectItem value="last_month">Last month</SelectItem>
+                <SelectItem value="last_n">Last … days</SelectItem>
                 <SelectItem value="custom">Custom range</SelectItem>
               </SelectContent>
             </Select>
-            <div className="grid grid-cols-2 gap-2">
+            {preset === "last_n" ? (
+              <div className="flex items-center gap-2 text-[13px]">
+                <span>Last</span>
+                <Input type="number" min={1} max={366} aria-label="Number of days" value={nDays} className="h-8 w-20 text-[13px]"
+                  onChange={(e) => setNDays(Math.min(366, Math.max(1, Number(e.target.value) || 1)))} />
+                <span>days</span>
+              </div>
+            ) : null}
+            <div className="grid grid-cols-[1fr_1fr_auto] gap-2">
               <Input type="date" aria-label="From" value={from} className="h-8 text-[13px]"
                 onChange={(e) => { setPreset("custom"); setFrom(e.target.value); }} />
               <Input type="date" aria-label="To" value={to} className="h-8 text-[13px]"
                 onChange={(e) => { setPreset("custom"); setTo(e.target.value); }} />
+              <Popover open={calOpen} onOpenChange={setCalOpen}>
+                <PopoverTrigger asChild>
+                  <Button variant="outline" size="sm" className="h-8 w-8 p-0" aria-label="Pick range on calendar">
+                    <CalendarIcon className="h-3.5 w-3.5" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="end">
+                  <Calendar
+                    mode="range"
+                    numberOfMonths={2}
+                    {...(from ? { defaultMonth: isoToDate(from) } : {})}
+                    selected={from ? { from: isoToDate(from), ...(to ? { to: isoToDate(to) } : {}) } : undefined}
+                    onSelect={(r) => {
+                      setPreset("custom");
+                      setFrom(r?.from ? toISODate(r.from) : "");
+                      setTo(r?.to ? toISODate(r.to) : r?.from ? toISODate(r.from) : "");
+                    }}
+                    className="p-3 pointer-events-auto"
+                  />
+                </PopoverContent>
+              </Popover>
             </div>
+            <p className={rangeError ? "text-[12px] text-destructive" : "text-[12px] text-muted-foreground"}>
+              {rangeError ?? `${pretty(from)} – ${pretty(to)} · ${daysBetween(from, to)} day${daysBetween(from, to) === 1 ? "" : "s"}`}
+            </p>
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div className="space-y-1.5">
@@ -236,7 +274,7 @@ export function TimesheetExportDialog({
         </div>
         <DialogFooter>
           <Button variant="outline" size="sm" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button size="sm" onClick={() => void run()} disabled={busy}>
+          <Button size="sm" onClick={() => void run()} disabled={busy || !!rangeError}>
             {busy ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Download className="mr-1.5 h-3.5 w-3.5" />}
             Download
           </Button>

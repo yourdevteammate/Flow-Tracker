@@ -56,3 +56,23 @@ describe("timesheet export", () => {
     expect(csv.trim().split("\n").at(-1)).toContain("1.5");
   });
 });
+
+import { daysBetween, rangeFor, validateRange } from "./export";
+describe("export date ranges", () => {
+  it("last 15 days ending 19 Oct is 5–19 Oct", () => {
+    expect(rangeFor("last_15", "2026-10-19")).toEqual(["2026-10-05", "2026-10-19"]);
+  });
+  it("last N days with N=1 is today only", () => {
+    expect(rangeFor("last_n", "2026-10-19", 1, 1)).toEqual(["2026-10-19", "2026-10-19"]);
+  });
+  it("1–15 Oct is 15 days", () => {
+    expect(daysBetween("2026-10-01", "2026-10-15")).toBe(15);
+  });
+  it("rejects ranges over 366 days", () => {
+    expect(validateRange("2025-01-01", "2026-10-19")).not.toBeNull();
+    expect(validateRange("2026-10-01", "2026-10-15")).toBeNull();
+  });
+  it("last month from January is December of prior year", () => {
+    expect(rangeFor("last_month", "2026-01-10")).toEqual(["2025-12-01", "2025-12-31"]);
+  });
+});
