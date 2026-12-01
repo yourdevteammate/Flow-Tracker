@@ -3582,6 +3582,18 @@ export type Database = {
           weekly_capacity_minutes: number
         }[]
       }
+      list_pending_timesheet_approvals: {
+        Args: { p_workspace_id: string }
+        Returns: {
+          id: string
+          member_name: string
+          membership_id: string
+          period_end: string
+          period_start: string
+          submitted_at: string
+          total_seconds: number
+        }[]
+      }
       move_task: {
         Args: { p_position?: number; p_section_id?: string; p_task_id: string }
         Returns: Json

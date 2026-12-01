@@ -23,6 +23,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
+  ConfirmDialog,
   EmptyState,
   PageHeader,
   Panel,
@@ -58,6 +59,8 @@ export const Route = createFileRoute("/planner")({
         property: "og:description",
         content: "Plan assignments per member and day and spot overbooking before it happens.",
       },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: GuardedPlannerPage,
@@ -70,6 +73,7 @@ function PlannerPage() {
   const week = useWeek();
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(week.start, i)), [week.start]);
   const [open, setOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<PlannerAssignmentRow | null>(null);
   const [prefill, setPrefill] = useState<{ membershipId: string; date: string } | null>(null);
 
   const organizationId = activeOrganization?.id ?? null;
@@ -234,7 +238,7 @@ function PlannerPage() {
                                     <AssignmentChip
                                       key={a.id}
                                       assignment={a}
-                                      onDelete={() => deleteMutation.mutate(a.id)}
+                                      onDelete={() => { if (!deleteMutation.isPending) setDeleteTarget(a); }}
                                     />
                                   ))}
                                   {perms.canManageProjects ? (
@@ -272,6 +276,10 @@ function PlannerPage() {
         </Tabs>
       </div>
 
+      <ConfirmDialog open={!!deleteTarget} onOpenChange={(open) => { if (!open) setDeleteTarget(null); }} title="Delete planner assignment?"
+        description="The entire scheduled assignment, including all its planned days and hours, will be removed. Recorded time is not affected."
+        destructive confirmLabel="Delete assignment" pending={deleteMutation.isPending}
+        onConfirm={() => { if (deleteTarget && !deleteMutation.isPending) deleteMutation.mutate(deleteTarget.id); }} />
       <AssignmentDialog
         open={open}
         onOpenChange={setOpen}

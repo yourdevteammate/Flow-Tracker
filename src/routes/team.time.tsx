@@ -1,3 +1,5 @@
+import { PendingApprovalsInbox } from "@/components/app/pending-approvals-inbox";
+import { MemberDayBreakdown, EntryCard } from "@/components/app/member-day-breakdown";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { createFileRoute, useRouterState } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -35,7 +37,6 @@ import { ROLE_LABEL } from "@/lib/permissions";
 import { formatDuration, formatStopwatch } from "@/lib/format";
 import {
   APPROVAL_LABEL,
-  SOURCE_LABEL,
   addDaysISO,
   fromISODate,
   weekDays,
@@ -76,6 +77,7 @@ import {
   rejectTimesheet,
   reopenTimesheet,
   timesheetTone,
+  type PendingTimesheetApproval,
   type TimesheetRecord,
   type TimesheetStatus,
 } from "@/lib/timesheets/api";
@@ -602,6 +604,11 @@ function TeamTimePage() {
         <TabsContent value="approvals" className="mt-3">
           <ApprovalsTab
             workspaceId={workspaceId}
+            onSelectPeriod={(sheet) => {
+              setRangeStart(sheet.periodStart);
+              setRangeEnd(sheet.periodEnd);
+              setMemberId("all"); setTeamId("all"); setProjectId("all"); setTaskId("all"); setStatus("all");
+            }}
             periodStart={rangeStart}
             weekStart={weekStart}
             rows={rows}
@@ -617,33 +624,7 @@ function TeamTimePage() {
       </Tabs>
 
 
-      <Sheet open={!!drill} onOpenChange={(o) => !o && setDrill(null)}>
-        <SheetContent className="w-full sm:max-w-md">
-          {drill && (
-            <>
-              <SheetHeader>
-                <SheetTitle>{drill.row.member.name}</SheetTitle>
-                <SheetDescription>
-                  {fromISODate(drill.day).toLocaleDateString(undefined, {
-                    weekday: "long",
-                    month: "short",
-                    day: "numeric",
-                  })}{" "}
-                  · Total {formatDuration(drill.row.byDay[drill.day] ?? 0)}
-                </SheetDescription>
-              </SheetHeader>
-              <div className="mt-4 space-y-3">
-                {(drill.row.entriesByDay[drill.day] ?? []).map((e) => (
-                  <EntryCard key={e.id} entry={e} />
-                ))}
-              </div>
-              <p className="mt-4 text-[11px] text-muted-foreground">
-                Read-only. Other people's time can't be edited here.
-              </p>
-            </>
-          )}
-        </SheetContent>
-      </Sheet>
+      <MemberDayBreakdown drill={drill} onClose={() => setDrill(null)} />
     </div>
   );
 }
@@ -724,42 +705,12 @@ function MemberBreakdown({ entries }: { entries: TeamTimeEntry[] }) {
   );
 }
 
-function EntryCard({ entry, compact }: { entry: TeamTimeEntry; compact?: boolean }) {
-  return (
-    <div className={cn("rounded-md border border-border bg-surface p-2", compact && "p-1.5")}>
-      <div className="flex items-center justify-between gap-2 text-[12px]">
-        <span className="font-medium">{entry.taskTitle ?? entry.projectName ?? "No project"}</span>
-        <span className="tabular-nums">{formatDuration(entry.durationSeconds)}</span>
-      </div>
-      <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
-        <span>{entry.entryDate}</span>
-        {entry.startedAt && entry.endedAt && (
-          <span>
-            {new Date(entry.startedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-            {" – "}
-            {new Date(entry.endedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-          </span>
-        )}
-        <StatusBadge tone="neutral">{SOURCE_LABEL[entry.source]}</StatusBadge>
-        <StatusBadge tone={statusTone(entry.approvalStatus)}>
-          {APPROVAL_LABEL[entry.approvalStatus]}
-        </StatusBadge>
-      </div>
-      {(entry.description || entry.note) && (
-        <p className="mt-1 text-[11px] text-muted-foreground">
-          {entry.description}
-          {entry.note ? ` — ${entry.note}` : ""}
-        </p>
-      )}
-    </div>
-  );
-}
-
 /* ------------------------------------------------------------------ *
  * Approvals — weekly timesheets, reviewed read-only
  * ------------------------------------------------------------------ */
 
 function ApprovalsTab({
+  onSelectPeriod,
   workspaceId,
   periodStart,
   weekStart,
@@ -767,6 +718,7 @@ function ApprovalsTab({
   entries,
   days,
 }: {
+  onSelectPeriod: (sheet: PendingTimesheetApproval) => void;
   workspaceId: string;
   periodStart: string;
   weekStart: number;
@@ -836,19 +788,24 @@ function ApprovalsTab({
     return statusFilter === "all" || status === statusFilter;
   });
 
+  const inbox = <PendingApprovalsInbox workspaceId={workspaceId} onSelect={(sheet) => { setReview(null); setStatusFilter("all"); onSelectPeriod(sheet); }} />;
+
   if (!isWeekStart) {
     return (
+      <div className="space-y-3">{inbox}
       <Panel>
         <p className="text-[13px] text-muted-foreground">
           Timesheets are weekly. Use the week controls above (or set the start date to the first day
           of a week) to review submissions.
         </p>
       </Panel>
+      </div>
     );
   }
 
   return (
     <>
+      <div className="mb-3">{inbox}</div>
       <Panel bodyClassName="p-0">
         <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
           <span className="text-[12px] text-muted-foreground">

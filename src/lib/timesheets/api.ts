@@ -97,6 +97,32 @@ export async function fetchWorkspaceTimesheets(input: {
   return ((data ?? []) as RawTimesheet[]).map(map);
 }
 
+export interface PendingTimesheetApproval {
+  id: string;
+  membershipId: string;
+  memberName: string;
+  periodStart: string;
+  periodEnd: string;
+  submittedAt: string | null;
+  totalSeconds: number;
+}
+
+/** All eligible submitted weeks, with live time-entry totals and caller RLS. */
+export async function fetchPendingTimesheetApprovals(workspaceId: string): Promise<PendingTimesheetApproval[]> {
+  const rows: PendingTimesheetApproval[] = [];
+  const pageSize = 500;
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await supabase.rpc("list_pending_timesheet_approvals", { p_workspace_id: workspaceId }).range(offset, offset + pageSize - 1);
+    if (error) throw new Error(error.message);
+    for (const row of data ?? []) rows.push({
+      id: row.id, membershipId: row.membership_id, memberName: row.member_name,
+      periodStart: row.period_start, periodEnd: row.period_end, submittedAt: row.submitted_at,
+      totalSeconds: Number(row.total_seconds),
+    });
+    if ((data?.length ?? 0) < pageSize) return rows;
+  }
+}
+
 /* ------------------------------------------------------------------ *
  * Writes — the database re-checks every rule below
  * ------------------------------------------------------------------ */

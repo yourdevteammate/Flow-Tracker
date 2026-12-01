@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { StatusBadge } from "@/components/app/common";
 import { cn } from "@/lib/utils";
-import { toISODate } from "@/lib/time/api";
+import { fromISODate, toISODate } from "@/lib/time/api";
 import {
   TASK_PRIORITIES,
   TASK_PRIORITY_LABEL,
@@ -232,7 +232,7 @@ export function TaskDueDateControl({
     value &&
     task.status !== "completed" &&
     task.status !== "cancelled" &&
-    new Date(value) < new Date(new Date().toDateString());
+    value < toISODate(new Date());
 
   const label = (
     <span
@@ -309,7 +309,7 @@ export function TaskDueDateControl({
       <PopoverContent className="w-auto p-0" align="start">
         <Calendar
           mode="single"
-          selected={value ? new Date(`${value}T00:00:00`) : undefined}
+          selected={value ? fromISODate(value) : undefined}
           onSelect={(date) => void save(date ? toISODate(date) : null)}
           initialFocus
           className={cn("p-3 pointer-events-auto")}
@@ -542,7 +542,7 @@ export function TaskTagsControl({
 
 function shiftISO(iso: string | null, days: number): string | null {
   if (!iso) return null;
-  const d = new Date(`${iso}T00:00:00`);
+  const d = fromISODate(iso);
   d.setDate(d.getDate() + days);
   return toISODate(d);
 }

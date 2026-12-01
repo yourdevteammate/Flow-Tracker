@@ -12,3 +12,8 @@
 - Task updates merge database values with partial edits and use update_task_patch for explicit null clearing; the legacy update_task signature preserves omitted/null values for compatibility.
 - Timer controls use switchTimer and TIMER_QUERY_KEYS; start_timer performs the stop/start transaction under an organization-membership lock so UI cache state cannot permit duplicate timers.
 - Workspace UI reads authenticated organization identity and shared workspace settings only; do not restore a browser mock database as a fallback.
+
+- Dashboard and Team Time share the read-only MemberDayBreakdown; member drilldowns never write time records.
+- Settings text/number fields keep controlled drafts synchronized to server values and workspace identity; the shared settings/form guard prevents unloaded, unchanged, or stale-workspace blur writes.
+- Pending approvals use a caller-RLS, security-invoker RPC with existing approval eligibility checks and live entry totals; the persisted pending status is `submitted`.
+- Expense dialog uses shared validation for disabled saves and submit guards, aligned to existing split-total tolerance; no new UI library is required.

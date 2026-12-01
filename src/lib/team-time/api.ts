@@ -375,3 +375,8 @@ export function csvForEntries(
   }
   return lines.join("\n");
 }
+
+/** Only the viewer's own cell may enter the personal time-entry form. */
+export function dashboardCellAction(viewerMembershipId: string | null, targetMembershipId: string): "personal" | "read-only" {
+  return viewerMembershipId && viewerMembershipId === targetMembershipId ? "personal" : "read-only";
+}

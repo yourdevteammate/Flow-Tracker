@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Blocks, Loader2, PlugZap, RefreshCw, Settings2, Unplug } from "lucide-react";
 import { toast } from "sonner";
-import { PageHeader, Panel, EmptyState } from "@/components/app/common";
+import { ConfirmDialog, PageHeader, Panel, EmptyState } from "@/components/app/common";
 import { RequirePermission } from "@/components/app/permission";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -96,6 +96,7 @@ function IntegrationsPage() {
   const workspaceId = activeWorkspace?.id ?? null;
   const [busy, setBusy] = useState<string | null>(null);
   const [configureId, setConfigureId] = useState<string | null>(null);
+  const [disconnectTarget, setDisconnectTarget] = useState<ConnectionRow | null>(null);
 
   const connectionsQuery = useQuery({
     queryKey: ["integration-connections", orgId],
@@ -294,6 +295,11 @@ function IntegrationsPage() {
 
   return (
     <div>
+      <ConfirmDialog open={!!disconnectTarget} onOpenChange={(open) => { if (!open) setDisconnectTarget(null); }}
+        title={`Disconnect ${disconnectTarget ? providerLabel(disconnectTarget.provider) : "Asana"}?`}
+        description="Syncing will stop and this connection will be removed. All previously imported projects, tasks, and tracked time remain in Flowtracker."
+        destructive confirmLabel="Disconnect" pending={disconnect.isPending}
+        onConfirm={() => { if (disconnectTarget && !disconnect.isPending) disconnect.mutate(disconnectTarget.id); }} />
       <PageHeader title="Integrations" />
 
       <div className="p-4">
@@ -390,7 +396,7 @@ function IntegrationsPage() {
                             variant="outline"
                             className="h-8"
                             disabled={!canManage || disconnect.isPending}
-                            onClick={() => disconnect.mutate(connection.id)}
+                            onClick={() => setDisconnectTarget(connection)}
                           >
                             <Unplug className="mr-1.5 h-3.5 w-3.5" />
                             Disconnect

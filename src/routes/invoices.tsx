@@ -537,6 +537,7 @@ function InvoiceDetail({
   const { activeOrganization } = useOrganization();
   const organizationName = activeOrganization?.name ?? "";
   const [payment, setPayment] = useState("");
+  const [removeTarget, setRemoveTarget] = useState<{ id: string; description: string } | null>(null);
 
   const detailQuery = useQuery({
     queryKey: ["invoice-detail", invoiceId],
@@ -722,7 +723,9 @@ function InvoiceDetail({
                             size="icon"
                             variant="ghost"
                             className="h-6 w-6"
-                            onClick={() => removeItem.mutate(item.id)}
+                            disabled={removeItem.isPending}
+                            aria-label={`Delete line item: ${item.description}`}
+                            onClick={() => setRemoveTarget(item)}
                           >
                             <Trash2 className="h-3 w-3" />
                           </Button>
@@ -864,6 +867,10 @@ function InvoiceDetail({
           </>
         )}
       </DialogContent>
+      <ConfirmDialog open={!!removeTarget} onOpenChange={(open) => { if (!open) setRemoveTarget(null); }} title="Delete invoice line item?"
+        description={`“${removeTarget?.description ?? "This item"}” will be removed and the invoice total will change.`}
+        destructive confirmLabel="Delete line item" pending={removeItem.isPending}
+        onConfirm={() => { if (removeTarget && !removeItem.isPending) removeItem.mutate(removeTarget.id); }} />
     </Dialog>
   );
 }

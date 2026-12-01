@@ -1,3 +1,4 @@
+import { toISODate } from "@/lib/time/api";
 import { supabase } from "@/integrations/supabase/client";
 
 export type InvoiceStatus = "draft" | "sent" | "paid" | "partially_paid" | "void";
@@ -364,7 +365,6 @@ export async function createInvoice(input: CreateInvoiceInput): Promise<string> 
   const issueDate = new Date();
   const dueDate = new Date(issueDate);
   dueDate.setDate(dueDate.getDate() + (input.dueInDays ?? 30));
-  const toIso = (d: Date) => d.toISOString().slice(0, 10);
 
   const { data: invoiceData, error: invoiceError } = await supabase
     .from("invoices")
@@ -373,8 +373,8 @@ export async function createInvoice(input: CreateInvoiceInput): Promise<string> 
       workspace_id: input.workspaceId,
       invoice_number: number,
       client_id: input.clientId,
-      issue_date: toIso(issueDate),
-      due_date: toIso(dueDate),
+      issue_date: toISODate(issueDate),
+      due_date: toISODate(dueDate),
       period_start: input.periodStart,
       period_end: input.periodEnd,
       currency: input.currency,
@@ -463,7 +463,7 @@ export async function deleteInvoice(invoiceId: string): Promise<void> {
 export async function duplicateInvoice(invoiceId: string, createdByMembershipId: string | null): Promise<string> {
   const detail = await fetchInvoiceDetail(invoiceId);
   const number = await nextInvoiceNumber(detail.invoice.organizationId);
-  const issueDate = new Date().toISOString().slice(0, 10);
+  const issueDate = toISODate(new Date());
 
   const { data, error } = await supabase
     .from("invoices")

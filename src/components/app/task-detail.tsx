@@ -625,6 +625,7 @@ function Subtasks({
 function Comments({ taskId, canEdit }: { taskId: string; canEdit: boolean }) {
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState("");
+  const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
   const [editing, setEditing] = useState<{ id: string; content: string } | null>(null);
   const query = useQuery({
     queryKey: ["task-comments", taskId],
@@ -657,6 +658,10 @@ function Comments({ taskId, canEdit }: { taskId: string; canEdit: boolean }) {
   const comments = query.data ?? [];
   return (
     <div className="space-y-3">
+      <ConfirmDialog open={!!deleteTarget} onOpenChange={(open) => { if (!open) setDeleteTarget(null); }} title="Delete comment?"
+        description="The comment and its contents will be removed from this task."
+        destructive confirmLabel="Delete comment" pending={remove.isPending}
+        onConfirm={() => { if (deleteTarget && !remove.isPending) remove.mutate(deleteTarget); }} />
       {comments.map((c) => (
         <div key={c.id} className="rounded border border-border p-2.5">
           <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
@@ -711,7 +716,8 @@ function Comments({ taskId, canEdit }: { taskId: string; canEdit: boolean }) {
             <button
               type="button"
               className="text-muted-foreground hover:underline"
-              onClick={() => remove.mutate(c.id)}
+              disabled={remove.isPending}
+              onClick={() => setDeleteTarget(c.id)}
             >
               Delete
             </button>
@@ -746,6 +752,7 @@ function Comments({ taskId, canEdit }: { taskId: string; canEdit: boolean }) {
 
 function Attachments({ task, canEdit }: { task: TaskRow; canEdit: boolean }) {
   const queryClient = useQueryClient();
+  const [deleteTarget, setDeleteTarget] = useState<Parameters<typeof deleteTaskAttachment>[0] | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const query = useQuery({
     queryKey: ["task-attachments", task.id],
@@ -778,6 +785,10 @@ function Attachments({ task, canEdit }: { task: TaskRow; canEdit: boolean }) {
   const files = query.data ?? [];
   return (
     <div className="space-y-2">
+      <ConfirmDialog open={!!deleteTarget} onOpenChange={(open) => { if (!open) setDeleteTarget(null); }} title="Permanently delete attachment?"
+        description={`“${deleteTarget?.fileName ?? "This file"}” is permanently removed from storage and detached from this task. This cannot be undone.`}
+        destructive confirmLabel="Permanently delete file" pending={remove.isPending}
+        onConfirm={() => { if (deleteTarget && !remove.isPending) remove.mutate(deleteTarget); }} />
       {files.map((f) => (
         <div key={f.id} className="flex items-center gap-2 rounded border border-border p-2">
           <Paperclip className="h-3.5 w-3.5 text-muted-foreground" />
@@ -787,7 +798,7 @@ function Attachments({ task, canEdit }: { task: TaskRow; canEdit: boolean }) {
             <Download className="h-3.5 w-3.5" />
           </Button>
           {canEdit ? (
-            <Button size="sm" variant="ghost" className="h-7" onClick={() => remove.mutate(f)}>
+            <Button size="sm" variant="ghost" className="h-7" disabled={remove.isPending} aria-label={`Delete ${f.fileName}`} onClick={() => setDeleteTarget(f)}>
               <Trash2 className="h-3.5 w-3.5" />
             </Button>
           ) : null}

@@ -1,3 +1,4 @@
+import { toISODate } from "@/lib/time/api";
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -441,7 +442,7 @@ function progressOf(p: ProjectRow) {
 function isOverdue(p: ProjectRow) {
   if (!p.dueDate) return false;
   if (p.status === "completed" || p.status === "archived") return false;
-  return new Date(p.dueDate) < new Date(new Date().toDateString());
+  return p.dueDate < toISODate(new Date());
 }
 
 function ProjectRowView({

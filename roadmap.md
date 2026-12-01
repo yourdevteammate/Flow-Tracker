@@ -16,3 +16,13 @@
 - [x] 5. Distinguish current navigation from open panel
 - [x] 6. Remove legacy mock database and verify clean startup
 - [ ] Signed-in manual acceptance checks for the six fixes — blocked: user-managed Supabase cannot supply a preview sign-in session; database rollback tests and signed-out startup verified instead.
+
+## Current request: fixes 7–12
+- [x] 7. Read-only dashboard member drilldown
+- [x] 8. Loaded, controlled settings fields
+- [x] 9. Confirm the six listed destructive actions; inventory others
+- [x] 10. All-weeks pending approval inbox
+- [x] 11. Local calendar dates and parsing
+- [x] 12. Expense validation and disabled invalid saves
+- [x] Verify targeted tests, preview, and document manual checks
+- [ ] Signed-in acceptance for fixes 7–12 — blocked: user-managed Supabase cannot supply a preview sign-in session; use the manual checklist.

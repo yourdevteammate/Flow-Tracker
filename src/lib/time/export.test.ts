@@ -76,3 +76,19 @@ describe("export date ranges", () => {
     expect(rangeFor("last_month", "2026-01-10")).toEqual(["2025-12-01", "2025-12-31"]);
   });
 });
+
+import { toISODate, fromISODate } from "./api";
+describe("calendar dates without UTC drift", () => {
+  it("keeps local midnight and late-night dates unchanged", () => {
+    expect(toISODate(new Date(2026, 11, 1, 0, 15))).toBe("2026-12-01");
+    expect(toISODate(new Date(2026, 11, 1, 23, 45))).toBe("2026-12-01");
+    expect(toISODate(fromISODate("2026-12-01"))).toBe("2026-12-01");
+    expect(fromISODate("2026-12-01").getHours()).toBe(0);
+  });
+  it("counts calendar days and places weeks across daylight-saving transitions", () => {
+    expect(daysBetween("2026-03-07", "2026-03-09")).toBe(3);
+    expect(daysBetween("2026-10-31", "2026-11-02")).toBe(3);
+    expect(weekOf("2026-03-08", 1)).toBe("2026-03-02");
+    expect(rangeFor("this_month", "2026-03-08")).toEqual(["2026-03-01", "2026-03-31"]);
+  });
+});

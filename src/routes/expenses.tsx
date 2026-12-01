@@ -1,3 +1,4 @@
+import { validateExpenseForm } from "@/lib/expenses/validation";
 import { useEffect, useMemo, useState } from "react";
 import { RequirePermission } from "@/components/app/permission";
 import { createFileRoute } from "@tanstack/react-router";
@@ -674,7 +675,11 @@ function ExpenseDialog({
   const shares = selected.length > 0 ? selected : ["none"];
   const percentTotal = shares.reduce((a, id) => a + percentFor(id), 0);
   const preview = shareAmounts(amount, shares.map((id) => percentFor(id)));
-  const percentsValid = Math.abs(percentTotal - 100) < 0.05;
+  const errors = validateExpenseForm({ ...form, percents: shares.map((id) => form.mode === "equal" ? percentFor(id) : Number(form.percents[id] ?? "")) }, {
+    categoryIds: categories.map((c) => c.id), memberIds: members.map((m) => m.membershipId),
+  });
+  const percentsValid = !errors.splits;
+  const formValid = Object.keys(errors).length === 0;
 
   const lockedRows = (existing ?? []).filter((r) => r.invoiced);
 
@@ -691,15 +696,14 @@ function ExpenseDialog({
   const save = useMutation({
     mutationFn: async () => {
       if (!organizationId || !workspaceId) throw new Error("Pick a workspace first");
-      if (!form.name.trim()) throw new Error("Give the expense a name");
-      if (!amount) throw new Error("Enter an amount");
-      if (!percentsValid) throw new Error("Percentages must add up to 100%");
+      const firstError = Object.values(errors)[0];
+      if (firstError) throw new Error(firstError);
 
       const input = {
         date: form.date,
         categoryId: form.categoryId,
         memberId: form.memberId === "none" ? null : form.memberId,
-        name: form.name,
+        name: form.name.trim(),
         description: form.description,
         amount,
         billable: form.billable,
@@ -736,10 +740,13 @@ function ExpenseDialog({
             <Label className="text-xs">Name</Label>
             <Input
               className="h-8"
+              aria-invalid={!!errors.name}
+              aria-describedby={errors.name ? "expense-name-error" : undefined}
               value={form.name}
               placeholder="Team offsite"
               onChange={(e) => setForm({ ...form, name: e.target.value })}
             />
+              {errors.name && <p id="expense-name-error" className="text-xs text-destructive">{errors.name}</p>}
           </div>
           <div className="space-y-1.5">
             <Label className="text-xs">Description</Label>
@@ -756,19 +763,25 @@ function ExpenseDialog({
               <Label className="text-xs">Amount</Label>
               <Input
                 className="h-8"
-                value={form.amount}
+                aria-invalid={!!errors.amount}
+              aria-describedby={errors.amount ? "expense-amount-error" : undefined}
+              value={form.amount}
                 onChange={(e) => setForm({ ...form, amount: e.target.value })}
                 placeholder="250"
               />
+              {errors.amount && <p id="expense-amount-error" className="text-xs text-destructive">{errors.amount}</p>}
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs">Date</Label>
               <Input
                 type="date"
                 className="h-8"
-                value={form.date}
+                aria-invalid={!!errors.date}
+              aria-describedby={errors.date ? "expense-date-error" : undefined}
+              value={form.date}
                 onChange={(e) => setForm({ ...form, date: e.target.value })}
               />
+              {errors.date && <p id="expense-date-error" className="text-xs text-destructive">{errors.date}</p>}
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs">Category</Label>
@@ -776,7 +789,7 @@ function ExpenseDialog({
                 value={form.categoryId}
                 onValueChange={(v) => setForm({ ...form, categoryId: v })}
               >
-                <SelectTrigger className="h-8">
+                <SelectTrigger className="h-8" aria-invalid={!!errors.categoryId} aria-describedby={errors.categoryId ? "expense-categoryId-error" : undefined}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -787,15 +800,16 @@ function ExpenseDialog({
                   ))}
                 </SelectContent>
               </Select>
+              {errors.categoryId && <p id="expense-categoryId-error" className="text-xs text-destructive">{errors.categoryId}</p>}
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs">Paid by</Label>
               <Select value={form.memberId} onValueChange={(v) => setForm({ ...form, memberId: v })}>
-                <SelectTrigger className="h-8">
+                <SelectTrigger className="h-8" aria-invalid={!!errors.memberId} aria-describedby={errors.memberId ? "expense-memberId-error" : undefined}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">No member</SelectItem>
+                  
                   {members.map((m) => (
                     <SelectItem key={m.membershipId} value={m.membershipId}>
                       {m.name}
@@ -803,6 +817,7 @@ function ExpenseDialog({
                   ))}
                 </SelectContent>
               </Select>
+              {errors.memberId && <p id="expense-memberId-error" className="text-xs text-destructive">{errors.memberId}</p>}
             </div>
           </div>
 
@@ -896,10 +911,12 @@ function ExpenseDialog({
               <div
                 className={`text-[11px] ${percentsValid ? "text-muted-foreground" : "text-destructive"}`}
               >
-                Total {percentTotal.toFixed(1)}% — must be 100%.
+                {errors.splits ?? `Splits total ${Number(percentTotal.toFixed(2))}%`}
               </div>
             </div>
           ) : null}
+
+          {selected.length <= 1 && errors.splits && <p role="alert" className="text-xs text-destructive">{errors.splits}</p>}
 
           {lockedRows.length > 0 ? (
             <p className="text-[11px] text-muted-foreground">
@@ -930,7 +947,7 @@ function ExpenseDialog({
           <Button variant="outline" size="sm" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button size="sm" disabled={save.isPending} onClick={() => save.mutate()}>
+          <Button size="sm" disabled={save.isPending || !formValid || !percentsValid || !organizationId || !workspaceId} onClick={() => { if (formValid && !save.isPending) save.mutate(); }}>
             {save.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Save"}
           </Button>
         </DialogFooter>

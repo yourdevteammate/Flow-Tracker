@@ -1,7 +1,7 @@
 import { type ReactNode, useState } from "react";
 import { addDays, format, subDays } from "date-fns";
 import { ChevronLeft, ChevronRight, Lock } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   AlertDialog,
@@ -167,6 +167,8 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel = "Delete",
+  destructive = false,
+  pending = false,
   onConfirm,
 }: {
   open: boolean;
@@ -174,6 +176,8 @@ export function ConfirmDialog({
   title: string;
   description?: string;
   confirmLabel?: string;
+  destructive?: boolean;
+  pending?: boolean;
   onConfirm: () => void;
 }) {
   return (
@@ -186,6 +190,8 @@ export function ConfirmDialog({
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
           <AlertDialogAction
+            className={destructive ? buttonVariants({ variant: "destructive" }) : undefined}
+            disabled={pending}
             onClick={() => {
               onConfirm();
               onOpenChange(false);

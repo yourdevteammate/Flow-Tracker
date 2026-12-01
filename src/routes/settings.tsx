@@ -1,3 +1,4 @@
+import { shouldPersistSetting } from "@/lib/settings/form";
 import { useEffect, useState } from "react";
 import { createFileRoute, useRouterState } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -50,8 +51,12 @@ export const Route = createFileRoute("/settings")({
 
 function SettingsPage() {
   const { perms, workspace } = useWorkspace();
-  const { settings, update, updateWorkspaceProfile } = useWorkspaceSettings();
+  const { settings, update, updateWorkspaceProfile, isLoading, error, saving } = useWorkspaceSettings();
   const updateSettings = (recipe: (draft: SharedWorkspaceSettings) => void) => {
+    if (isLoading || error || saving || !workspace.id) return;
+    const next = structuredClone(settings);
+    recipe(next);
+    if (JSON.stringify(next) === JSON.stringify(settings)) return;
     update(recipe)
       .then(() => toast.success("Settings saved"))
       .catch((e: Error) => toast.error(e.message || "Could not save settings"));
@@ -62,7 +67,7 @@ function SettingsPage() {
       .catch((e: Error) => toast.error(e.message || "Could not update the workspace"));
   };
   const canViewOrgSettings = perms.has("organization.settings.view");
-  const disabled = !perms.has("organization.settings.manage");
+  const disabled = !perms.has("organization.settings.manage") || isLoading || !!error || saving || !workspace.id;
   const hash = useRouterState({ select: (state) => state.location.hash });
   const requestedTab = ["general", "tracking", "team", "features", "workspaces"].includes(hash)
     ? hash
@@ -85,6 +90,8 @@ function SettingsPage() {
       <PageHeader title="Settings" />
 
       <div className="p-4">
+        {isLoading && <p role="status" className="text-sm text-muted-foreground">Loading settings…</p>}
+        {error && <p role="alert" className="text-sm text-destructive">{error.message}</p>}
         <Tabs key={requestedTab} defaultValue={requestedTab}>
           <TabsList className="h-8">
             <TabsTrigger value="general" className="text-xs">
@@ -115,10 +122,11 @@ function SettingsPage() {
 
             <Panel title="Invoice defaults" bodyClassName="grid gap-3 p-3 md:grid-cols-3">
               <Field label="Default tax %">
-                <Input
+                <SettingsInput
                   className="h-8"
                   disabled={disabled}
-                  defaultValue={settings.billing.defaultTax}
+                  scopeKey={workspace.id ?? ""}
+                  serverValue={settings.billing.defaultTax}
                   onBlur={(e) =>
                     updateSettings((s) => {
                       s.billing.defaultTax = Number(e.target.value) || 0;
@@ -127,10 +135,11 @@ function SettingsPage() {
                 />
               </Field>
               <Field label="Payment terms (days)">
-                <Input
+                <SettingsInput
                   className="h-8"
                   disabled={disabled}
-                  defaultValue={settings.billing.dueDays}
+                  scopeKey={workspace.id ?? ""}
+                  serverValue={settings.billing.dueDays}
                   onBlur={(e) =>
                     updateSettings((s) => {
                       s.billing.dueDays = Number(e.target.value) || 0;
@@ -198,10 +207,11 @@ function SettingsPage() {
               />
               <div className="grid gap-3 md:grid-cols-3">
                 <Field label="Max hours per day">
-                  <Input
+                  <SettingsInput
                     className="h-8"
                     disabled={disabled}
-                    defaultValue={settings.tracking.maxDailyHours ?? ""}
+                    scopeKey={workspace.id ?? ""}
+                  serverValue={settings.tracking.maxDailyHours ?? ""}
                     onBlur={(e) =>
                       updateSettings((s) => {
                         s.tracking.maxDailyHours = e.target.value ? Number(e.target.value) : null;
@@ -210,10 +220,11 @@ function SettingsPage() {
                   />
                 </Field>
                 <Field label="Max hours per week">
-                  <Input
+                  <SettingsInput
                     className="h-8"
                     disabled={disabled}
-                    defaultValue={settings.tracking.maxWeeklyHours ?? ""}
+                    scopeKey={workspace.id ?? ""}
+                  serverValue={settings.tracking.maxWeeklyHours ?? ""}
                     onBlur={(e) =>
                       updateSettings((s) => {
                         s.tracking.maxWeeklyHours = e.target.value ? Number(e.target.value) : null;
@@ -222,10 +233,11 @@ function SettingsPage() {
                   />
                 </Field>
                 <Field label="Auto-stop timer after (hours)">
-                  <Input
+                  <SettingsInput
                     className="h-8"
                     disabled={disabled}
-                    defaultValue={settings.tracking.autoStopHours ?? ""}
+                    scopeKey={workspace.id ?? ""}
+                  serverValue={settings.tracking.autoStopHours ?? ""}
                     onBlur={(e) =>
                       updateSettings((s) => {
                         s.tracking.autoStopHours = e.target.value ? Number(e.target.value) : null;
@@ -236,10 +248,11 @@ function SettingsPage() {
               </div>
               <div className="grid gap-3 md:grid-cols-2">
                 <Field label="Normal day minimum (hours)">
-                  <Input
+                  <SettingsInput
                     className="h-8"
                     disabled={disabled}
-                    defaultValue={settings.tracking.normalDayMin}
+                    scopeKey={workspace.id ?? ""}
+                  serverValue={settings.tracking.normalDayMin}
                     onBlur={(e) =>
                       updateSettings((s) => {
                         s.tracking.normalDayMin = Number(e.target.value) || 0;
@@ -248,10 +261,11 @@ function SettingsPage() {
                   />
                 </Field>
                 <Field label="Normal day maximum (hours)">
-                  <Input
+                  <SettingsInput
                     className="h-8"
                     disabled={disabled}
-                    defaultValue={settings.tracking.normalDayMax}
+                    scopeKey={workspace.id ?? ""}
+                  serverValue={settings.tracking.normalDayMax}
                     onBlur={(e) =>
                       updateSettings((s) => {
                         s.tracking.normalDayMax = Number(e.target.value) || 0;
@@ -276,10 +290,11 @@ function SettingsPage() {
                 }
               />
               <Field label="Members can edit time within (days)">
-                <Input
+                <SettingsInput
                   className="h-8 md:w-48"
                   disabled={disabled}
-                  defaultValue={settings.team.editWindowDays ?? ""}
+                  scopeKey={workspace.id ?? ""}
+                  serverValue={settings.team.editWindowDays ?? ""}
                   onBlur={(e) =>
                     updateSettings((s) => {
                       s.team.editWindowDays = e.target.value ? Number(e.target.value) : null;
@@ -386,7 +401,7 @@ function PasswordPanel() {
 
 function FeaturesPanel() {
   const { perms } = useWorkspace();
-  const { settings, update } = useWorkspaceSettings();
+  const { settings, update, isLoading, error, saving } = useWorkspaceSettings();
   return (
     <Panel title="Features" bodyClassName="p-0">
       <ul>
@@ -403,7 +418,7 @@ function FeaturesPanel() {
               </div>
               <Switch
                 checked={settings.apps[feature.key]}
-                disabled={!perms.has("apps.manage")}
+                disabled={!perms.has("apps.manage") || isLoading || !!error || saving}
                 onCheckedChange={(enabled) => {
                   update((next) => { next.apps[feature.key] = enabled; })
                     .then(() => toast.success(`${feature.name} ${enabled ? "enabled" : "disabled"}`))
@@ -422,7 +437,7 @@ function FeaturesPanel() {
 function ActiveWorkspacePanel() {
   const { perms, workspace } = useWorkspace();
   const { updateWorkspaceProfile } = useWorkspaceSettings();
-  const disabled = !perms.has("workspace.manage");
+  const disabled = !perms.has("workspace.manage") || !workspace.id;
   const updateWorkspace = (patch: { name?: string; currency?: string }) => {
     updateWorkspaceProfile(patch)
       .then(() => toast.success("Workspace updated"))
@@ -435,19 +450,19 @@ function ActiveWorkspacePanel() {
       bodyClassName="grid gap-3 p-3 md:grid-cols-2"
     >
       <Field label="Name">
-        <Input
+        <SettingsInput
           className="h-8"
-          disabled={disabled}
-          key={workspace.id}
-          defaultValue={workspace.name}
-          onBlur={(e) => updateWorkspace({ name: e.target.value })}
+          disabled={disabled || !workspace.id}
+          scopeKey={workspace.id ?? ""}
+          serverValue={workspace.name}
+          onBlur={(e) => { const name = e.target.value.trim(); if (name && name !== workspace.name) updateWorkspace({ name }); }}
         />
       </Field>
       <Field label="Currency">
         <Select
           value={workspace.currency}
           disabled={disabled}
-          onValueChange={(v) => updateWorkspace({ currency: v })}
+          onValueChange={(v) => { if (v !== workspace.currency) updateWorkspace({ currency: v }); }}
         >
           <SelectTrigger className="h-8">
             <SelectValue />
@@ -571,11 +586,11 @@ function OrganizationPanel() {
   return (
     <Panel title="Organization" bodyClassName="grid gap-3 p-3 md:grid-cols-2">
       <Field label="Company name">
-        <Input
+        <SettingsInput
           className="h-8"
           disabled={!canEdit || saving}
-          defaultValue={activeOrganization.name}
-          key={activeOrganization.name}
+          serverValue={activeOrganization.name}
+          scopeKey={activeOrganization.id}
           onBlur={(e) => void save(e.target.value)}
         />
       </Field>
@@ -597,9 +612,11 @@ function ProfilePanel() {
   useEffect(() => {
     setFullName(profile?.full_name ?? "");
     setDisplayName(profile?.display_name ?? "");
-  }, [profile?.full_name, profile?.display_name]);
+  }, [user?.id, profile?.full_name, profile?.display_name]);
 
   async function saveProfile() {
+    if (!profile || saving) return;
+    if (fullName.trim() === (profile.full_name ?? "") && displayName.trim() === (profile.display_name ?? "")) return;
     if (fullName.trim().length < 2) {
       toast.error("Enter your full name");
       return;
@@ -617,11 +634,12 @@ function ProfilePanel() {
   return (
     <Panel title="Your profile" bodyClassName="grid gap-3 p-3 md:grid-cols-2">
       <Field label="Full name">
-        <Input className="h-8" value={fullName} onChange={(e) => setFullName(e.target.value)} />
+        <Input disabled={!profile || saving} className="h-8" value={fullName} onChange={(e) => setFullName(e.target.value)} />
       </Field>
       <Field label="Display name">
         <Input
           className="h-8"
+          disabled={!profile || saving}
           value={displayName}
           placeholder="Optional"
           onChange={(e) => setDisplayName(e.target.value)}
@@ -631,7 +649,7 @@ function ProfilePanel() {
         <Input className="h-8" value={user?.email ?? ""} disabled />
       </Field>
       <div className="flex gap-2 md:col-span-2">
-        <Button size="sm" className="h-8" disabled={saving} onClick={() => void saveProfile()}>
+        <Button size="sm" className="h-8" disabled={saving || !profile} onClick={() => void saveProfile()}>
           Save profile
         </Button>
       </div>
@@ -665,4 +683,14 @@ function Toggle({
       <Switch checked={checked} disabled={disabled} onCheckedChange={onChange} />
     </label>
   );
+}
+
+/** Controlled draft, reset for each loaded server value and workspace. */
+function SettingsInput({ serverValue, scopeKey, onBlur, disabled, ...props }: Omit<React.ComponentProps<typeof Input>, "value" | "defaultValue" | "onChange"> & { serverValue: string | number; scopeKey: string }) {
+  const [draft, setDraft] = useState(String(serverValue));
+  const [scope, setScope] = useState(scopeKey);
+  useEffect(() => { setDraft(String(serverValue)); setScope(scopeKey); }, [serverValue, scopeKey]);
+  return <Input {...props} disabled={disabled} value={scope === scopeKey ? draft : String(serverValue)} onChange={(e) => setDraft(e.target.value)} onBlur={(e) => {
+    if (shouldPersistSetting(draft, serverValue, !disabled, scope, scopeKey)) onBlur?.(e);
+  }} />;
 }

@@ -21,7 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { EmptyState, PageHeader, Panel, StatusBadge } from "@/components/app/common";
+import { ConfirmDialog, EmptyState, PageHeader, Panel, StatusBadge } from "@/components/app/common";
 import { RequirePermission } from "@/components/app/permission";
 import { useOrganization } from "@/lib/auth/organization-context";
 import { usePermissions } from "@/lib/permissions";
@@ -81,6 +81,7 @@ function ClientsPage() {
   const [status, setStatus] = useState<ClientStatus | "all">("active");
   const [editing, setEditing] = useState<ClientRow | null>(null);
   const [creating, setCreating] = useState(false);
+  const [archiveTarget, setArchiveTarget] = useState<ClientRow | null>(null);
 
   const query = useQuery({
     queryKey: ["clients", orgId, workspaceId, status, search],
@@ -206,12 +207,12 @@ function ClientsPage() {
                               size="sm"
                               variant="ghost"
                               className="h-7"
-                              onClick={() =>
-                                archive.mutate({
-                                  id: c.id,
-                                  next: c.status === "active" ? "archived" : "active",
-                                })
-                              }
+                              disabled={archive.isPending}
+                              aria-label={c.status === "active" ? `Archive ${c.name}` : `Restore ${c.name}`}
+                              onClick={() => {
+                                if (c.status === "active") setArchiveTarget(c);
+                                else archive.mutate({ id: c.id, next: "active" });
+                              }}
                             >
                               {c.status === "active" ? (
                                 <Archive className="h-3.5 w-3.5" />
@@ -231,6 +232,10 @@ function ClientsPage() {
         </Panel>
       </div>
 
+      <ConfirmDialog open={!!archiveTarget} onOpenChange={(open) => { if (!open) setArchiveTarget(null); }}
+        title={`Archive ${archiveTarget?.name ?? "client"}?`} description="The client will leave the active directory. Existing projects and invoices are retained, and you can restore the client later."
+        confirmLabel="Archive client" destructive pending={archive.isPending}
+        onConfirm={() => { if (archiveTarget && !archive.isPending) archive.mutate({ id: archiveTarget.id, next: "archived" }); }} />
       <ClientDialog
         open={creating || Boolean(editing)}
         client={editing}

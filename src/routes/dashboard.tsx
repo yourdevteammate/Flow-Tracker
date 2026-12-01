@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { MemberDayBreakdown } from "@/components/app/member-day-breakdown";
+import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { addDays, format } from "date-fns";
@@ -33,12 +34,14 @@ import { MyDay } from "@/components/app/my-day";
 import { TimeEntryFormDialog } from "@/components/app/time-entry-form";
 import { stopTimer } from "@/lib/time/api";
 import {
+  dashboardCellAction,
   fetchWorkspaceMembers,
   fetchWorkspaceProjects,
   fetchWorkspaceTeams,
   fetchWorkspaceTimers,
   fetchTeamTimeEntries,
   summarizeByMember,
+  type MemberSummary,
   type TeamMemberInfo,
   type TeamTimeEntry,
 } from "@/lib/team-time/api";
@@ -348,8 +351,10 @@ function TeamSnapshot({
   onCell: (memberId: string, date: string) => void;
 }) {
   const identity = useIdentity();
+  const [drill, setDrill] = useState<{ row: MemberSummary; day: string } | null>(null);
   const workspaceId = identity.workspaceId;
   const organizationId = identity.organizationId;
+  useEffect(() => setDrill(null), [workspaceId, organizationId, identity.membershipId, week.start]);
   const days = Array.from({ length: 7 }, (_, i) => addDays(week.start, i));
   const fromDate = isoDate(week.start);
   const toDate = isoDate(days[6]!);
@@ -372,6 +377,7 @@ function TeamSnapshot({
   const summaries = summarizeByMember(members, entries, days.map((d) => isoDate(d)));
 
   return (
+    <>
     <Panel
       title="Team timesheet snapshot"
       bodyClassName="p-0 overflow-x-auto"
@@ -414,7 +420,10 @@ function TeamSnapshot({
                     <td key={iso} className="data-cell text-right">
                       <button
                         className={`num rounded px-1 py-0.5 text-xs hover:bg-primary-soft ${!secs ? "text-muted-foreground" : ""}`}
-                        onClick={() => onCell(s.member.membershipId, iso)}
+                        onClick={() => {
+                          if (dashboardCellAction(identity.membershipId, s.member.membershipId) === "personal") onCell(s.member.membershipId, iso);
+                          else setDrill({ row: s, day: iso });
+                        }}
                       >
                         {secs ? formatDuration(secs) : "—"}
                       </button>
@@ -428,6 +437,8 @@ function TeamSnapshot({
         </table>
       )}
     </Panel>
+    <MemberDayBreakdown drill={drill} onClose={() => setDrill(null)} />
+    </>
   );
 }
 

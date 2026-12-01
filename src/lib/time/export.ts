@@ -1,3 +1,5 @@
+import { differenceInCalendarDays } from "date-fns";
+import { fromISODate, toISODate } from "@/lib/time/api";
 /**
  * Pure timesheet-export logic (no I/O). A time record always belongs to the
  * week of its own entry date — never to the task's dates.
@@ -20,23 +22,20 @@ export interface ExportEntry {
 
 export type ExportGroupBy = "week" | "day" | "project";
 
-const parse = (iso: string) => {
-  const [y, m, d] = iso.split("-").map(Number);
-  return new Date(Date.UTC(y!, m! - 1, d!));
-};
-const fmt = (d: Date) => d.toISOString().slice(0, 10);
+const parse = fromISODate;
+const fmt = toISODate;
 
 export function addDays(iso: string, days: number): string {
   const d = parse(iso);
-  d.setUTCDate(d.getUTCDate() + days);
+  d.setDate(d.getDate() + days);
   return fmt(d);
 }
 
 /** First day of the week containing `iso`. weekStart: 0 = Sunday, 1 = Monday. */
 export function weekOf(iso: string, weekStart = 1): string {
   const d = parse(iso);
-  const diff = (d.getUTCDay() - weekStart + 7) % 7;
-  d.setUTCDate(d.getUTCDate() - diff);
+  const diff = (d.getDay() - weekStart + 7) % 7;
+  d.setDate(d.getDate() - diff);
   return fmt(d);
 }
 
@@ -184,15 +183,15 @@ export const MAX_RANGE_DAYS = 366;
 
 /** Inclusive day count between two ISO dates. */
 export function daysBetween(from: string, to: string): number {
-  return Math.round((parse(to).getTime() - parse(from).getTime()) / 86_400_000) + 1;
+  return differenceInCalendarDays(parse(to), parse(from)) + 1;
 }
 
 /** Resolve a preset to [from, to] (inclusive). `today` is YYYY-MM-DD. */
 export function rangeFor(p: RangePreset, today: string, weekStart = 1, nDays = 15): [string, string] {
   const wk = weekOf(today, weekStart);
   const [y, m] = today.split("-").map(Number) as [number, number];
-  const monthStart = (yy: number, mm: number) => fmt(new Date(Date.UTC(yy, mm - 1, 1)));
-  const monthEnd = (yy: number, mm: number) => fmt(new Date(Date.UTC(yy, mm, 0)));
+  const monthStart = (yy: number, mm: number) => fmt(new Date(yy, mm - 1, 1));
+  const monthEnd = (yy: number, mm: number) => fmt(new Date(yy, mm, 0));
   const lastN = (n: number) => [addDays(today, -(Math.max(1, Math.floor(n)) - 1)), today] as [string, string];
   switch (p) {
     case "this_week": return [wk, addDays(wk, 6)];
