@@ -148,8 +148,10 @@ function PickerList({
         {me && !meSelected ? (
           <CommandGroup>
             <CommandItem
-              value={`assign to me ${me.name}`}
-              onSelect={() => onToggle(me)}
+              value="me"
+              keywords={["assign to me", me.name, me.email ?? ""]}
+              disabled={Boolean(saving || (!me.isProjectMember && !canAddMembers))}
+              onSelect={() => { if (!saving && (me.isProjectMember || canAddMembers)) onToggle(me); }}
               className="text-[13px]"
             >
               <UserAvatar name={me.name} size={18} />
@@ -158,16 +160,17 @@ function PickerList({
           </CommandGroup>
         ) : null}
         <CommandGroup heading="People">
-          {options.map((option) => {
+          {options.filter((option) => meSelected || option.membershipId !== me?.membershipId).map((option) => {
             const on = selected.includes(option.membershipId);
             const blocked = !option.isProjectMember && !canAddMembers;
             return (
               <CommandItem
                 key={option.membershipId}
-                value={`${option.name} ${option.email ?? ""}`}
+                value={`user-${option.membershipId}`}
+                keywords={[option.name, option.email ?? ""]}
                 disabled={Boolean(blocked || saving)}
                 onSelect={() => {
-                  if (blocked) return;
+                  if (blocked || saving) return;
                   onToggle(option);
                 }}
                 className="text-[13px]"

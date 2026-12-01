@@ -17,3 +17,7 @@
 - Settings text/number fields keep controlled drafts synchronized to server values and workspace identity; the shared settings/form guard prevents unloaded, unchanged, or stale-workspace blur writes.
 - Pending approvals use a caller-RLS, security-invoker RPC with existing approval eligibility checks and live entry totals; the persisted pending status is `submitted`.
 - Expense dialog uses shared validation for disabled saves and submit guards, aligned to existing split-total tolerance; no new UI library is required.
+- Project and My Tasks lists use the shared TaskRowLine with explicit per-page timer policy; rename stays on the metadata-preserving task API.
+- The production integration registry contains only working providers; mock providers are imported by tests only and requests use workspace-scoped RLS.
+- Planner dialog and create API share calendar-date and daily-hours validation matching existing database constraints.
+- All regression tests use Vitest with a standalone configuration so app server plugins do not run during unit tests.

@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { validatePlannerAssignment } from "./validation";
 
 export type PlannerAssignmentKind = "project" | "task" | "time_off";
 
@@ -112,6 +113,8 @@ export interface PlannerAssignmentInput {
 export async function createPlannerAssignment(
   input: PlannerAssignmentInput,
 ): Promise<PlannerAssignmentRow> {
+  const validation = validatePlannerAssignment(input.startDate, input.endDate, input.hoursPerDay);
+  if (!validation.valid) throw new Error(validation.startError ?? validation.endError ?? validation.hoursError ?? "Invalid assignment");
   const { data, error } = await supabase
     .from("planner_assignments")
     .insert({

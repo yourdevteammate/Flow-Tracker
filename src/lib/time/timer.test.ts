@@ -1,5 +1,6 @@
-import { describe, expect, it, mock } from "bun:test";
+import { describe, expect, it, vi } from "vitest";
 
+const { calls, reads, timers, query } = vi.hoisted(() => {
 const calls: { name: string; input: unknown }[] = [];
 const reads: unknown[][] = [];
 const timers = [{
@@ -13,7 +14,9 @@ const query = {
   order(key: string, value: { ascending: boolean }) { reads.push(["order", key, value]); return this; },
   async limit(count: number) { reads.push(["limit", count]); return { data: timers.slice(0, count), error: null }; },
 };
-mock.module("@/integrations/supabase/client", () => ({ supabase: {
+return { calls, reads, timers, query };
+});
+vi.mock("@/integrations/supabase/client", () => ({ supabase: {
   from: () => query,
   rpc: async (name: string, input: unknown) => { calls.push({ name, input }); return { error: null }; },
 } }));

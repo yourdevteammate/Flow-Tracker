@@ -44,6 +44,7 @@ import {
 import { fetchWorkspaceMembers, type TeamMemberInfo } from "@/lib/team-time/api";
 import { fetchProjects, type ProjectRow } from "@/lib/projects/api";
 import { isoDate } from "@/lib/format";
+import { validatePlannerAssignment } from "@/lib/planner/validation";
 
 export const Route = createFileRoute("/planner")({
   head: () => ({
@@ -402,6 +403,7 @@ function AssignmentDialog({
   const [start, setStart] = useState(isoDate(new Date()));
   const [end, setEnd] = useState(isoDate(addDays(new Date(), 4)));
   const [hours, setHours] = useState("4");
+  const validation = validatePlannerAssignment(start, end, hours);
 
   const createMutation = useMutation({
     mutationFn: createPlannerAssignment,
@@ -473,7 +475,9 @@ function AssignmentDialog({
                 className="h-8"
                 value={start}
                 onChange={(e) => setStart(e.target.value)}
+                aria-invalid={Boolean(validation.startError)}
               />
+              {validation.startError ? <p className="text-xs text-destructive">{validation.startError}</p> : null}
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs">End</Label>
@@ -481,12 +485,16 @@ function AssignmentDialog({
                 type="date"
                 className="h-8"
                 value={end}
+                min={start}
                 onChange={(e) => setEnd(e.target.value)}
+                aria-invalid={Boolean(validation.endError)}
               />
+              {validation.endError ? <p className="text-xs text-destructive">{validation.endError}</p> : null}
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs">Hours / day</Label>
-              <Input className="h-8" value={hours} onChange={(e) => setHours(e.target.value)} />
+              <Input type="number" step="any" min="0.01" max="24" className="h-8" value={hours} onChange={(e) => setHours(e.target.value)} aria-invalid={Boolean(validation.hoursError)} />
+              {validation.hoursError ? <p className="text-xs text-destructive">{validation.hoursError}</p> : null}
             </div>
           </div>
         </div>
@@ -496,8 +504,9 @@ function AssignmentDialog({
           </Button>
           <Button
             size="sm"
-            disabled={createMutation.isPending}
+            disabled={createMutation.isPending || !validation.valid || !membershipId || !projectId}
             onClick={() => {
+              if (createMutation.isPending || !validatePlannerAssignment(start, end, hours).valid) return;
               if (!membershipId || !projectId) {
                 toast.error("Create a project first, then plan work on it");
                 return;
@@ -510,7 +519,7 @@ function AssignmentDialog({
                 projectId,
                 startDate: start,
                 endDate: end,
-                hoursPerDay: Number(hours) || 1,
+                hoursPerDay: Number(hours),
                 createdByMembershipId,
               });
             }}

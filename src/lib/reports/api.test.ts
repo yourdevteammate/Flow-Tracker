@@ -1,4 +1,4 @@
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it } from "vitest";
 import { csvMembers, totalsByMember, totalsByProject, totalsByClient, totalsByTeam } from "./api";
 import type { TeamTimeEntry } from "@/lib/team-time/api";
 

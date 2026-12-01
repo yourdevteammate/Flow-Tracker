@@ -1,5 +1,16 @@
 # End-to-end reliability pass
 
+## Current request: fixes 13–18
+- [x] Explain platform-independent two-way sync; no platform chosen or implementation requested
+- [x] 13. Working integrations only and workspace-scoped integration requests
+- [x] 14. Shared task row preserving each page's timer and edit behavior
+- [x] 15. Unique assignee selections and keyboard/mouse verification
+- [x] 16. Planner date and daily-hours validation
+- [x] 17. Vitest-compatible test imports and full suite
+- [x] 18. Remove obsolete Apps route and internal references
+- [x] Verify changes and deliver changed-file checklist and all-18 status table
+- [ ] Signed-in acceptance of requests, task edits, and planner persistence — blocked: user-managed Supabase cannot provide a preview sign-in session; automated component/unit checks and signed-out browser checks completed.
+
 - [x] Make task assignment persistent across project lists, boards, task details, and My Work
 - [ ] Repair invitation creation, link retention, list refresh, and signed-out acceptance
 - [ ] Move remaining browser-only business records to shared tenant data

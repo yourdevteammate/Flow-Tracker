@@ -1,0 +1,1 @@
+CREATE INDEX integration_requests_requester_idx ON public.integration_requests(requester_id);

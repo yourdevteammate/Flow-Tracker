@@ -1,13 +1,12 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useOrganization } from "@/lib/auth/organization-context";
 import { addDays, weekOf } from "@/lib/time/export";
 import { toISODate } from "@/lib/time/api";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, Pencil, Timer as TimerIcon } from "lucide-react";
+import { Loader2, Timer as TimerIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -16,17 +15,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { EmptyState, PageHeader, Panel, StatusBadge } from "@/components/app/common";
+import { EmptyState, PageHeader, Panel } from "@/components/app/common";
 import { AccessDenied } from "@/components/app/permission";
 import { TaskDetailDrawer } from "@/components/app/task-detail";
-import { TaskAssigneeControl } from "@/components/app/task-assignee-picker";
-import { TaskTimerButton } from "@/components/app/task-timer-button";
-import {
-  TaskDueDateControl,
-  TaskPriorityControl,
-  TaskStatusControl,
-  TaskTagsControl,
-} from "@/components/app/task-row-controls";
+import { TaskRowLine } from "@/components/app/task-row-line";
 import { useIdentity } from "@/components/app/workspace";
 import { usePermissions } from "@/lib/permissions";
 import { fetchMyTaskTotalsForTasks } from "@/lib/time/api";
@@ -35,7 +27,6 @@ import {
   TASK_PRIORITY_LABEL,
   fetchTasks,
   setTaskStatus,
-  updateTask,
   type TaskPriority,
   type TaskRow,
   type TaskStatus,
@@ -218,6 +209,9 @@ function MyTasksPage() {
                       <TaskRowLine
                         key={t.id}
                         task={t}
+                        canEdit
+                        canManageMembers={false}
+                        allowTimerOnCompleted={false}
                         organizationId={identity.organizationId}
                         workspaceId={identity.workspaceId}
                         trackedSeconds={taskTotals[t.id] ?? 0}
@@ -265,141 +259,6 @@ function TaskListHeader() {
       <span className="hidden md:block">Priority</span>
       <span className="hidden lg:block">Status</span>
       <span className="hidden xl:block">Tags</span>
-    </div>
-  );
-}
-
-function TaskRowLine({
-  task,
-  organizationId,
-  workspaceId,
-  trackedSeconds,
-  onOpen,
-  onToggle,
-  onChanged,
-}: {
-  task: TaskRow;
-  organizationId: string | null;
-  workspaceId: string | null;
-  trackedSeconds: number;
-  onOpen: () => void;
-  onToggle: (next: TaskStatus) => void | Promise<void>;
-  onChanged: () => void;
-}) {
-  const [editingTitle, setEditingTitle] = useState(false);
-  const [title, setTitle] = useState(task.title);
-  const [savingTitle, setSavingTitle] = useState(false);
-  useEffect(() => setTitle(task.title), [task.title]);
-
-  const saveTitle = async () => {
-    const next = title.trim();
-    if (!next || next === task.title) {
-      setTitle(task.title);
-      setEditingTitle(false);
-      return;
-    }
-    setSavingTitle(true);
-    try {
-      await updateTask(task.id, { title: next });
-      onChanged();
-      setEditingTitle(false);
-      toast.success("Task renamed");
-    } catch (error) {
-      setTitle(task.title);
-      toast.error(error instanceof Error ? error.message : "Task name could not be saved");
-    } finally {
-      setSavingTitle(false);
-    }
-  };
-
-  return (
-    <div className={`${TASK_GRID} group h-11 items-center px-3 text-[14px] hover:bg-muted/25`}>
-      <div className="flex min-w-0 items-center gap-2">
-        <Checkbox
-          className="shrink-0 rounded-full"
-          checked={task.status === "completed"}
-          onCheckedChange={(checked) => void onToggle(checked === true ? "completed" : "todo")}
-          aria-label={
-            task.status === "completed" ? `Reopen ${task.title}` : `Complete ${task.title}`
-          }
-        />
-        {editingTitle ? (
-          <Input
-            autoFocus
-            value={title}
-            onChange={(event) => setTitle(event.target.value)}
-            onBlur={() => void saveTitle()}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") void saveTitle();
-              if (event.key === "Escape") {
-                setTitle(task.title);
-                setEditingTitle(false);
-              }
-            }}
-            disabled={savingTitle}
-            aria-label={`Rename ${task.title}`}
-            className="h-8 min-w-0 flex-1 px-2 text-[14px]"
-          />
-        ) : (
-          <button
-            type="button"
-            onClick={onOpen}
-            className={`min-w-0 flex-1 truncate text-left hover:underline ${
-              task.status === "completed" ? "text-muted-foreground line-through" : ""
-            }`}
-          >
-            {task.title}
-          </button>
-        )}
-        {!editingTitle ? (
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-7 w-7 shrink-0 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
-            onClick={() => setEditingTitle(true)}
-            aria-label={`Rename ${task.title}`}
-          >
-            <Pencil className="h-3.5 w-3.5" />
-          </Button>
-        ) : null}
-        {task.blocked ? (
-          <StatusBadge tone="warning" className="shrink-0">
-            Blocked
-          </StatusBadge>
-        ) : null}
-      </div>
-      <div className="min-w-0 pr-2">
-        <TaskTimerButton
-          taskId={task.id}
-          projectId={task.projectId}
-          title={task.title}
-          totalSeconds={trackedSeconds}
-          disabled={task.status === "completed" || task.status === "cancelled"}
-        />
-      </div>
-      <div className="flex min-w-0 items-center gap-1.5 pr-3 text-[12px] text-muted-foreground">
-        <TaskAssigneeControl
-          taskId={task.id}
-          projectId={task.projectId}
-          organizationId={organizationId}
-          workspaceId={workspaceId}
-          assignees={task.assignees}
-          canEdit
-          canManageMembers={false}
-        />
-      </div>
-      <div className="min-w-0">
-        <TaskDueDateControl task={task} canEdit onChanged={onChanged} />
-      </div>
-      <div className="hidden md:block">
-        <TaskPriorityControl task={task} canEdit onChanged={onChanged} />
-      </div>
-      <div className="hidden lg:block">
-        <TaskStatusControl task={task} canEdit onChanged={onChanged} />
-      </div>
-      <div className="hidden min-w-0 items-center gap-1 overflow-hidden xl:flex">
-        <TaskTagsControl task={task} canEdit onChanged={onChanged} />
-      </div>
     </div>
   );
 }

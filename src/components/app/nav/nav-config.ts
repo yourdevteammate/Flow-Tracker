@@ -157,7 +157,7 @@ export const NAV_SECTIONS: NavSection[] = [
     key: "admin",
     label: "Admin",
     icon: Settings,
-    match: ["/integrations", "/settings", "/billing", "/apps"],
+    match: ["/integrations", "/settings", "/billing"],
     anyOf: ["integrations.manage", "organization.settings.view", "billing.view"],
     roles: OWNERS,
     rows: [

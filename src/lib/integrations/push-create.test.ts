@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, afterEach } from "bun:test";
+import { describe, expect, it, vi, afterEach } from "vitest";
 import { createAsanaProject, createAsanaSection, listTeams } from "./asana/client.server";
 import { OutboundDeleteForbiddenError, assertOutboundCallAllowed } from "./policy";
 

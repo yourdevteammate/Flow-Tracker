@@ -17,6 +17,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -59,6 +61,8 @@ export const Route = createFileRoute("/integrations")({
           "Connect external project tools, watch sync activity and review conflicts from one place.",
       },
       { property: "og:title", content: "Integrations — connect your project tools" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       {
         property: "og:description",
         content: "Manage integration connections, sync history and conflicts for your workspace.",
@@ -97,6 +101,26 @@ function IntegrationsPage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [configureId, setConfigureId] = useState<string | null>(null);
   const [disconnectTarget, setDisconnectTarget] = useState<ConnectionRow | null>(null);
+  const [requestOpen, setRequestOpen] = useState(false);
+  const [requestName, setRequestName] = useState("");
+  const [requestNote, setRequestNote] = useState("");
+  const request = useMutation({
+    mutationFn: async (input: { workspaceId: string; name: string; note: string }) => {
+      const { error } = await supabase.from("integration_requests").insert({
+        workspace_id: input.workspaceId,
+        integration_name: input.name,
+        note: input.note || null,
+      });
+      if (error) throw new Error(error.message);
+    },
+    onSuccess: () => {
+      toast.success("Integration request submitted");
+      setRequestOpen(false);
+      setRequestName("");
+      setRequestNote("");
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
 
   const connectionsQuery = useQuery({
     queryKey: ["integration-connections", orgId],
@@ -104,7 +128,10 @@ function IntegrationsPage() {
     enabled: !!orgId,
   });
 
-  const connections = useMemo(() => connectionsQuery.data ?? [], [connectionsQuery.data]);
+  const connections = useMemo(
+    () => (connectionsQuery.data ?? []).filter((connection) => PROVIDERS.some((provider) => provider.available && provider.key === connection.provider)),
+    [connectionsQuery.data],
+  );
   const connectionIds = connections.map((c) => c.id);
 
   const jobsQuery = useQuery({
@@ -301,6 +328,30 @@ function IntegrationsPage() {
         destructive confirmLabel="Disconnect" pending={disconnect.isPending}
         onConfirm={() => { if (disconnectTarget && !disconnect.isPending) disconnect.mutate(disconnectTarget.id); }} />
       <PageHeader title="Integrations" />
+      <Dialog open={requestOpen} onOpenChange={(open) => { if (!request.isPending) setRequestOpen(open); }}>
+        <DialogContent className="sm:max-w-[440px]">
+          <DialogHeader><DialogTitle>Request an integration</DialogTitle></DialogHeader>
+          <form className="space-y-3" onSubmit={(event) => {
+            event.preventDefault();
+            const name = requestName.trim();
+            if (!workspaceId || !name || name.length > 120 || requestNote.length > 2000 || request.isPending) return;
+            request.mutate({ workspaceId, name, note: requestNote.trim() });
+          }}>
+            <div className="space-y-1.5">
+              <Label htmlFor="integration-request-name">Integration name</Label>
+              <Input id="integration-request-name" required maxLength={120} value={requestName} disabled={request.isPending} onChange={(event) => setRequestName(event.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="integration-request-note">Note (optional)</Label>
+              <Textarea id="integration-request-note" maxLength={2000} value={requestNote} disabled={request.isPending} onChange={(event) => setRequestNote(event.target.value)} />
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" disabled={request.isPending} onClick={() => setRequestOpen(false)}>Cancel</Button>
+              <Button type="submit" disabled={!workspaceId || !requestName.trim() || request.isPending}>{request.isPending ? "Submitting…" : "Submit request"}</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       <div className="p-4">
         <Tabs defaultValue="providers">
@@ -360,11 +411,7 @@ function IntegrationsPage() {
                     ) : null}
 
                     <div className="flex flex-wrap gap-2">
-                      {!provider.available ? (
-                        <Button size="sm" variant="outline" className="h-8" disabled>
-                          Coming soon
-                        </Button>
-                      ) : connection ? (
+                      {connection ? (
                         <>
                           <Button
                             size="sm"
@@ -427,6 +474,9 @@ function IntegrationsPage() {
                 );
               })}
             </div>
+            <Button className="mt-3" size="sm" variant="outline" disabled={!workspaceId} onClick={() => setRequestOpen(true)}>
+              Request an integration
+            </Button>
             {!canManage ? (
               <p className="mt-3 text-[12px] text-muted-foreground">
                 You can see connection status here. Only owners and admins can change it.

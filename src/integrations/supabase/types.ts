@@ -528,6 +528,45 @@ export type Database = {
           },
         ]
       }
+      integration_requests: {
+        Row: {
+          created_at: string
+          id: string
+          integration_name: string
+          note: string | null
+          requester_id: string
+          updated_at: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          integration_name: string
+          note?: string | null
+          requester_id?: string
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          integration_name?: string
+          note?: string | null
+          requester_id?: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "integration_requests_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       invoice_items: {
         Row: {
           created_at: string
