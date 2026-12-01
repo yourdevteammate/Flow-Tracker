@@ -1,0 +1,1 @@
+ALTER FUNCTION public.update_task_patch(uuid,jsonb) SECURITY INVOKER;

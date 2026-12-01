@@ -167,10 +167,12 @@ export async function fetchActiveTimer(membershipId: string): Promise<ActiveTime
       "id, organization_id, workspace_id, organization_membership_id, project_id, task_id, description, started_at, projects(name), tasks(title)",
     )
     .eq("organization_membership_id", membershipId)
-    .maybeSingle();
+    .order("started_at", { ascending: false })
+    .limit(1);
   if (error) throw new Error(error.message);
-  if (!data) return null;
-  const r = data as unknown as Tables["active_timers"]["Row"] & {
+  const first = data?.[0];
+  if (!first) return null;
+  const r = first as unknown as Tables["active_timers"]["Row"] & {
     projects: { name: string } | null;
     tasks: { title: string } | null;
   };
@@ -295,6 +297,17 @@ export async function startTimer(input: {
   );
   rpcError(error);
 }
+
+/** The RPC stops the previous timer and starts the next atomically, even across workspaces. */
+export async function switchTimer(input: Parameters<typeof startTimer>[0]): Promise<void> {
+  await startTimer(input);
+}
+
+export const TIMER_QUERY_KEYS = [
+  ["active-timer"], ["my-time"], ["my-timesheet"], ["task-time-totals"], ["team-time"],
+  ["reports"], ["task-tracked"], ["project"], ["workspace-timers"],
+  ["dashboard-today-entries"], ["dashboard-week-entries"], ["dashboard-financial-entries"],
+] as const;
 
 export async function updateActiveTimer(input: {
   timerId: string;

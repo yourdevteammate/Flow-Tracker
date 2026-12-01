@@ -9,9 +9,10 @@
 - [ ] Add regression coverage and complete desktop/mobile/runtime/security checks
 
 ## Current request: six critical fixes
-- [ ] 1. Preserve task metadata on rename and retain explicit clearing
-- [ ] 2. Enforce one company-wide timer and preserve duplicate timer time
-- [ ] 3. Unify timer switching and cache refresh
-- [ ] 4. Correct billable member reports and CSV
-- [ ] 5. Distinguish current navigation from open panel
-- [ ] 6. Remove legacy mock database and verify clean startup
+- [x] 1. Preserve task metadata on rename and retain explicit clearing
+- [x] 2. Enforce one company-wide timer and preserve duplicate timer time
+- [x] 3. Unify timer switching and cache refresh
+- [x] 4. Correct billable member reports and CSV
+- [x] 5. Distinguish current navigation from open panel
+- [x] 6. Remove legacy mock database and verify clean startup
+- [ ] Signed-in manual acceptance checks for the six fixes — blocked: user-managed Supabase cannot supply a preview sign-in session; database rollback tests and signed-out startup verified instead.

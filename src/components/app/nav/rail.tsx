@@ -79,7 +79,7 @@ export function NavRail({
                 onClick={() => onSelect(section.key)}
                 className={cn(
                   "relative flex h-11 w-11 flex-col items-center justify-center gap-0.5 rounded-md text-sidebar-foreground transition-colors",
-                  isActive || isSelected
+                  (selected ? isSelected : isActive)
                     ? "bg-sidebar-accent text-sidebar-accent-foreground"
                     : "hover:bg-accent",
                 )}

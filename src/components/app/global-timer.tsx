@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { TimeTargetPicker, type TimeTarget } from "./time-target-picker";
 import { useIdentity } from "./workspace";
-import { MAX_TIMER_SECONDS, fetchActiveTimer, startTimer, stopTimer } from "@/lib/time/api";
+import { MAX_TIMER_SECONDS, TIMER_QUERY_KEYS, fetchActiveTimer, switchTimer, stopTimer } from "@/lib/time/api";
 import { formatStopwatch } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -31,7 +31,7 @@ export function GlobalTimer({ className }: { className?: string }) {
 
   const { data: timer } = useQuery({
     queryKey: ["active-timer", membershipId],
-    queryFn: () => fetchActiveTimer(membershipId!),
+    queryFn: () => membershipId ? fetchActiveTimer(membershipId) : Promise.resolve(null),
     enabled: Boolean(membershipId),
     refetchOnWindowFocus: true,
   });
@@ -48,18 +48,19 @@ export function GlobalTimer({ className }: { className?: string }) {
   }, [timer]);
 
   const refresh = () => {
-    void qc.invalidateQueries({ queryKey: ["active-timer"] });
-    void qc.invalidateQueries({ queryKey: ["my-time"] });
+    for (const queryKey of TIMER_QUERY_KEYS) void qc.invalidateQueries({ queryKey });
   };
 
   const start = useMutation({
-    mutationFn: () =>
-      startTimer({
-        workspaceId: workspaceId!,
+    mutationFn: () => {
+      if (!workspaceId) throw new Error("No active workspace");
+      return switchTimer({
+        workspaceId,
         projectId: target?.projectId ?? null,
         taskId: target?.taskId ?? null,
         description: description.trim() || target?.label || null,
-      }),
+      });
+    },
     onSuccess: () => {
       setDescription("");
       refresh();
@@ -68,7 +69,10 @@ export function GlobalTimer({ className }: { className?: string }) {
   });
 
   const stop = useMutation({
-    mutationFn: () => stopTimer(timer!.id),
+    mutationFn: () => {
+      if (!timer) throw new Error("No running timer");
+      return stopTimer(timer.id);
+    },
     onSuccess: () => {
       toast.success("Time saved");
       refresh();

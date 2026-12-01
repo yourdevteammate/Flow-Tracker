@@ -4016,6 +4016,10 @@ export type Database = {
         Args: { p_comment_id: string; p_content: string }
         Returns: Json
       }
+      update_task_patch: {
+        Args: { p_patch: Json; p_task_id: string }
+        Returns: Json
+      }
       update_team: {
         Args: {
           p_color?: string

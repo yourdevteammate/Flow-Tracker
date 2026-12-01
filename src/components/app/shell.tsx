@@ -54,7 +54,7 @@ function useNavPreference() {
 
 export function AppShell({ children }: { children: ReactNode }) {
   const ready = useHydrated();
-  const { settings } = useWorkspace();
+  const { settings, isLoading: workspaceLoading } = useWorkspace();
   const perms = usePermissions();
   const { activeOrganization, activeWorkspace, workspaces, switchWorkspace } = useOrganization();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -118,7 +118,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     setPref({ pinned: true });
   };
 
-  if (!ready) {
+  if (!ready || workspaceLoading) {
     return (
       <div className="flex h-screen min-h-0 max-w-full overflow-hidden supports-[height:100dvh]:h-dvh">
         <div className="w-[228px] border-r border-border bg-sidebar p-3">
@@ -143,7 +143,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <NavRail
           sections={sections}
           activeSection={activeSection}
-          selected={currentKey ?? ""}
+          selected={panelVisible ? (currentKey ?? "") : ""}
            onSelect={(key) => {
              if (panelVisible && currentKey === key) closePanel();
              else setSelected(key);

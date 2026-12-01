@@ -355,7 +355,11 @@ export interface TaskInput {
 }
 
 type CreateArgs = Database["public"]["Functions"]["create_task"]["Args"];
-type UpdateArgs = Database["public"]["Functions"]["update_task"]["Args"];
+/** Undefined preserves a value; explicit null clears it. */
+export function mergeTaskInput(current: TaskInput, patch: Partial<TaskInput>): TaskInput {
+  const defined = Object.fromEntries(Object.entries(patch).filter(([, value]) => value !== undefined));
+  return { ...current, ...defined };
+}
 
 export async function createTask(projectId: string, input: TaskInput): Promise<string> {
   const { data, error } = await supabase.rpc(
@@ -387,20 +391,27 @@ function notifyAssignees(taskId: string) {
     .catch((err) => console.warn("Assignment email not sent", err));
 }
 
-export async function updateTask(taskId: string, input: TaskInput): Promise<void> {
+export async function updateTask(taskId: string, input: Partial<TaskInput>): Promise<void> {
+  const { data: current, error: readError } = await supabase.from("tasks")
+    .select("title, description, section_id, status, priority, start_date, due_date, estimated_minutes")
+    .eq("id", taskId).is("deleted_at", null).single();
+  rpcError(readError);
+  if (!current) throw new Error("Task not found");
+  const next = mergeTaskInput({
+    title: current.title, description: current.description, sectionId: current.section_id,
+    status: current.status, priority: current.priority, startDate: current.start_date,
+    dueDate: current.due_date, estimatedMinutes: current.estimated_minutes,
+  }, input);
   const { error } = await supabase.rpc(
-    "update_task",
-    args<UpdateArgs>({
+    "update_task_patch",
+    {
       p_task_id: taskId,
-      p_title: input.title,
-      p_description: input.description ?? null,
-      p_section_id: input.sectionId ?? null,
-      p_status: input.status ?? null,
-      p_priority: input.priority ?? null,
-      p_start_date: input.startDate ?? null,
-      p_due_date: input.dueDate ?? null,
-      p_estimated_minutes: input.estimatedMinutes ?? null,
-    }),
+      p_patch: {
+        title: next.title, description: next.description ?? null, sectionId: next.sectionId ?? null,
+        status: next.status ?? null, priority: next.priority ?? null, startDate: next.startDate ?? null,
+        dueDate: next.dueDate ?? null, estimatedMinutes: next.estimatedMinutes ?? null,
+      },
+    },
   );
   rpcError(error);
   if (input.assigneeIds) await setTaskAssignees(taskId, input.assigneeIds);

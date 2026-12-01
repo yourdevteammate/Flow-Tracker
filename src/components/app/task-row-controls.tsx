@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { StatusBadge } from "@/components/app/common";
 import { cn } from "@/lib/utils";
+import { toISODate } from "@/lib/time/api";
 import {
   TASK_PRIORITIES,
   TASK_PRIORITY_LABEL,
@@ -69,8 +70,8 @@ function useReleasePointerLock(open: boolean) {
 }
 
 /**
- * update_task overwrites every column it receives, so a row-level edit has to
- * resend the task's current values alongside the single field being changed.
+ * Row-level controls send the displayed task values alongside the changed field;
+ * updateTask also merges current database values and preserves explicit clearing.
  */
 function taskInputFrom(task: TaskRow, patch: Partial<TaskRow>) {
   const next = { ...task, ...patch };
@@ -209,11 +210,6 @@ export function TaskStatusControl({
 }
 
 /* ---------------- due date ---------------- */
-
-function toISODate(date: Date) {
-  const offset = date.getTimezoneOffset();
-  return new Date(date.getTime() - offset * 60000).toISOString().slice(0, 10);
-}
 
 export function TaskDueDateControl({
   task,

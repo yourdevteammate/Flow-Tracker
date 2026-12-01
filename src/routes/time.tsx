@@ -39,7 +39,8 @@ import {
   fromISODate,
   isEntryEditable,
   rowKeyOf,
-  startTimer,
+  switchTimer,
+  TIMER_QUERY_KEYS,
   stopTimer,
   toISODate,
   weekDays,
@@ -137,7 +138,7 @@ function MyTimePage() {
 
   const timerQuery = useQuery({
     queryKey: ["active-timer", membershipId],
-    queryFn: () => fetchActiveTimer(membershipId!),
+    queryFn: () => membershipId ? fetchActiveTimer(membershipId) : Promise.resolve(null),
     enabled: Boolean(membershipId),
   });
 
@@ -195,9 +196,7 @@ function MyTimePage() {
   }, [timerQuery.data]);
 
   const refresh = () => {
-    void qc.invalidateQueries({ queryKey: ["my-time"] });
-    void qc.invalidateQueries({ queryKey: ["my-timesheet"] });
-    void qc.invalidateQueries({ queryKey: ["active-timer"] });
+    for (const queryKey of TIMER_QUERY_KEYS) void qc.invalidateQueries({ queryKey });
   };
 
   const submit = useMutation({
@@ -225,10 +224,9 @@ function MyTimePage() {
    */
   const resume = useMutation({
     mutationFn: async (entry: TimeEntryRow) => {
-      const running = timerQuery.data;
-      if (running) await stopTimer(running.id);
-      await startTimer({
-        workspaceId: workspaceId!,
+      if (!workspaceId) throw new Error("No active workspace");
+      await switchTimer({
+        workspaceId,
         projectId: entry.projectId,
         taskId: entry.taskId,
         description: entry.description ?? entry.taskTitle ?? null,

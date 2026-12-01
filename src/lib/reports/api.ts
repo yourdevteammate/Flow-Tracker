@@ -218,6 +218,7 @@ export function totalsByMember(
     }
     row.total += e.durationSeconds;
     row.byDay[e.entryDate] = (row.byDay[e.entryDate] ?? 0) + e.durationSeconds;
+    if (e.billable) row.billable += e.durationSeconds;
   }
   return [...map.values()].sort((a, b) => b.total - a.total);
 }
@@ -377,8 +378,8 @@ export function csvProjects(rows: ProjectTotal[]): string {
 
 export function csvMembers(rows: MemberTotal[], days: string[]): string {
   return toCsv(
-    ["Member", ...days, "Total hours"],
-    rows.map((m) => [m.name, ...days.map((d) => hours(m.byDay[d] ?? 0)), hours(m.total)]),
+    ["Member", ...days, "Total hours", "Billable hours"],
+    rows.map((m) => [m.name, ...days.map((d) => hours(m.byDay[d] ?? 0)), hours(m.total), hours(m.billable)]),
   );
 }
 

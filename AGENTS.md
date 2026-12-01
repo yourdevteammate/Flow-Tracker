@@ -9,3 +9,6 @@
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
 - Revenue: manual entries live in revenue_* tables written only via save_revenue_entry/delete_revenue_entry RPCs; invoice-payment revenue and hours-based people shares are computed at read time in src/lib/revenue/api.ts — never stored, so they always match their source data.
+- Task updates merge database values with partial edits and use update_task_patch for explicit null clearing; the legacy update_task signature preserves omitted/null values for compatibility.
+- Timer controls use switchTimer and TIMER_QUERY_KEYS; start_timer performs the stop/start transaction under an organization-membership lock so UI cache state cannot permit duplicate timers.
+- Workspace UI reads authenticated organization identity and shared workspace settings only; do not restore a browser mock database as a fallback.

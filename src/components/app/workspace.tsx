@@ -1,19 +1,8 @@
 import { useEffect, useState } from "react";
-import { hydrate, useDb } from "@/lib/data/store";
 import { usePermissions } from "@/lib/permissions";
-import type { Member, Role } from "@/lib/data/types";
 import { useAuth } from "@/lib/auth/auth-context";
 import { useOrganization, type OrgRole } from "@/lib/auth/organization-context";
 import { useWorkspaceSettings } from "@/lib/settings/use-workspace-settings";
-
-/** Maps the production organization role onto the local UI role vocabulary. */
-const ROLE_MAP: Record<OrgRole, Role> = {
-  owner: "owner",
-  admin: "admin",
-  manager: "supervisor",
-  member: "member",
-  guest: "limited",
-};
 
 export interface Identity {
   userId: string | null;
@@ -21,7 +10,7 @@ export interface Identity {
   membershipId: string | null;
   organizationId: string | null;
   workspaceId: string | null;
-  role: Role;
+  role: OrgRole | null;
   name: string;
   email: string;
 }
@@ -36,56 +25,39 @@ export function useIdentity(): Identity {
     membershipId: activeOrganizationMembership?.id ?? null,
     organizationId: activeOrganization?.id ?? null,
     workspaceId: activeWorkspace?.id ?? null,
-    role: activeRole ? ROLE_MAP[activeRole] : "member",
+    role: activeRole,
     name: profile?.display_name || profile?.full_name || user?.email?.split("@")[0] || "You",
     email: user?.email ?? "",
   };
 }
 
-/**
- * Reads the workspace dataset plus the acting member.
- *
- * Identity (name, email, role, membership id) always comes from the
- * authenticated session and the active organization membership — never from a
- * hardcoded demo user. The local dataset still supplies the records that the
- * product pages render until those queries move to Supabase.
- */
+/** Identity, roles, and preferences come only from the signed-in organization's data. */
 export function useWorkspace() {
-  const db = useDb();
   const identity = useIdentity();
   const perms = usePermissions();
-  const { settings: sharedSettings } = useWorkspaceSettings();
-  const { activeOrganization, activeWorkspace } = useOrganization();
-  const base = db.members[0]!;
-  const me: Member = {
-    ...base,
-    name: identity.name,
-    email: identity.email || base.email,
-    role: identity.role,
-  };
-  // The workspace identity shown in the product always follows the real
-  // organization/workspace the person signed into.
+  const { settings, isLoading: settingsLoading, error: settingsError } = useWorkspaceSettings();
+  const { activeOrganization, activeOrganizationMembership, activeWorkspace, isLoading, error } = useOrganization();
   const workspace = {
-    ...db.workspace,
-    name: activeWorkspace?.name || activeOrganization?.name || db.workspace.name,
-    currency: activeWorkspace?.currency || db.workspace.currency,
+    id: activeWorkspace?.id ?? null,
+    name: activeWorkspace?.name ?? "",
+    currency: activeWorkspace?.currency ?? activeOrganization?.default_currency ?? "USD",
   };
   return {
-    db,
-    me,
+    me: activeOrganizationMembership ? { ...activeOrganizationMembership, name: identity.name, email: identity.email } : null,
     identity,
     perms,
-    settings: { ...db.settings, ...sharedSettings },
+    settings,
     workspace,
     currency: workspace.currency,
+    isLoading: isLoading || settingsLoading,
+    error: error ?? settingsError?.message ?? null,
   };
 }
 
-/** True once localStorage-backed state has been restored on the client. */
+/** True after client hydration; no mock data is restored. */
 export function useHydrated() {
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    hydrate();
     setReady(true);
   }, []);
   return ready;

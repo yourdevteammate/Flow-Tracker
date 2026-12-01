@@ -25,7 +25,7 @@ import { WorkspacePeopleDialog } from "@/components/app/workspace-people";
 import { DeleteWorkspaceDialog } from "@/components/app/delete-workspace-dialog";
 import { useOrganization } from "@/lib/auth/organization-context";
 import { usePermissions } from "@/lib/permissions";
-import type { AppKey } from "@/lib/data/types";
+import type { AppKey } from "@/lib/settings/api";
 
 export const Route = createFileRoute("/settings")({
   head: () => ({

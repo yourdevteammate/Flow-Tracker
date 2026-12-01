@@ -16,7 +16,7 @@ import {
   Wallet,
 } from "lucide-react";
 import type { Capability, OrganizationRole } from "@/lib/permissions";
-import type { AppKey } from "@/lib/data/types";
+import type { AppKey } from "@/lib/settings/api";
 
 export interface NavRow {
   to: string;

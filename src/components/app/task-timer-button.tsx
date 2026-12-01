@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Play, Square } from "lucide-react";
 import { toast } from "sonner";
 import { useIdentity } from "./workspace";
-import { MAX_TIMER_SECONDS, fetchActiveTimer, startTimer, stopTimer } from "@/lib/time/api";
+import { MAX_TIMER_SECONDS, TIMER_QUERY_KEYS, fetchActiveTimer, switchTimer, stopTimer } from "@/lib/time/api";
 import { formatDuration, formatStopwatch } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -41,7 +41,7 @@ export function TaskTimerButton({
 
   const { data: timer } = useQuery({
     queryKey: ["active-timer", membershipId],
-    queryFn: () => fetchActiveTimer(membershipId!),
+    queryFn: () => membershipId ? fetchActiveTimer(membershipId) : Promise.resolve(null),
     enabled: Boolean(membershipId),
     refetchOnWindowFocus: true,
   });
@@ -60,19 +60,16 @@ export function TaskTimerButton({
   }, [running, timer]);
 
   const refresh = () => {
-    void qc.invalidateQueries({ queryKey: ["active-timer"] });
-    void qc.invalidateQueries({ queryKey: ["task-time-totals"] });
-    void qc.invalidateQueries({ queryKey: ["my-time"] });
+    for (const queryKey of TIMER_QUERY_KEYS) void qc.invalidateQueries({ queryKey });
   };
 
   const toggle = useMutation({
     mutationFn: async () => {
-      // Stop whatever is running first; the workspace allows one active timer
-      // per person, so switching tasks is stop-then-start through the RPCs.
-      if (timer) await stopTimer(timer.id);
-      if (!running) {
-        await startTimer({
-          workspaceId: workspaceId!,
+      if (!workspaceId) throw new Error("No active workspace");
+      if (running && timer) await stopTimer(timer.id);
+      else {
+        await switchTimer({
+          workspaceId,
           projectId,
           taskId,
           description: title,
