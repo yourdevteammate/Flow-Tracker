@@ -15,6 +15,7 @@ export interface ClientRow {
   notes: string | null;
   status: ClientStatus;
   createdAt: string;
+  mimasId: string | null;
 }
 
 export interface ClientFilters {
@@ -36,6 +37,7 @@ function mapClient(row: {
   notes: string | null;
   status: ClientStatus;
   created_at: string;
+  mimas_id?: string | null;
 }): ClientRow {
   return {
     id: row.id,
@@ -49,11 +51,12 @@ function mapClient(row: {
     notes: row.notes,
     status: row.status,
     createdAt: row.created_at,
+    mimasId: row.mimas_id ?? null,
   };
 }
 
 const COLUMNS =
-  "id, organization_id, workspace_id, name, email, company_name, phone, address, notes, status, created_at";
+  "id, organization_id, workspace_id, name, email, company_name, phone, address, notes, status, created_at, mimas_id";
 
 /** Client directory for the active organization — already filtered by RLS. */
 export async function fetchClients(filters: ClientFilters): Promise<ClientRow[]> {

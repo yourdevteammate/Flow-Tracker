@@ -1,4 +1,5 @@
 import { ClientHealthSummary } from "@/components/app/client-health-summary";
+import { RecentUpdatesFeed } from "@/components/app/project-updates";
 import { MemberDayBreakdown } from "@/components/app/member-day-breakdown";
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -127,6 +128,7 @@ function HomePage() {
           <MyDay />
         )}
         <ClientHealthSummary />
+        <RecentUpdatesFeed />
         {perms.canSeeFinancials ? (
           <div className="grid gap-4 xl:grid-cols-2">
             <ProjectMetrics />

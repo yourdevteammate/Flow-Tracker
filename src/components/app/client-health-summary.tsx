@@ -6,6 +6,8 @@ import { useIdentity } from "@/components/app/workspace";
 import { fetchProjects } from "@/lib/projects/api";
 import { HEALTH_LABEL, HEALTH_ORDER, type ProjectHealth } from "@/lib/projects/health";
 import { useProjectHealth } from "@/lib/projects/use-project-health";
+import { fetchLatestUpdates } from "@/lib/project-updates/api";
+import { timeAgo, UpdateTagBadge } from "@/components/app/project-updates";
 
 export function ClientHealthSummary() {
   const identity = useIdentity();
@@ -25,6 +27,12 @@ export function ClientHealthSummary() {
     enabled: Boolean(identity.organizationId && workspaceId),
   });
   const health = healthQuery.data;
+  const healthIds = health ? [...health.keys()].sort() : [];
+  const latestQuery = useQuery({
+    queryKey: ["latest-updates", healthIds],
+    queryFn: () => fetchLatestUpdates(healthIds),
+    enabled: healthIds.length > 0,
+  });
   if (!health || health.size === 0) return null;
 
   const counts = new Map<ProjectHealth, number>();
@@ -65,6 +73,16 @@ export function ClientHealthSummary() {
                   {names.get(r.projectId) ?? "Project"}
                 </Link>
                 <div className="truncate text-[12px] text-muted-foreground">{r.reason}</div>
+                {latestQuery.data?.get(r.projectId) ? (() => {
+                  const u = latestQuery.data.get(r.projectId)!;
+                  return (
+                    <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12px]">
+                      <UpdateTagBadge tag={u.tag} />
+                      <span className="min-w-0 truncate">{u.body.split("\n")[0]}</span>
+                      <span className="shrink-0 text-muted-foreground">· {timeAgo(u.occurredAt)}</span>
+                    </div>
+                  );
+                })() : null}
               </div>
               <ProjectHealthBadge row={r} />
             </li>

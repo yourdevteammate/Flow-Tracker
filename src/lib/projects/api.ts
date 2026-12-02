@@ -40,6 +40,7 @@ export interface ProjectRow {
   githubUrl: string | null;
   githubOwner: string | null;
   githubRepo: string | null;
+  mimasId: string | null;
   createdAt: string;
   updatedAt: string;
   memberCount: number;
@@ -82,7 +83,7 @@ const PROJECT_COLUMNS = `
   id, organization_id, workspace_id, client_id, team_id, name, description, status, visibility,
   start_date, due_date, project_owner_membership_id, color, icon, estimated_minutes,
   source_type, external_url, created_at, updated_at,
-  project_type, lead_membership_id, github_url, github_owner, github_repo,
+  project_type, lead_membership_id, github_url, github_owner, github_repo, mimas_id,
   billing_method, project_rate, fixed_fee, budget_type, budget_limit, budget_reset,
   budget_includes_expenses, budget_visible_to_members, budget_prevent_tracking, budget_thresholds,
   workspaces!inner(name), clients(name), teams(name)
@@ -136,6 +137,7 @@ function mapProject(row: RawProject, extra: Enrichment): ProjectRow {
     githubUrl: row.github_url,
     githubOwner: row.github_owner,
     githubRepo: row.github_repo,
+    mimasId: row.mimas_id ?? null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     memberCount: extra.memberCount.get(row.id) ?? 0,

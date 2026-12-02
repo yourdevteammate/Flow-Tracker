@@ -37,6 +37,7 @@ import {
   syncAsanaNow,
 } from "@/lib/integrations/asana.functions";
 import { useOrganization } from "@/lib/auth/organization-context";
+import { InboundUpdatesSettings } from "@/components/app/project-updates";
 import { usePermissions } from "@/lib/permissions";
 import {
   disconnectConnection,
@@ -92,7 +93,7 @@ const STATUS_TONE: Record<string, string> = {
 };
 
 function IntegrationsPage() {
-  const { activeOrganization, activeWorkspace } = useOrganization();
+  const { activeOrganization, activeWorkspace, activeRole } = useOrganization();
   const perms = usePermissions();
   const canManage = perms.has("integrations.manage");
   const qc = useQueryClient();
@@ -328,6 +329,7 @@ function IntegrationsPage() {
         destructive confirmLabel="Disconnect" pending={disconnect.isPending}
         onConfirm={() => { if (disconnectTarget && !disconnect.isPending) disconnect.mutate(disconnectTarget.id); }} />
       <PageHeader title="Integrations" />
+      {activeRole === "owner" && workspaceId ? <div className="mb-4"><InboundUpdatesSettings workspaceId={workspaceId} /></div> : null}
       <Dialog open={requestOpen} onOpenChange={(open) => { if (!request.isPending) setRequestOpen(open); }}>
         <DialogContent className="sm:max-w-[440px]">
           <DialogHeader><DialogTitle>Request an integration</DialogTitle></DialogHeader>

@@ -27,6 +27,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { MimasIdField, ProjectUpdatesTimeline } from "@/components/app/project-updates";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -274,6 +275,7 @@ function ProjectDetailPage() {
         <div className="mt-3">
           <TabsList>
             <TabsTrigger value="overview">Overview</TabsTrigger>
+            <TabsTrigger value="updates">Updates</TabsTrigger>
             <TabsTrigger value="list">List</TabsTrigger>
             <TabsTrigger value="board">Board</TabsTrigger>
             <TabsTrigger value="members">Members</TabsTrigger>
@@ -296,6 +298,9 @@ function ProjectDetailPage() {
         ) : null}
         <TabsContent value="overview" className="mt-0">
           <OverviewTab project={project} />
+        </TabsContent>
+        <TabsContent value="updates" className="mt-0">
+          <ProjectUpdatesTimeline projectId={project.id} canPost={canCollaborate || canManage} />
         </TabsContent>
         <TabsContent value="list" className="mt-0">
           <TasksTab
@@ -1644,6 +1649,7 @@ function SettingsTab({
     <div className="grid gap-3 lg:grid-cols-2">
       <Panel title="Project details">
         <div className="grid gap-3">
+          <MimasIdField entity="project" id={project.id} value={project.mimasId} />
           <div className="grid gap-1.5">
             <Label className="text-[12px]">Name</Label>
             <Input value={name} onChange={(e) => setName(e.target.value)} className="h-8" />

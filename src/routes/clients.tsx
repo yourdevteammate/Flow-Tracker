@@ -21,6 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { MimasIdField } from "@/components/app/project-updates";
 import { ConfirmDialog, EmptyState, PageHeader, Panel, StatusBadge } from "@/components/app/common";
 import { RequirePermission } from "@/components/app/permission";
 import { useOrganization } from "@/lib/auth/organization-context";
@@ -348,6 +349,7 @@ function ClientDialog({
             <Label className="text-[12px]">Notes</Label>
             <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} />
           </div>
+          {client ? <MimasIdField entity="client" id={client.id} value={client.mimasId} /> : null}
         </div>
         <DialogFooter>
           <Button variant="outline" size="sm" onClick={onClose}>

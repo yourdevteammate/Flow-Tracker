@@ -350,6 +350,7 @@ export type Database = {
           deleted_at: string | null
           email: string | null
           id: string
+          mimas_id: string | null
           name: string
           notes: string | null
           organization_id: string
@@ -367,6 +368,7 @@ export type Database = {
           deleted_at?: string | null
           email?: string | null
           id?: string
+          mimas_id?: string | null
           name: string
           notes?: string | null
           organization_id: string
@@ -383,6 +385,7 @@ export type Database = {
           deleted_at?: string | null
           email?: string | null
           id?: string
+          mimas_id?: string | null
           name?: string
           notes?: string | null
           organization_id?: string
@@ -738,6 +741,65 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "workspaces"
             referencedColumns: ["id", "organization_id"]
+          },
+        ]
+      }
+      integration_inbound_log: {
+        Row: {
+          created_at: string
+          endpoint: string
+          error_code: string | null
+          external_id: string | null
+          id: string
+          key_id: string | null
+          organization_id: string | null
+          status_code: number
+          workspace_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          endpoint?: string
+          error_code?: string | null
+          external_id?: string | null
+          id?: string
+          key_id?: string | null
+          organization_id?: string | null
+          status_code: number
+          workspace_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          endpoint?: string
+          error_code?: string | null
+          external_id?: string | null
+          id?: string
+          key_id?: string | null
+          organization_id?: string | null
+          status_code?: number
+          workspace_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "integration_inbound_log_key_id_fkey"
+            columns: ["key_id"]
+            isOneToOne: false
+            referencedRelation: "workspace_api_keys"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "integration_inbound_log_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "integration_inbound_log_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -1901,6 +1963,177 @@ export type Database = {
           },
         ]
       }
+      project_update_inbox: {
+        Row: {
+          author_name: string
+          body: string
+          created_at: string
+          external_id: string
+          id: string
+          occurred_at: string
+          organization_id: string
+          raw: NonNullable<Json>
+          reason: string
+          resolved_at: string | null
+          resolved_by_membership_id: string | null
+          source_system: string | null
+          status: string
+          tag: string | null
+          update_id: string | null
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_name: string
+          body: string
+          created_at?: string
+          external_id: string
+          id?: string
+          occurred_at: string
+          organization_id: string
+          raw: NonNullable<Json>
+          reason: string
+          resolved_at?: string | null
+          resolved_by_membership_id?: string | null
+          source_system?: string | null
+          status?: string
+          tag?: string | null
+          update_id?: string | null
+          workspace_id: string
+        }
+        Update: {
+          author_name?: string
+          body?: string
+          created_at?: string
+          external_id?: string
+          id?: string
+          occurred_at?: string
+          organization_id?: string
+          raw?: NonNullable<Json>
+          reason?: string
+          resolved_at?: string | null
+          resolved_by_membership_id?: string | null
+          source_system?: string | null
+          status?: string
+          tag?: string | null
+          update_id?: string | null
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_update_inbox_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_update_inbox_resolved_by_membership_id_fkey"
+            columns: ["resolved_by_membership_id"]
+            isOneToOne: false
+            referencedRelation: "organization_memberships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_update_inbox_update_id_fkey"
+            columns: ["update_id"]
+            isOneToOne: false
+            referencedRelation: "project_updates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_update_inbox_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_updates: {
+        Row: {
+          author_membership_id: string | null
+          author_name: string | null
+          body: string
+          created_at: string
+          external_id: string | null
+          extra: Json | null
+          id: string
+          occurred_at: string
+          organization_id: string
+          project_id: string
+          source: string
+          source_system: string | null
+          tag: string | null
+          updated_at: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_membership_id?: string | null
+          author_name?: string | null
+          body: string
+          created_at?: string
+          external_id?: string | null
+          extra?: Json | null
+          id?: string
+          occurred_at?: string
+          organization_id: string
+          project_id: string
+          source?: string
+          source_system?: string | null
+          tag?: string | null
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          author_membership_id?: string | null
+          author_name?: string | null
+          body?: string
+          created_at?: string
+          external_id?: string | null
+          extra?: Json | null
+          id?: string
+          occurred_at?: string
+          organization_id?: string
+          project_id?: string
+          source?: string
+          source_system?: string | null
+          tag?: string | null
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_updates_author_membership_id_fkey"
+            columns: ["author_membership_id"]
+            isOneToOne: false
+            referencedRelation: "organization_memberships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_updates_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_updates_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_updates_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       projects: {
         Row: {
           billing_method: Database["public"]["Enums"]["billing_method"]
@@ -1929,6 +2162,7 @@ export type Database = {
           id: string
           integration_connection_id: string | null
           lead_membership_id: string | null
+          mimas_id: string | null
           name: string
           organization_id: string
           project_owner_membership_id: string | null
@@ -1973,6 +2207,7 @@ export type Database = {
           id?: string
           integration_connection_id?: string | null
           lead_membership_id?: string | null
+          mimas_id?: string | null
           name: string
           organization_id: string
           project_owner_membership_id?: string | null
@@ -2016,6 +2251,7 @@ export type Database = {
           id?: string
           integration_connection_id?: string | null
           lead_membership_id?: string | null
+          mimas_id?: string | null
           name?: string
           organization_id?: string
           project_owner_membership_id?: string | null
@@ -3776,6 +4012,71 @@ export type Database = {
           },
         ]
       }
+      workspace_api_keys: {
+        Row: {
+          created_at: string
+          created_by_membership_id: string | null
+          id: string
+          key_hash: string
+          label: string
+          last_used_at: string | null
+          last4: string
+          organization_id: string
+          purpose: string
+          revoked_at: string | null
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by_membership_id?: string | null
+          id?: string
+          key_hash: string
+          label?: string
+          last_used_at?: string | null
+          last4: string
+          organization_id: string
+          purpose?: string
+          revoked_at?: string | null
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by_membership_id?: string | null
+          id?: string
+          key_hash?: string
+          label?: string
+          last_used_at?: string | null
+          last4?: string
+          organization_id?: string
+          purpose?: string
+          revoked_at?: string | null
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workspace_api_keys_created_by_membership_id_fkey"
+            columns: ["created_by_membership_id"]
+            isOneToOne: false
+            referencedRelation: "organization_memberships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workspace_api_keys_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workspace_api_keys_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       workspace_memberships: {
         Row: {
           created_at: string
@@ -4000,6 +4301,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      assign_unmatched_update: {
+        Args: { p_inbox_id: string; p_project_id: string }
+        Returns: string
+      }
       auto_stop_expired_timers: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -4173,6 +4478,13 @@ export type Database = {
         }
         Returns: Json
       }
+      create_workspace_api_key: {
+        Args: { p_label?: string; p_workspace_id: string }
+        Returns: {
+          api_key: string
+          key_id: string
+        }[]
+      }
       create_workspace_tag: {
         Args: { p_color?: string; p_name: string; p_workspace_id: string }
         Returns: Json
@@ -4180,6 +4492,10 @@ export type Database = {
       delete_project_section: {
         Args: { p_move_to_section_id?: string; p_section_id: string }
         Returns: Json
+      }
+      delete_project_update: {
+        Args: { p_update_id: string }
+        Returns: undefined
       }
       delete_revenue_entry: { Args: { p_id: string }; Returns: undefined }
       delete_task: { Args: { p_task_id: string }; Returns: Json }
@@ -4197,6 +4513,14 @@ export type Database = {
       disconnect_integration: {
         Args: { p_connection_id: string }
         Returns: Json
+      }
+      dismiss_unmatched_update: {
+        Args: { p_inbox_id: string }
+        Returns: undefined
+      }
+      edit_project_update: {
+        Args: { p_body: string; p_tag?: string; p_update_id: string }
+        Returns: undefined
       }
       enqueue_sync_job: { Args: { p_connection_id: string }; Returns: Json }
       get_invitation_preview: { Args: { p_token: string }; Returns: Json }
@@ -4356,6 +4680,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      post_project_update: {
+        Args: { p_body: string; p_project_id: string; p_tag?: string }
+        Returns: string
       }
       project_cost_breakdown: {
         Args: { p_month: string; p_project_id: string; p_workspace_id: string }
@@ -4520,6 +4848,10 @@ export type Database = {
         Args: { p_invitation_id: string }
         Returns: Json
       }
+      revoke_workspace_api_key: {
+        Args: { p_key_id: string }
+        Returns: undefined
+      }
       save_card_rule: {
         Args: {
           p_allocations: Json
@@ -4574,6 +4906,19 @@ export type Database = {
           p_trigger: string
         }
         Returns: Json
+      }
+      service_ingest_project_update: {
+        Args: { p_key_hash: string; p_payload: Json }
+        Returns: Json
+      }
+      service_log_inbound: {
+        Args: {
+          p_error: string
+          p_external_id: string
+          p_key_hash: string
+          p_status: number
+        }
+        Returns: undefined
       }
       service_log_push_create_job: {
         Args: {
@@ -4670,6 +5015,10 @@ export type Database = {
       set_member_workspace_access: {
         Args: { p_membership_id: string; p_workspace_ids: string[] }
         Returns: Json
+      }
+      set_mimas_id: {
+        Args: { p_entity: string; p_id: string; p_mimas_id: string }
+        Returns: undefined
       }
       set_project_archived: {
         Args: { p_archived: boolean; p_project_id: string }
