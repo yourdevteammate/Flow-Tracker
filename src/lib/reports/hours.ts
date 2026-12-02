@@ -35,7 +35,7 @@ export interface ReportHoursFilters {
 const one = (v: string | undefined) => (v && v !== "all" ? [v] : null);
 
 export async function fetchReportHours(f: ReportHoursFilters): Promise<HoursCell[]> {
-  const rpc = supabase.rpc as unknown as (
+  const rpc = supabase.rpc.bind(supabase) as unknown as (
     fn: string,
     args: Record<string, unknown>,
   ) => Promise<{ data: unknown; error: { message: string } | null }>;
