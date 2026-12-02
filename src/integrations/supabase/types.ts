@@ -1417,6 +1417,72 @@ export type Database = {
           },
         ]
       }
+      project_health_overrides: {
+        Row: {
+          created_at: string
+          id: string
+          organization_id: string
+          project_id: string
+          reason: string
+          set_by_membership_id: string | null
+          status: Database["public"]["Enums"]["project_health"]
+          updated_at: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          organization_id: string
+          project_id: string
+          reason: string
+          set_by_membership_id?: string | null
+          status: Database["public"]["Enums"]["project_health"]
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          organization_id?: string
+          project_id?: string
+          reason?: string
+          set_by_membership_id?: string | null
+          status?: Database["public"]["Enums"]["project_health"]
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_health_overrides_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_health_overrides_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: true
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_health_overrides_set_by_membership_id_fkey"
+            columns: ["set_by_membership_id"]
+            isOneToOne: false
+            referencedRelation: "organization_memberships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_health_overrides_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       project_members: {
         Row: {
           billable_rate: number | null
@@ -3328,6 +3394,7 @@ export type Database = {
           apps: NonNullable<Json>
           billing: NonNullable<Json>
           created_at: string
+          health: NonNullable<Json>
           organization_id: string
           team: NonNullable<Json>
           tracking: NonNullable<Json>
@@ -3339,6 +3406,7 @@ export type Database = {
           apps?: NonNullable<Json>
           billing?: NonNullable<Json>
           created_at?: string
+          health?: NonNullable<Json>
           organization_id: string
           team?: NonNullable<Json>
           tracking?: NonNullable<Json>
@@ -3349,6 +3417,7 @@ export type Database = {
           apps?: NonNullable<Json>
           billing?: NonNullable<Json>
           created_at?: string
+          health?: NonNullable<Json>
           organization_id?: string
           team?: NonNullable<Json>
           tracking?: NonNullable<Json>
@@ -3512,6 +3581,10 @@ export type Database = {
           p_team_role: Database["public"]["Enums"]["team_role"]
         }
         Returns: Json
+      }
+      clear_project_health_override: {
+        Args: { p_project_id: string }
+        Returns: undefined
       }
       complete_sync_job: {
         Args: { p_error_message?: string; p_job_id: string; p_status: string }
@@ -3797,6 +3870,20 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      project_health: {
+        Args: { p_project_ids?: string[]; p_workspace_id: string }
+        Returns: {
+          days_to_due: number
+          health: Database["public"]["Enums"]["project_health"]
+          open_tasks: number
+          overdue_open_tasks: number
+          overridden: boolean
+          override_by: string
+          override_reason: string
+          project_id: string
+          reason: string
+        }[]
+      }
       record_sync_conflict: {
         Args: {
           p_connection_id: string
@@ -4014,6 +4101,14 @@ export type Database = {
         Args: { p_archived: boolean; p_project_id: string }
         Returns: Json
       }
+      set_project_health_override: {
+        Args: {
+          p_project_id: string
+          p_reason: string
+          p_status: Database["public"]["Enums"]["project_health"]
+        }
+        Returns: undefined
+      }
       set_project_team: {
         Args: { p_project_id: string; p_team_id?: string }
         Returns: Json
@@ -4033,6 +4128,14 @@ export type Database = {
         Args: {
           p_status: Database["public"]["Enums"]["team_status"]
           p_team_id: string
+        }
+        Returns: Json
+      }
+      set_workspace_health_thresholds: {
+        Args: {
+          p_approaching_days: number
+          p_overdue_task_percent: number
+          p_workspace_id: string
         }
         Returns: Json
       }
@@ -4211,6 +4314,11 @@ export type Database = {
       org_status: "active" | "suspended" | "cancelled"
       platform_admin_role: "super_admin" | "support"
       platform_admin_status: "active" | "suspended"
+      project_health:
+        | "on_track"
+        | "approaching_late"
+        | "overdue"
+        | "no_due_date"
       project_member_role: "owner" | "manager" | "member"
       project_status:
         | "planned"
@@ -4405,6 +4513,12 @@ export const Constants = {
       org_status: ["active", "suspended", "cancelled"],
       platform_admin_role: ["super_admin", "support"],
       platform_admin_status: ["active", "suspended"],
+      project_health: [
+        "on_track",
+        "approaching_late",
+        "overdue",
+        "no_due_date",
+      ],
       project_member_role: ["owner", "manager", "member"],
       project_status: ["planned", "active", "on_hold", "completed", "archived"],
       project_type: ["client", "internal"],

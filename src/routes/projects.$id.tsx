@@ -66,6 +66,9 @@ import { fetchMyTaskTotals } from "@/lib/time/api";
 import { formatDuration } from "@/lib/format";
 import { usePermissions } from "@/lib/permissions";
 import { githubUrlError } from "@/lib/projects/github";
+import { ProjectHealthBadge } from "@/components/app/project-health-badge";
+import { ProjectHealthOverrideDialog } from "@/components/app/project-health-override-dialog";
+import { useProjectHealth } from "@/lib/projects/use-project-health";
 import { projectTypeClientError } from "@/lib/projects/grouping";
 import type { ProjectRole } from "@/lib/permissions";
 import { saveProjectAsTemplate } from "@/lib/projects/templates";
@@ -144,6 +147,16 @@ function ProjectDetailPage() {
   });
 
   const project = projectQuery.data ?? null;
+  const healthQuery = useProjectHealth(project?.workspaceId);
+  const projectHealth = project ? healthQuery.data?.get(project.id) : undefined;
+  const [healthOpen, setHealthOpen] = useState(false);
+  const canOverrideHealth = Boolean(
+    project &&
+      projectHealth &&
+      (perms.role === "owner" ||
+        perms.role === "manager" ||
+        (project.leadMembershipId && project.leadMembershipId === membershipId)),
+  );
 
   // Opening a project that lives in another workspace switches you into it, so
   // the rest of the app stays consistent with what you are looking at.
@@ -172,6 +185,7 @@ function ProjectDetailPage() {
     void queryClient.invalidateQueries({ queryKey: ["project-members", id] });
     void queryClient.invalidateQueries({ queryKey: ["project-activity", id] });
     void queryClient.invalidateQueries({ queryKey: ["projects"] });
+    void queryClient.invalidateQueries({ queryKey: ["project-health"] });
   };
 
   if (projectQuery.isLoading) {
@@ -218,6 +232,17 @@ function ProjectDetailPage() {
             <StatusBadge className="shrink-0">
               {project.projectType === "client" ? "Client" : "Internal"}
             </StatusBadge>
+            <ProjectHealthBadge row={projectHealth} />
+            {canOverrideHealth ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-6 shrink-0 px-1.5 text-[11px]"
+                onClick={() => setHealthOpen(true)}
+              >
+                Set health
+              </Button>
+            ) : null}
             {project.githubUrl ? (
               <a
                 href={project.githubUrl}
@@ -297,6 +322,13 @@ function ProjectDetailPage() {
           </TabsContent>
         ) : null}
       </div>
+      <ProjectHealthOverrideDialog
+        open={healthOpen}
+        onOpenChange={setHealthOpen}
+        projectId={project.id}
+        current={projectHealth}
+        onSaved={invalidate}
+      />
     </Tabs>
   );
 }

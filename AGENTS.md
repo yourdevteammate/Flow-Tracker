@@ -27,3 +27,6 @@
 - Project GitHub links are validated and parsed into github_owner/github_repo by the same trigger; `src/lib/projects/github.ts` mirrors the rule for form feedback only.
 - Project lead and GitHub link are editable only by org owners/managers (checked in create/update_project RPCs); other edits keep can_manage_project.
 - Per-user UI choices (sort, collapsed sections) persist in `user_ui_preferences` via `useUiPreference`, never browser storage.
+- Client project health is computed only by the `project_health` RPC (definer, filtered by `private.can_view_project` so task counts are complete); never stored, and the UI never recomputes it. `computeHealth()` in src/lib/projects/health.ts mirrors the rules for tests only.
+- Health overrides live in `project_health_overrides`, written only via set/clear RPCs (project lead or org owner/manager); thresholds live in `workspace_settings.health`, owner-only via `set_workspace_health_thresholds`.
+- Call `project_health` with named arguments: its name matches the `project_health` enum, so a positional call is parsed as a cast.

@@ -6,6 +6,9 @@ import { cn } from "@/lib/utils";
 import { useIdentity } from "../workspace";
 import { fetchProjects, type ProjectRow } from "@/lib/projects/api";
 import { groupByType } from "@/lib/projects/grouping";
+import { ProjectHealthBadge } from "../project-health-badge";
+import { useProjectHealth } from "@/lib/projects/use-project-health";
+import type { ProjectHealthRow } from "@/lib/projects/health";
 import { isStringArray, useUiPreference } from "@/lib/preferences/ui-preferences";
 import type { NavRow, NavSection } from "./nav-config";
 
@@ -37,7 +40,15 @@ function SectionHeading({ children }: { children: React.ReactNode }) {
   );
 }
 
-function ProjectLink({ project, pathname }: { project: ProjectRow; pathname: string }) {
+function ProjectLink({
+  project,
+  pathname,
+  health,
+}: {
+  project: ProjectRow;
+  pathname: string;
+  health: ProjectHealthRow | undefined;
+}) {
   const active = pathname === `/projects/${project.id}`;
   return (
     <Link
@@ -54,6 +65,7 @@ function ProjectLink({ project, pathname }: { project: ProjectRow; pathname: str
         style={project.color ? { background: project.color } : undefined}
       />
       <span className="min-w-0 flex-1 truncate">{project.name}</span>
+      <ProjectHealthBadge row={health} compact />
       {project.favorite ? <Star className="h-3 w-3 shrink-0 text-muted-foreground" /> : null}
     </Link>
   );
@@ -84,6 +96,8 @@ function ProjectNavLinks({ pathname }: { pathname: string }) {
     [],
     isStringArray,
   );
+  const healthQuery = useProjectHealth(workspaceId);
+  const health = healthQuery.data;
   const all = data ?? [];
   const favorites = all.filter((p) => p.favorite);
   const { client, internal } = groupByType(all);
@@ -98,7 +112,7 @@ function ProjectNavLinks({ pathname }: { pathname: string }) {
         <>
           <SectionHeading>Favorites</SectionHeading>
           {favorites.map((project) => (
-            <ProjectLink key={`fav-${project.id}`} project={project} pathname={pathname} />
+            <ProjectLink key={`fav-${project.id}`} project={project} pathname={pathname} health={health?.get(project.id)} />
           ))}
         </>
       ) : null}
@@ -122,7 +136,7 @@ function ProjectNavLinks({ pathname }: { pathname: string }) {
             {open
               ? g.rows.length
                 ? g.rows.map((project) => (
-                    <ProjectLink key={project.id} project={project} pathname={pathname} />
+                    <ProjectLink key={project.id} project={project} pathname={pathname} health={health?.get(project.id)} />
                   ))
                 : <div className="px-2.5 py-1 text-xs text-muted-foreground">No {g.label.toLowerCase()} projects</div>
               : null}

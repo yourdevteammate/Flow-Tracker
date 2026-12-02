@@ -1,5 +1,12 @@
 import { shouldPersistSetting } from "@/lib/settings/form";
 import { useEffect, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  DEFAULT_HEALTH_THRESHOLDS,
+  fetchHealthThresholds,
+  saveHealthThresholds,
+  type HealthThresholds,
+} from "@/lib/projects/health";
 import { createFileRoute, useRouterState } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { useAuth } from "@/lib/auth/auth-context";
@@ -174,6 +181,7 @@ function SettingsPage() {
           </TabsContent>
 
           <TabsContent value="tracking" className="mt-3 space-y-3">
+            <HealthThresholdsPanel />
             <Panel title="Time tracking rules" bodyClassName="space-y-3 p-3">
               <Toggle
                 label="Allow tracking without a task"
@@ -328,6 +336,66 @@ const FEATURES: { key: AppKey; name: string; description: string; icon: typeof B
   { key: "timeoff", name: "Time off", description: "Manage leave requests and balances.", icon: CalendarRange },
   { key: "planner", name: "Planner", description: "Schedule work against team capacity.", icon: Blocks },
 ];
+
+function HealthThresholdsPanel() {
+  const { activeRole, activeWorkspace } = useOrganization();
+  const queryClient = useQueryClient();
+  const workspaceId = activeWorkspace?.id ?? null;
+  const isOwner = activeRole === "owner";
+  const thresholds = useQuery({
+    queryKey: ["health-thresholds", workspaceId],
+    queryFn: () => fetchHealthThresholds(workspaceId!),
+    enabled: Boolean(workspaceId && isOwner),
+  });
+  const save = useMutation({
+    mutationFn: (next: HealthThresholds) => saveHealthThresholds(workspaceId!, next),
+    onSuccess: () => {
+      toast.success("Health thresholds saved");
+      void queryClient.invalidateQueries({ queryKey: ["health-thresholds", workspaceId] });
+      void queryClient.invalidateQueries({ queryKey: ["project-health"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  if (!isOwner || !workspaceId) return null;
+  const current = thresholds.data ?? DEFAULT_HEALTH_THRESHOLDS;
+  const disabled = !thresholds.data || save.isPending;
+  return (
+    <Panel title="Client project health" bodyClassName="grid gap-3 p-3 md:grid-cols-2">
+      <Field label="Warn when due within (days, 1–90)">
+        <SettingsInput
+          type="number"
+          min={1}
+          max={90}
+          className="h-8 md:w-48"
+          disabled={disabled}
+          scopeKey={workspaceId}
+          serverValue={current.approachingDays}
+          onBlur={(e) => {
+            const v = Number(e.target.value);
+            if (!Number.isInteger(v) || v < 1 || v > 90) return void toast.error("Days must be between 1 and 90");
+            save.mutate({ ...current, approachingDays: v });
+          }}
+        />
+      </Field>
+      <Field label="Warn when open tasks overdue (%, 1–100)">
+        <SettingsInput
+          type="number"
+          min={1}
+          max={100}
+          className="h-8 md:w-48"
+          disabled={disabled}
+          scopeKey={workspaceId}
+          serverValue={current.overdueTaskPercent}
+          onBlur={(e) => {
+            const v = Number(e.target.value);
+            if (!Number.isInteger(v) || v < 1 || v > 100) return void toast.error("Percent must be between 1 and 100");
+            save.mutate({ ...current, overdueTaskPercent: v });
+          }}
+        />
+      </Field>
+    </Panel>
+  );
+}
 
 function PasswordPanel() {
   const { updatePassword } = useAuth();

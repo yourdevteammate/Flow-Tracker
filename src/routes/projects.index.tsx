@@ -1,6 +1,6 @@
 import { toISODate } from "@/lib/time/api";
 import { useEffect, useMemo, useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, ChevronRight, Columns3, Github, LayoutList, Loader2, Plus, Search, Star } from "lucide-react";
 import {
@@ -12,6 +12,9 @@ import {
   type ProjectGroupSort,
 } from "@/lib/projects/grouping";
 import { isStringArray, useUiPreference } from "@/lib/preferences/ui-preferences";
+import { ProjectHealthBadge } from "@/components/app/project-health-badge";
+import { useProjectHealth } from "@/lib/projects/use-project-health";
+import { HEALTH_LABEL, HEALTH_ORDER, isProjectHealth, type ProjectHealth, type ProjectHealthRow } from "@/lib/projects/health";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -76,6 +79,8 @@ export const Route = createFileRoute("/projects/")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
+  validateSearch: (search: Record<string, unknown>): { health?: ProjectHealth } =>
+    isProjectHealth(search["health"]) ? { health: search["health"] } : {},
   component: GuardedProjectsPage,
 });
 
@@ -100,6 +105,8 @@ const statusTone = (s: ProjectStatus) =>
       : s === "completed"
         ? "primary"
         : "neutral";
+
+const projectsRouteApi = getRouteApi("/projects/");
 
 function ProjectsPage() {
   const perms = usePermissions();
@@ -129,6 +136,13 @@ function ProjectsPage() {
     "projects.sort",
     "name",
     isProjectGroupSort,
+  );
+  const [healthFilter, setHealthFilter] = useUiPreference<ProjectHealth | "all">(
+    orgId,
+    identity.userId,
+    "projects.healthFilter",
+    "all",
+    (v): v is ProjectHealth | "all" => v === "all" || isProjectHealth(v),
   );
   const [collapsed, setCollapsed] = useUiPreference<string[]>(
     orgId,
@@ -192,7 +206,19 @@ function ProjectsPage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const rows = useMemo(() => sortProjects(query.data ?? [], sort), [query.data, sort]);
+  const linkedHealth = projectsRouteApi.useSearch().health;
+  useEffect(() => {
+    if (linkedHealth && linkedHealth !== healthFilter) setHealthFilter(linkedHealth);
+    // Apply a dashboard link once; afterwards the saved choice rules.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [linkedHealth]);
+  const healthQuery = useProjectHealth(workspaceId !== "all" ? workspaceId : activeWorkspace?.id);
+  const health = healthQuery.data;
+  const rows = useMemo(() => {
+    const sorted = sortProjects(query.data ?? [], sort);
+    if (healthFilter === "all") return sorted;
+    return sorted.filter((p) => health?.get(p.id)?.health === healthFilter);
+  }, [query.data, sort, healthFilter, health]);
   const sections = useMemo(() => {
     const { client, internal } = groupByType(rows);
     return [
@@ -370,6 +396,22 @@ function ProjectsPage() {
                 ))}
               </SelectContent>
             </Select>
+            <Select
+              value={healthFilter}
+              onValueChange={(v) => (v === "all" || isProjectHealth(v)) && setHealthFilter(v)}
+            >
+              <SelectTrigger className="h-8 w-[170px] text-[12px]" aria-label="Filter by health">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Health: All</SelectItem>
+                {HEALTH_ORDER.map((h) => (
+                  <SelectItem key={h} value={h}>
+                    Health: {HEALTH_LABEL[h]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             <Button
               size="sm"
               variant={onlyFavorites ? "default" : "outline"}
@@ -435,6 +477,7 @@ function ProjectsPage() {
                             <th className="data-cell w-8" />
                             <th className="data-cell text-left font-medium">Project</th>
                             <th className="data-cell text-left font-medium">Status</th>
+                            <th className="data-cell text-left font-medium">Health</th>
                             <th className="data-cell text-left font-medium">Lead</th>
                             <th className="data-cell text-left font-medium">Team</th>
                             <th className="data-cell text-left font-medium">Client</th>
@@ -452,7 +495,7 @@ function ProjectsPage() {
                             {groupBy !== "none" ? (
                               <tr className="border-b border-border bg-muted/30">
                                 <td
-                                  colSpan={13}
+                                  colSpan={14}
                                   className="px-3 py-1.5 text-[11px] font-medium tracking-wide text-muted-foreground uppercase"
                                 >
                                   {g.label} · {g.rows.length}
@@ -463,6 +506,7 @@ function ProjectsPage() {
                               <ProjectRowView
                                 key={p.id}
                                 project={p}
+                                health={health?.get(p.id)}
                                 onToggleFavorite={() =>
                                   favorite.mutate({ id: p.id, next: !p.favorite })
                                 }
@@ -505,9 +549,11 @@ function isOverdue(p: ProjectRow) {
 
 function ProjectRowView({
   project: p,
+  health,
   onToggleFavorite,
 }: {
   project: ProjectRow;
+  health: ProjectHealthRow | undefined;
   onToggleFavorite: () => void;
 }) {
   return (
@@ -551,6 +597,9 @@ function ProjectRowView({
       </td>
       <td className="data-cell">
         <StatusBadge tone={statusTone(p.status)}>{PROJECT_STATUS_LABEL[p.status]}</StatusBadge>
+      </td>
+      <td className="data-cell">
+        {health ? <ProjectHealthBadge row={health} /> : <span className="text-muted-foreground">—</span>}
       </td>
       <td className="data-cell text-muted-foreground">{p.leadName ?? "No lead"}</td>
       <td className="data-cell text-muted-foreground">{p.teamName ?? "—"}</td>
