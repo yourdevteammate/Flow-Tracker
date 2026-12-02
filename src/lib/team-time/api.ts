@@ -1,3 +1,4 @@
+import { personName } from "@/lib/people/display-name";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import type { OrganizationRole } from "@/lib/permissions";
@@ -119,7 +120,7 @@ export async function fetchWorkspaceMembers(
   const { data, error } = await supabase
     .from("workspace_memberships")
     .select(
-      "organization_membership_id, organization_memberships!inner(id, user_id, role, status, job_title, organization_id, profiles!inner(full_name, display_name))",
+      "organization_membership_id, organization_memberships!inner(id, user_id, role, status, job_title, organization_id, profiles!inner(full_name, display_name, email))",
     )
     .eq("workspace_id", workspaceId)
     .eq("status", "active");
@@ -134,7 +135,7 @@ export async function fetchWorkspaceMembers(
       status: string;
       job_title: string | null;
       organization_id: string;
-      profiles: { full_name: string; display_name: string | null };
+      profiles: { full_name: string; display_name: string | null; email?: string | null };
     };
   }[];
 
@@ -179,7 +180,7 @@ export async function fetchWorkspaceMembers(
     .map((m) => ({
       membershipId: m.id,
       userId: m.user_id,
-      name: m.profiles.display_name || m.profiles.full_name,
+      name: personName(m.profiles, ""),
       role: m.role,
       jobTitle: m.job_title,
       teams: (teamsBy.get(m.id) ?? []).sort((a, b) => a.name.localeCompare(b.name)),

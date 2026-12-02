@@ -1,3 +1,4 @@
+import { personName } from "@/lib/people/display-name";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import type { OrganizationRole } from "@/lib/permissions";
@@ -83,7 +84,7 @@ export async function fetchTeams(filters: TeamFilters): Promise<TeamRow[]> {
     supabase
       .from("team_members")
       .select(
-        "team_id, team_role, organization_membership_id, organization_memberships!inner(status, profiles!inner(full_name, display_name))",
+        "team_id, team_role, organization_membership_id, organization_memberships!inner(status, profiles!inner(full_name, display_name, email))",
       )
       .in("team_id", ids)
       .eq("organization_memberships.status", "active"),
@@ -97,12 +98,12 @@ export async function fetchTeams(filters: TeamFilters): Promise<TeamRow[]> {
     memberCount.set(row.team_id, (memberCount.get(row.team_id) ?? 0) + 1);
     if (row.team_role === "lead") {
       const m = row.organization_memberships as unknown as {
-        profiles: { full_name: string; display_name: string | null };
+        profiles: { full_name: string; display_name: string | null; email?: string | null };
       };
       const list = leads.get(row.team_id) ?? [];
       list.push({
         membershipId: row.organization_membership_id,
-        name: m.profiles?.display_name || m.profiles?.full_name || "Member",
+        name: personName(m.profiles, "Member"),
       });
       leads.set(row.team_id, list);
     }
@@ -187,7 +188,7 @@ export async function fetchTeamMembers(teamId: string): Promise<TeamMemberRow[]>
     return {
       membershipId: row.organization_membership_id,
       teamRole: row.team_role,
-      name: m.profiles?.display_name || m.profiles?.full_name || "Member",
+      name: personName(m.profiles, "Member"),
       email: m.profiles?.email ?? null,
       role: m.role,
       employmentType: m.employment_type,
@@ -227,11 +228,11 @@ export async function fetchTeamProjects(teamId: string): Promise<TeamProjectRow[
   if (ownerIds.length) {
     const { data: people } = await supabase
       .from("organization_memberships")
-      .select("id, profiles!inner(full_name, display_name)")
+      .select("id, profiles!inner(full_name, display_name, email)")
       .in("id", ownerIds as string[]);
     for (const p of people ?? []) {
-      const prof = p.profiles as unknown as { full_name: string; display_name: string | null };
-      owners.set(p.id, prof?.display_name || prof?.full_name || "");
+      const prof = p.profiles as unknown as { full_name: string; display_name: string | null; email?: string | null };
+      owners.set(p.id, personName(prof, ""));
     }
   }
 
@@ -307,11 +308,11 @@ export async function fetchTeamActivity(teamId: string): Promise<TeamActivityRow
   if (lookup.length) {
     const { data: people } = await supabase
       .from("organization_memberships")
-      .select("id, profiles!inner(full_name, display_name)")
+      .select("id, profiles!inner(full_name, display_name, email)")
       .in("id", lookup);
     for (const p of people ?? []) {
-      const prof = p.profiles as unknown as { full_name: string; display_name: string | null };
-      names.set(p.id, prof?.display_name || prof?.full_name || "");
+      const prof = p.profiles as unknown as { full_name: string; display_name: string | null; email?: string | null };
+      names.set(p.id, personName(prof, ""));
     }
   }
 
@@ -470,7 +471,7 @@ export async function fetchEligibleMembers(
       };
       return {
         membershipId: m.id,
-        name: p?.display_name || p?.full_name || "Member",
+        name: personName(p, "Member"),
         email: p?.email ?? null,
         role: m.role as OrganizationRole,
         jobTitle: m.job_title,

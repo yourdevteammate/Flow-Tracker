@@ -1,3 +1,4 @@
+import { personName } from "@/lib/people/display-name";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -24,7 +25,7 @@ export const notifyTaskAssignees = createServerFn({ method: "POST" })
         .eq("organization_id", task.organization_id).eq("user_id", userId).maybeSingle(),
       supabaseAdmin.from("profiles").select("full_name, display_name, email").eq("id", userId).maybeSingle(),
     ]);
-    const assigner = profile?.display_name || profile?.full_name || profile?.email || "A teammate";
+    const assigner = personName(profile, "A teammate");
 
     const since = new Date(Date.now() - 10 * 60 * 1000).toISOString();
     const { data: assignees } = await supabaseAdmin

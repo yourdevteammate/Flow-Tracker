@@ -1,3 +1,4 @@
+import { personName } from "@/lib/people/display-name";
 import { toISODate } from "@/lib/time/api";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -288,7 +289,7 @@ export async function createInvoice(input: CreateInvoiceInput): Promise<string> 
           .in("organization_membership_id", membershipIds),
         supabase
           .from("organization_memberships")
-          .select("id, profiles(display_name, full_name)")
+          .select("id, profiles(display_name, full_name, email)")
           .in("id", membershipIds),
       ]);
       for (const r of rateRows ?? []) ratesById.set(r.organization_membership_id, Number(r.billable_rate ?? 0));
@@ -296,7 +297,7 @@ export async function createInvoice(input: CreateInvoiceInput): Promise<string> 
         id: string;
         profiles: { display_name: string | null; full_name: string } | null;
       }[]) {
-        namesById.set(m.id, m.profiles?.display_name || m.profiles?.full_name || "Member");
+        namesById.set(m.id, personName(m.profiles, "Member"));
       }
     }
 

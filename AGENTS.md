@@ -21,3 +21,5 @@
 - The production integration registry contains only working providers; mock providers are imported by tests only and requests use workspace-scoped RLS.
 - Planner dialog and create API share calendar-date and daily-hours validation matching existing database constraints.
 - All regression tests use Vitest with a standalone configuration so app server plugins do not run during unit tests.
+- People are named only via `personName()` in src/lib/people/display-name.ts (profile full_name, email fallback); display_name is legacy and never read, so one name shows everywhere.
+- Ownership changes only through `transfer_organization_ownership` (promote then demote in one transaction); a deferred trigger forbids any organization without an active owner.

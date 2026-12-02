@@ -1,3 +1,4 @@
+import { personName } from "@/lib/people/display-name";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import type { OrganizationRole } from "@/lib/permissions";
@@ -119,7 +120,7 @@ export async function fetchMembers(filters: MemberFilters): Promise<MemberPage> 
       status: m.status,
       jobTitle: m.job_title,
       joinedAt: m.joined_at,
-      fullName: p?.display_name || p?.full_name || "Member",
+      fullName: personName(p, "Member"),
       email: p?.email ?? null,
       teams: [] as MemberRow["teams"],
       workspaces: [] as MemberRow["workspaces"],
@@ -183,11 +184,11 @@ export async function fetchInvitations(organizationId: string): Promise<Invitati
   if (inviterIds.length) {
     const { data: inviters } = await supabase
       .from("organization_memberships")
-      .select("id, profiles!inner(full_name, display_name)")
+      .select("id, profiles!inner(full_name, display_name, email)")
       .in("id", inviterIds as string[]);
     for (const i of inviters ?? []) {
-      const p = i.profiles as unknown as { full_name: string; display_name: string | null };
-      names.set(i.id, p?.display_name || p?.full_name || "");
+      const p = i.profiles as unknown as { full_name: string; display_name: string | null; email?: string | null };
+      names.set(i.id, personName(p, ""));
     }
   }
 

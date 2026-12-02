@@ -14,7 +14,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { StatusBadge, UserAvatar } from "@/components/app/common";
+import { ConfirmDialog, StatusBadge, UserAvatar } from "@/components/app/common";
 import { useAuth } from "@/lib/auth/auth-context";
 import { useOrganization } from "@/lib/auth/organization-context";
 import { ROLE_LABEL, usePermissions, type OrganizationRole } from "@/lib/permissions";
@@ -41,7 +41,7 @@ export function MemberDetailSheet({
   onChanged: () => void;
 }) {
   const { user } = useAuth();
-  const { workspaces } = useOrganization();
+  const { workspaces, refresh } = useOrganization();
   const perms = usePermissions();
   const [teams, setTeams] = useState<OrgTeam[]>([]);
   const [employment, setEmployment] = useState<EmploymentType>("employee");
@@ -50,6 +50,7 @@ export function MemberDetailSheet({
   const [teamIds, setTeamIds] = useState<string[]>([]);
   const [role, setRole] = useState<OrganizationRole>("member");
   const [busy, setBusy] = useState(false);
+  const [confirmTransfer, setConfirmTransfer] = useState(false);
 
   const { activeOrganization } = useOrganization();
   const orgId = activeOrganization?.id ?? null;
@@ -70,6 +71,9 @@ export function MemberDetailSheet({
   const roleOptions = perms.assignableRoles({ targetRole: member.role, isSelf });
   const manageable =
     perms.canManageMembers && !isSelf && member.role !== "owner" && !(perms.role === "admin" && member.role === "admin");
+
+  const isOwner = perms.role === "owner" || perms.role === "admin";
+  const canTransfer = isOwner && manageable && member.status === "active";
 
   const run = async (fn: () => Promise<void>, message: string) => {
     setBusy(true);
@@ -294,6 +298,17 @@ export function MemberDetailSheet({
                     Remove
                   </Button>
                 ) : null}
+                {canTransfer ? (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-8"
+                    disabled={busy}
+                    onClick={() => setConfirmTransfer(true)}
+                  >
+                    Transfer ownership
+                  </Button>
+                ) : null}
                 {busy ? <Loader2 className="h-4 w-4 animate-spin self-center" /> : null}
               </div>
             </>
@@ -305,6 +320,25 @@ export function MemberDetailSheet({
             </p>
           )}
         </div>
+        <ConfirmDialog
+          open={confirmTransfer}
+          onOpenChange={setConfirmTransfer}
+          title={`Make ${member.fullName} the owner?`}
+          description="They become the organization owner and you become a manager. You keep your workspaces, tasks and time, but can no longer change roles, delete workspaces or manage billing."
+          confirmLabel="Transfer ownership"
+          destructive
+          pending={busy}
+          onConfirm={() => {
+            setConfirmTransfer(false);
+            void run(async () => {
+              const { error } = await supabase.rpc("transfer_organization_ownership", {
+                target_membership_id: member.id,
+              });
+              if (error) throw new Error(error.message);
+              await refresh();
+            }, "Ownership transferred");
+          }}
+        />
       </SheetContent>
     </Sheet>
   );

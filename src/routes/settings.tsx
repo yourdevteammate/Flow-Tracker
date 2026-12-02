@@ -606,26 +606,23 @@ function OrganizationPanel() {
 function ProfilePanel() {
   const { profile, user, updateProfile } = useAuth();
   const [fullName, setFullName] = useState(profile?.full_name ?? "");
-  const [displayName, setDisplayName] = useState(profile?.display_name ?? "");
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     setFullName(profile?.full_name ?? "");
-    setDisplayName(profile?.display_name ?? "");
-  }, [user?.id, profile?.full_name, profile?.display_name]);
+  }, [user?.id, profile?.full_name]);
+
+  const unchanged = !profile || fullName.trim() === (profile.full_name ?? "");
 
   async function saveProfile() {
-    if (!profile || saving) return;
-    if (fullName.trim() === (profile.full_name ?? "") && displayName.trim() === (profile.display_name ?? "")) return;
+    if (!profile || saving || unchanged) return;
     if (fullName.trim().length < 2) {
       toast.error("Enter your full name");
       return;
     }
     setSaving(true);
-    const res = await updateProfile({
-      full_name: fullName.trim(),
-      display_name: displayName.trim() || null,
-    });
+    // Full name is the only name shown across the app; clear any legacy display name.
+    const res = await updateProfile({ full_name: fullName.trim(), display_name: null });
     setSaving(false);
     if (res.ok) toast.success("Profile updated");
     else toast.error(res.error ?? "Could not update your profile");
@@ -636,20 +633,11 @@ function ProfilePanel() {
       <Field label="Full name">
         <Input disabled={!profile || saving} className="h-8" value={fullName} onChange={(e) => setFullName(e.target.value)} />
       </Field>
-      <Field label="Display name">
-        <Input
-          className="h-8"
-          disabled={!profile || saving}
-          value={displayName}
-          placeholder="Optional"
-          onChange={(e) => setDisplayName(e.target.value)}
-        />
-      </Field>
       <Field label="Email">
         <Input className="h-8" value={user?.email ?? ""} disabled />
       </Field>
       <div className="flex gap-2 md:col-span-2">
-        <Button size="sm" className="h-8" disabled={saving || !profile} onClick={() => void saveProfile()}>
+        <Button size="sm" className="h-8" disabled={saving || unchanged} onClick={() => void saveProfile()}>
           Save profile
         </Button>
       </div>

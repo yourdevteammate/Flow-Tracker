@@ -1,3 +1,4 @@
+import { personName } from "@/lib/people/display-name";
 import { useEffect, useState } from "react";
 import { usePermissions } from "@/lib/permissions";
 import { useAuth } from "@/lib/auth/auth-context";
@@ -26,7 +27,7 @@ export function useIdentity(): Identity {
     organizationId: activeOrganization?.id ?? null,
     workspaceId: activeWorkspace?.id ?? null,
     role: activeRole,
-    name: profile?.display_name || profile?.full_name || user?.email?.split("@")[0] || "You",
+    name: personName({ full_name: profile?.full_name, email: user?.email }, "You"),
     email: user?.email ?? "",
   };
 }

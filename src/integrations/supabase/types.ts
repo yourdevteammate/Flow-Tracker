@@ -3997,6 +3997,10 @@ export type Database = {
         Args: { p_favorite: boolean; p_project_id: string }
         Returns: Json
       }
+      transfer_organization_ownership: {
+        Args: { target_membership_id: string }
+        Returns: Json
+      }
       update_active_timer: {
         Args: {
           p_description?: string

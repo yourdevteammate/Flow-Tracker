@@ -1,3 +1,4 @@
+import { personName } from "@/lib/people/display-name";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import type { OrganizationRole, ProjectRole } from "@/lib/permissions";
@@ -173,7 +174,7 @@ async function enrich(
     ownerIds.length
       ? supabase
           .from("organization_memberships")
-          .select("id, profiles!inner(full_name, display_name)")
+          .select("id, profiles!inner(full_name, display_name, email)")
           .in("id", ownerIds)
       : Promise.resolve({ data: [] as never[] }),
   ]);
@@ -196,9 +197,9 @@ async function enrich(
   for (const row of favoritesRes.data ?? []) empty.favorites.add(row.project_id);
   for (const row of (ownersRes.data ?? []) as unknown as {
     id: string;
-    profiles: { full_name: string; display_name: string | null };
+    profiles: { full_name: string; display_name: string | null; email?: string | null };
   }[]) {
-    empty.ownerNames.set(row.id, row.profiles?.display_name || row.profiles?.full_name || "Member");
+    empty.ownerNames.set(row.id, personName(row.profiles, "Member"));
   }
   return empty;
 }
@@ -330,7 +331,7 @@ export async function fetchProjectMembers(projectId: string): Promise<ProjectMem
     return {
       membershipId: row.organization_membership_id,
       projectRole: row.project_role as ProjectRole,
-      name: m.profiles?.display_name || m.profiles?.full_name || "Member",
+      name: personName(m.profiles, "Member"),
       email: m.profiles?.email ?? null,
       orgRole: m.role,
       status: m.status,
@@ -375,7 +376,7 @@ export async function fetchEligibleProjectMembers(
       };
       return {
         membershipId: m.id,
-        name: p?.display_name || p?.full_name || "Member",
+        name: personName(p, "Member"),
         email: p?.email ?? null,
         role: m.role as OrganizationRole,
       };
@@ -437,13 +438,13 @@ export async function fetchProjectActivity(projectId: string): Promise<ActivityR
   if (actorIds.length) {
     const { data: actors } = await supabase
       .from("organization_memberships")
-      .select("id, profiles!inner(full_name, display_name)")
+      .select("id, profiles!inner(full_name, display_name, email)")
       .in("id", actorIds);
     for (const a of (actors ?? []) as unknown as {
       id: string;
-      profiles: { full_name: string; display_name: string | null };
+      profiles: { full_name: string; display_name: string | null; email?: string | null };
     }[]) {
-      names.set(a.id, a.profiles?.display_name || a.profiles?.full_name || "Member");
+      names.set(a.id, personName(a.profiles, "Member"));
     }
   }
 

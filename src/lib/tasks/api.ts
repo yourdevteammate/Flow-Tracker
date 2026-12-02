@@ -1,3 +1,4 @@
+import { personName } from "@/lib/people/display-name";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 
@@ -206,7 +207,7 @@ async function enrichTasks(rows: RawTask[]): Promise<TaskRow[]> {
     supabase
       .from("task_assignees")
       .select(
-        "task_id, organization_membership_id, organization_memberships!task_assignees_organization_membership_id_fkey(profiles(full_name, display_name, avatar_url))",
+        "task_id, organization_membership_id, organization_memberships!task_assignees_organization_membership_id_fkey(profiles(full_name, display_name, email, avatar_url))",
       )
       .in("task_id", ids),
     supabase.from("task_tags").select("task_id, tags!inner(id, name, color)").in("task_id", ids),
@@ -228,14 +229,14 @@ async function enrichTasks(rows: RawTask[]): Promise<TaskRow[]> {
     task_id: string;
     organization_membership_id: string;
     organization_memberships: {
-      profiles: { full_name: string; display_name: string | null; avatar_url: string | null } | null;
+      profiles: { full_name: string; display_name: string | null; email?: string | null; avatar_url: string | null } | null;
     } | null;
   }[]) {
     const p = a.organization_memberships?.profiles;
     const list = assignees.get(a.task_id) ?? [];
     list.push({
       membershipId: a.organization_membership_id,
-      name: p?.display_name || p?.full_name || "Member",
+      name: personName(p, "Member"),
       avatarUrl: p?.avatar_url ?? null,
     });
     assignees.set(a.task_id, list);
@@ -595,7 +596,7 @@ export async function fetchTaskComments(taskId: string): Promise<CommentRow[]> {
   const { data, error } = await supabase
     .from("task_comments")
     .select(
-      "id, content, created_at, updated_at, author_membership_id, organization_memberships!task_comments_author_membership_id_fkey(profiles(full_name, display_name, avatar_url))",
+      "id, content, created_at, updated_at, author_membership_id, organization_memberships!task_comments_author_membership_id_fkey(profiles(full_name, display_name, email, avatar_url))",
     )
     .eq("task_id", taskId)
     .is("deleted_at", null)
@@ -608,7 +609,7 @@ export async function fetchTaskComments(taskId: string): Promise<CommentRow[]> {
     updated_at: string;
     author_membership_id: string | null;
     organization_memberships: {
-      profiles: { full_name: string; display_name: string | null; avatar_url: string | null };
+      profiles: { full_name: string; display_name: string | null; email?: string | null; avatar_url: string | null };
     } | null;
   }[]).map((c) => {
     const p = c.organization_memberships?.profiles;
@@ -619,7 +620,7 @@ export async function fetchTaskComments(taskId: string): Promise<CommentRow[]> {
       updatedAt: c.updated_at,
       edited: new Date(c.updated_at).getTime() - new Date(c.created_at).getTime() > 2000,
       authorMembershipId: c.author_membership_id,
-      authorName: p?.display_name || p?.full_name || "Member",
+      authorName: personName(p, "Member"),
       authorAvatar: p?.avatar_url ?? null,
     };
   });
@@ -765,13 +766,13 @@ export async function fetchTaskActivity(taskId: string): Promise<TaskActivityRow
   if (actorIds.length) {
     const { data: actors } = await supabase
       .from("organization_memberships")
-      .select("id, profiles!inner(full_name, display_name)")
+      .select("id, profiles!inner(full_name, display_name, email)")
       .in("id", actorIds);
     for (const a of (actors ?? []) as unknown as {
       id: string;
-      profiles: { full_name: string; display_name: string | null };
+      profiles: { full_name: string; display_name: string | null; email?: string | null };
     }[]) {
-      names.set(a.id, a.profiles?.display_name || a.profiles?.full_name || "Member");
+      names.set(a.id, personName(a.profiles, "Member"));
     }
   }
   return (data ?? []).map((r) => ({
