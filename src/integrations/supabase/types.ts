@@ -141,6 +141,206 @@ export type Database = {
           },
         ]
       }
+      card_assignment_rules: {
+        Row: {
+          allocations: NonNullable<Json>
+          category_id: string
+          count_as_cost: boolean
+          created_at: string
+          id: string
+          match_type: string
+          organization_id: string
+          pattern: string
+          priority: number
+          times_used: number
+          updated_at: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          allocations: NonNullable<Json>
+          category_id: string
+          count_as_cost?: boolean
+          created_at?: string
+          id?: string
+          match_type: string
+          organization_id: string
+          pattern: string
+          priority?: number
+          times_used?: number
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          allocations?: NonNullable<Json>
+          category_id?: string
+          count_as_cost?: boolean
+          created_at?: string
+          id?: string
+          match_type?: string
+          organization_id?: string
+          pattern?: string
+          priority?: number
+          times_used?: number
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "card_assignment_rules_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "expense_categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "card_assignment_rules_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "card_assignment_rules_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      card_statement_imports: {
+        Row: {
+          column_mapping: NonNullable<Json>
+          created_at: string
+          created_by: string | null
+          duplicate_count: number
+          file_name: string
+          id: string
+          inserted_count: number
+          organization_id: string
+          row_count: number
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          column_mapping?: NonNullable<Json>
+          created_at?: string
+          created_by?: string | null
+          duplicate_count?: number
+          file_name?: string
+          id?: string
+          inserted_count?: number
+          organization_id: string
+          row_count?: number
+          workspace_id: string
+        }
+        Update: {
+          column_mapping?: NonNullable<Json>
+          created_at?: string
+          created_by?: string | null
+          duplicate_count?: number
+          file_name?: string
+          id?: string
+          inserted_count?: number
+          organization_id?: string
+          row_count?: number
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "card_statement_imports_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "card_statement_imports_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      card_statement_transactions: {
+        Row: {
+          amount: number
+          assigned_at: string | null
+          created_at: string
+          currency: string | null
+          dedupe_hash: string
+          description: string
+          expense_ids: string[]
+          id: string
+          import_id: string
+          organization_id: string
+          status: string
+          txn_date: string
+          updated_at: string
+          vendor: string | null
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          assigned_at?: string | null
+          created_at?: string
+          currency?: string | null
+          dedupe_hash: string
+          description: string
+          expense_ids?: string[]
+          id?: string
+          import_id: string
+          organization_id: string
+          status?: string
+          txn_date: string
+          updated_at?: string
+          vendor?: string | null
+          workspace_id: string
+        }
+        Update: {
+          amount?: number
+          assigned_at?: string | null
+          created_at?: string
+          currency?: string | null
+          dedupe_hash?: string
+          description?: string
+          expense_ids?: string[]
+          id?: string
+          import_id?: string
+          organization_id?: string
+          status?: string
+          txn_date?: string
+          updated_at?: string
+          vendor?: string | null
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "card_statement_transactions_import_id_fkey"
+            columns: ["import_id"]
+            isOneToOne: false
+            referencedRelation: "card_statement_imports"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "card_statement_transactions_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "card_statement_transactions_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       clients: {
         Row: {
           address: string | null
@@ -269,6 +469,7 @@ export type Database = {
           amount: number
           billable: boolean
           category_id: string
+          client_id: string | null
           count_as_cost: boolean
           created_at: string
           created_by_membership_id: string | null
@@ -294,6 +495,7 @@ export type Database = {
           amount: number
           billable?: boolean
           category_id: string
+          client_id?: string | null
           count_as_cost?: boolean
           created_at?: string
           created_by_membership_id?: string | null
@@ -318,6 +520,7 @@ export type Database = {
           amount?: number
           billable?: boolean
           category_id?: string
+          client_id?: string | null
           count_as_cost?: boolean
           created_at?: string
           created_by_membership_id?: string | null
@@ -344,6 +547,13 @@ export type Database = {
             columns: ["category_id"]
             isOneToOne: false
             referencedRelation: "expense_categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expenses_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
             referencedColumns: ["id"]
           },
           {
@@ -1726,7 +1936,10 @@ export type Database = {
           project_type: Database["public"]["Enums"]["project_type"]
           source_type: Database["public"]["Enums"]["source_type"]
           start_date: string | null
+          start_date_source: string | null
           status: Database["public"]["Enums"]["project_status"]
+          stripe_exception_reason: string | null
+          stripe_suggestion_excluded: boolean
           team_id: string | null
           updated_at: string
           visibility: Database["public"]["Enums"]["project_visibility"]
@@ -1767,7 +1980,10 @@ export type Database = {
           project_type?: Database["public"]["Enums"]["project_type"]
           source_type?: Database["public"]["Enums"]["source_type"]
           start_date?: string | null
+          start_date_source?: string | null
           status?: Database["public"]["Enums"]["project_status"]
+          stripe_exception_reason?: string | null
+          stripe_suggestion_excluded?: boolean
           team_id?: string | null
           updated_at?: string
           visibility?: Database["public"]["Enums"]["project_visibility"]
@@ -1807,7 +2023,10 @@ export type Database = {
           project_type?: Database["public"]["Enums"]["project_type"]
           source_type?: Database["public"]["Enums"]["source_type"]
           start_date?: string | null
+          start_date_source?: string | null
           status?: Database["public"]["Enums"]["project_status"]
+          stripe_exception_reason?: string | null
+          stripe_suggestion_excluded?: boolean
           team_id?: string | null
           updated_at?: string
           visibility?: Database["public"]["Enums"]["project_visibility"]
@@ -2251,6 +2470,159 @@ export type Database = {
           },
           {
             foreignKeyName: "shared_settlements_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stripe_charges: {
+        Row: {
+          amount: number
+          currency: string
+          id: string
+          organization_id: string
+          paid: boolean
+          paid_at: string
+          refunded: boolean
+          status: string
+          stripe_charge_id: string
+          stripe_customer_id: string | null
+          synced_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          currency: string
+          id?: string
+          organization_id: string
+          paid?: boolean
+          paid_at: string
+          refunded?: boolean
+          status: string
+          stripe_charge_id: string
+          stripe_customer_id?: string | null
+          synced_at?: string
+        }
+        Update: {
+          amount?: number
+          currency?: string
+          id?: string
+          organization_id?: string
+          paid?: boolean
+          paid_at?: string
+          refunded?: boolean
+          status?: string
+          stripe_charge_id?: string
+          stripe_customer_id?: string | null
+          synced_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stripe_charges_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stripe_customers: {
+        Row: {
+          client_id: string | null
+          email: string | null
+          id: string
+          name: string | null
+          organization_id: string
+          stripe_customer_id: string
+          synced_at: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_id?: string | null
+          email?: string | null
+          id?: string
+          name?: string | null
+          organization_id: string
+          stripe_customer_id: string
+          synced_at?: string
+          workspace_id: string
+        }
+        Update: {
+          client_id?: string | null
+          email?: string | null
+          id?: string
+          name?: string | null
+          organization_id?: string
+          stripe_customer_id?: string
+          synced_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stripe_customers_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stripe_customers_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stripe_customers_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stripe_sync_state: {
+        Row: {
+          charge_count: number
+          customer_count: number
+          last_error: string | null
+          last_synced_at: string | null
+          organization_id: string
+          updated_at: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          charge_count?: number
+          customer_count?: number
+          last_error?: string | null
+          last_synced_at?: string | null
+          organization_id: string
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          charge_count?: number
+          customer_count?: number
+          last_error?: string | null
+          last_synced_at?: string | null
+          organization_id?: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stripe_sync_state_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: true
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stripe_sync_state_workspace_id_fkey"
             columns: ["workspace_id"]
             isOneToOne: false
             referencedRelation: "workspaces"
@@ -3576,6 +3948,10 @@ export type Database = {
         Args: { p_token: string }
         Returns: Json
       }
+      accept_start_suggestion: {
+        Args: { p_project_id: string }
+        Returns: string
+      }
       active_member_count: {
         Args: { p_organization_id: string }
         Returns: number
@@ -3609,6 +3985,21 @@ export type Database = {
         Returns: Json
       }
       approve_timesheet: { Args: { p_timesheet_id: string }; Returns: Json }
+      assert_finance_owner: {
+        Args: { p_workspace_id: string }
+        Returns: string
+      }
+      assign_card_transaction: {
+        Args: {
+          p_allocations: Json
+          p_category_id: string
+          p_count_as_cost?: boolean
+          p_remember?: boolean
+          p_rule_id?: string
+          p_transaction_id: string
+        }
+        Returns: undefined
+      }
       auto_stop_expired_timers: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -3816,6 +4207,19 @@ export type Database = {
           weekly_capacity_minutes: number
         }[]
       }
+      import_card_transactions: {
+        Args: {
+          p_file_name: string
+          p_mapping: Json
+          p_rows: Json
+          p_workspace_id: string
+        }
+        Returns: {
+          duplicates: number
+          import_id: string
+          inserted: number
+        }[]
+      }
       list_pending_timesheet_approvals: {
         Args: { p_workspace_id: string }
         Returns: {
@@ -3996,6 +4400,20 @@ export type Database = {
           reason: string
         }[]
       }
+      project_start_suggestions: {
+        Args: { p_workspace_id: string }
+        Returns: {
+          client_id: string
+          client_name: string
+          current_start: string
+          exception_reason: string
+          excluded: boolean
+          project_id: string
+          project_name: string
+          start_date_source: string
+          suggested_start: string
+        }[]
+      }
       record_sync_conflict: {
         Args: {
           p_connection_id: string
@@ -4101,6 +4519,19 @@ export type Database = {
       revoke_organization_invitation: {
         Args: { p_invitation_id: string }
         Returns: Json
+      }
+      save_card_rule: {
+        Args: {
+          p_allocations: Json
+          p_category_id: string
+          p_count_as_cost: boolean
+          p_match_type: string
+          p_pattern: string
+          p_priority: number
+          p_rule_id: string
+          p_workspace_id: string
+        }
+        Returns: string
       }
       save_revenue_entry: { Args: { payload: Json }; Returns: string }
       save_shared_expense: {
@@ -4217,6 +4648,10 @@ export type Database = {
         Args: { p_connection_id: string; p_credentials: Json }
         Returns: Json
       }
+      set_card_transaction_status: {
+        Args: { p_status: string; p_transaction_id: string }
+        Returns: undefined
+      }
       set_integration_credentials: {
         Args: { p_connection_id: string; p_credentials: Json }
         Returns: Json
@@ -4248,9 +4683,17 @@ export type Database = {
         }
         Returns: undefined
       }
+      set_project_start_exception: {
+        Args: { p_excluded: boolean; p_project_id: string; p_reason: string }
+        Returns: undefined
+      }
       set_project_team: {
         Args: { p_project_id: string; p_team_id?: string }
         Returns: Json
+      }
+      set_stripe_customer_client: {
+        Args: { p_client_id: string; p_customer_id: string }
+        Returns: undefined
       }
       set_task_assignees: {
         Args: { p_membership_ids: string[]; p_task_id: string }
@@ -4298,6 +4741,18 @@ export type Database = {
       submit_timesheet: {
         Args: { p_period_start: string; p_workspace_id: string }
         Returns: Json
+      }
+      suggest_card_assignments: {
+        Args: { p_workspace_id: string }
+        Returns: {
+          allocations: Json
+          category_id: string
+          count_as_cost: boolean
+          match_type: string
+          pattern: string
+          rule_id: string
+          transaction_id: string
+        }[]
       }
       team_progress: {
         Args: { p_month: string; p_workspace_id: string }

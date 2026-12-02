@@ -34,6 +34,8 @@ import { Route as AdminCustomersRouteImport } from './routes/admin.customers'
 import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
 import { Route as AdminSubscriptionsRouteImport } from './routes/admin.subscriptions'
 import { Route as FinanceCostsRouteImport } from './routes/finance.costs'
+import { Route as FinanceStatementsRouteImport } from './routes/finance.statements'
+import { Route as FinanceStripeRouteImport } from './routes/finance.stripe'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as ProjectsIndexRouteImport } from './routes/projects.index'
 import { Route as ProjectsIdRouteImport } from './routes/projects.$id'
@@ -175,6 +177,16 @@ const FinanceCostsRoute = FinanceCostsRouteImport.update({
   path: '/finance/costs',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FinanceStatementsRoute = FinanceStatementsRouteImport.update({
+  id: '/finance/statements',
+  path: '/finance/statements',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FinanceStripeRoute = FinanceStripeRouteImport.update({
+  id: '/finance/stripe',
+  path: '/finance/stripe',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const InviteTokenRoute = InviteTokenRouteImport.update({
   id: '/invite/$token',
   path: '/invite/$token',
@@ -281,6 +293,8 @@ export interface FileRoutesByFullPath {
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/subscriptions': typeof AdminSubscriptionsRoute
   '/finance/costs': typeof FinanceCostsRoute
+  '/finance/statements': typeof FinanceStatementsRoute
+  '/finance/stripe': typeof FinanceStripeRoute
   '/invite/$token': typeof InviteTokenRoute
   '/projects/$id': typeof ProjectsIdRoute
   '/team/progress': typeof TeamProgressRoute
@@ -322,6 +336,8 @@ export interface FileRoutesByTo {
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/subscriptions': typeof AdminSubscriptionsRoute
   '/finance/costs': typeof FinanceCostsRoute
+  '/finance/statements': typeof FinanceStatementsRoute
+  '/finance/stripe': typeof FinanceStripeRoute
   '/invite/$token': typeof InviteTokenRoute
   '/projects/$id': typeof ProjectsIdRoute
   '/team/progress': typeof TeamProgressRoute
@@ -365,6 +381,8 @@ export interface FileRoutesById {
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/subscriptions': typeof AdminSubscriptionsRoute
   '/finance/costs': typeof FinanceCostsRoute
+  '/finance/statements': typeof FinanceStatementsRoute
+  '/finance/stripe': typeof FinanceStripeRoute
   '/invite/$token': typeof InviteTokenRoute
   '/projects/$id': typeof ProjectsIdRoute
   '/team/progress': typeof TeamProgressRoute
@@ -409,6 +427,8 @@ export interface FileRouteTypes {
     | '/admin/settings'
     | '/admin/subscriptions'
     | '/finance/costs'
+    | '/finance/statements'
+    | '/finance/stripe'
     | '/invite/$token'
     | '/projects/$id'
     | '/team/progress'
@@ -450,6 +470,8 @@ export interface FileRouteTypes {
     | '/admin/settings'
     | '/admin/subscriptions'
     | '/finance/costs'
+    | '/finance/statements'
+    | '/finance/stripe'
     | '/invite/$token'
     | '/projects/$id'
     | '/team/progress'
@@ -492,6 +514,8 @@ export interface FileRouteTypes {
     | '/admin/settings'
     | '/admin/subscriptions'
     | '/finance/costs'
+    | '/finance/statements'
+    | '/finance/stripe'
     | '/invite/$token'
     | '/projects/$id'
     | '/team/progress'
@@ -532,6 +556,8 @@ export interface RootRouteChildren {
   SplitwiseRoute: typeof SplitwiseRoute
   TimeRoute: typeof TimeRoute
   FinanceCostsRoute: typeof FinanceCostsRoute
+  FinanceStatementsRoute: typeof FinanceStatementsRoute
+  FinanceStripeRoute: typeof FinanceStripeRoute
   InviteTokenRoute: typeof InviteTokenRoute
   ProjectsIdRoute: typeof ProjectsIdRoute
   TeamProgressRoute: typeof TeamProgressRoute
@@ -724,6 +750,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FinanceCostsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/finance/statements': {
+      id: '/finance/statements'
+      path: '/finance/statements'
+      fullPath: '/finance/statements'
+      preLoaderRoute: typeof FinanceStatementsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/finance/stripe': {
+      id: '/finance/stripe'
+      path: '/finance/stripe'
+      fullPath: '/finance/stripe'
+      preLoaderRoute: typeof FinanceStripeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/invite/$token': {
       id: '/invite/$token'
       path: '/invite/$token'
@@ -874,6 +914,8 @@ const rootRouteChildren: RootRouteChildren = {
   SplitwiseRoute: SplitwiseRoute,
   TimeRoute: TimeRoute,
   FinanceCostsRoute: FinanceCostsRoute,
+  FinanceStatementsRoute: FinanceStatementsRoute,
+  FinanceStripeRoute: FinanceStripeRoute,
   InviteTokenRoute: InviteTokenRoute,
   ProjectsIdRoute: ProjectsIdRoute,
   TeamProgressRoute: TeamProgressRoute,
