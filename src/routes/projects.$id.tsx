@@ -1,3 +1,4 @@
+import { ProjectTechCosts } from "@/components/app/project-tech-costs";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -176,6 +177,7 @@ function ProjectDetailPage() {
     : null;
 
   const canManage = ctx ? perms.canManageProject(ctx) : false;
+  const canSeeCosts = perms.role === "owner" || perms.role === "manager";
   const canAdminister = ctx ? perms.canAdministerProject(ctx) : false;
   const canCollaborate = ctx ? perms.canCollaborateOnProject(ctx) : false;
 
@@ -277,11 +279,21 @@ function ProjectDetailPage() {
             <TabsTrigger value="members">Members</TabsTrigger>
             {canManage ? <TabsTrigger value="activity">Activity</TabsTrigger> : null}
             {canManage ? <TabsTrigger value="settings">Settings</TabsTrigger> : null}
+            {canSeeCosts ? <TabsTrigger value="costs">Costs</TabsTrigger> : null}
           </TabsList>
         </div>
       </div>
 
       <div className="p-4">
+        {canSeeCosts ? (
+          <TabsContent value="costs" className="mt-0">
+            <ProjectTechCosts
+              projectId={project.id}
+              organizationId={project.organizationId}
+              workspaceId={project.workspaceId}
+            />
+          </TabsContent>
+        ) : null}
         <TabsContent value="overview" className="mt-0">
           <OverviewTab project={project} />
         </TabsContent>

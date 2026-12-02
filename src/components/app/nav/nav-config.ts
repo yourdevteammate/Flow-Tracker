@@ -124,7 +124,7 @@ export const NAV_SECTIONS: NavSection[] = [
     key: "finance",
     label: "Finance",
     icon: Wallet,
-    match: ["/expenses", "/invoices", "/splitwise", "/revenue"],
+    match: ["/expenses", "/invoices", "/splitwise", "/revenue", "/finance"],
     anyOf: ["expenses.view", "invoices.view", "splitwise.view", "revenue.view"],
     rows: [
       {
@@ -152,6 +152,13 @@ export const NAV_SECTIONS: NavSection[] = [
         label: "Revenue",
         icon: TrendingUp,
         capability: "revenue.view",
+      },
+      {
+        to: "/finance/costs",
+        label: "Project costs",
+        icon: BarChart3,
+        capability: "revenue.view",
+        roles: ["owner"],
       },
     ],
   },

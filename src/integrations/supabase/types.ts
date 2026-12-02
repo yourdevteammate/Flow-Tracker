@@ -286,6 +286,7 @@ export type Database = {
           split_percent: number | null
           unit_rate: number | null
           updated_at: string
+          vendor: string | null
           workspace_id: string
         }
         ComputedFields: never
@@ -310,6 +311,7 @@ export type Database = {
           split_percent?: number | null
           unit_rate?: number | null
           updated_at?: string
+          vendor?: string | null
           workspace_id: string
         }
         Update: {
@@ -333,6 +335,7 @@ export type Database = {
           split_percent?: number | null
           unit_rate?: number | null
           updated_at?: string
+          vendor?: string | null
           workspace_id?: string
         }
         Relationships: [
@@ -768,6 +771,61 @@ export type Database = {
             columns: ["workspace_id"]
             isOneToOne: false
             referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      member_rates: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          currency: string
+          effective_from: string
+          effective_to: string | null
+          id: string
+          membership_id: string
+          monthly_rate: number
+          organization_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          currency: string
+          effective_from: string
+          effective_to?: string | null
+          id?: string
+          membership_id: string
+          monthly_rate: number
+          organization_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          effective_from?: string
+          effective_to?: string | null
+          id?: string
+          membership_id?: string
+          monthly_rate?: number
+          organization_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_rates_membership_id_fkey"
+            columns: ["membership_id"]
+            isOneToOne: false
+            referencedRelation: "organization_memberships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "member_rates_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
         ]
@@ -3894,6 +3952,35 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      project_cost_breakdown: {
+        Args: { p_month: string; p_project_id: string; p_workspace_id: string }
+        Returns: {
+          fraction: number
+          labor_cost: number
+          member_name: string
+          membership_id: string
+          monthly_rate: number
+          project_hours: number
+          total_hours: number
+        }[]
+      }
+      project_costs: {
+        Args: { p_workspace_id: string; p_year: number }
+        Returns: {
+          client_id: string
+          client_name: string
+          currency: string
+          labor_cost: number
+          month: string
+          project_archived: boolean
+          project_id: string
+          project_name: string
+          project_type: Database["public"]["Enums"]["project_type"]
+          skipped_rate_count: number
+          tech_cost: number
+          total_cost: number
+        }[]
       }
       project_health: {
         Args: { p_project_ids?: string[]; p_workspace_id: string }

@@ -1,0 +1,1 @@
+create index if not exists member_rates_org_idx on public.member_rates (organization_id);

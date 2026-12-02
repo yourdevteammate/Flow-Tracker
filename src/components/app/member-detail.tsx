@@ -29,6 +29,7 @@ import {
   type OrgTeam,
 } from "@/lib/members/api";
 import { supabase } from "@/integrations/supabase/client";
+import { MemberRatesSection } from "@/components/app/member-rates";
 
 /** Member details drawer. Every action is also re-checked server-side. */
 export function MemberDetailSheet({
@@ -52,7 +53,7 @@ export function MemberDetailSheet({
   const [busy, setBusy] = useState(false);
   const [confirmTransfer, setConfirmTransfer] = useState(false);
 
-  const { activeOrganization } = useOrganization();
+  const { activeOrganization, activeWorkspace } = useOrganization();
   const orgId = activeOrganization?.id ?? null;
 
   useEffect(() => {
@@ -311,6 +312,13 @@ export function MemberDetailSheet({
                 ) : null}
                 {busy ? <Loader2 className="h-4 w-4 animate-spin self-center" /> : null}
               </div>
+              {perms.role === "owner" && orgId ? (
+                <MemberRatesSection
+                  organizationId={orgId}
+                  membershipId={member.id}
+                  defaultCurrency={(activeWorkspace as { currency?: string | null } | null)?.currency ?? "USD"}
+                />
+              ) : null}
             </>
           ) : (
             <p className="rounded-md border border-border bg-muted/40 p-2 text-[12px] text-muted-foreground">
