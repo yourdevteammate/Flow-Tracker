@@ -89,7 +89,7 @@ export async function fetchTeamTimeEntries(f: TeamTimeFilters): Promise<TeamTime
   const { data, error } = await query
     .order("entry_date", { ascending: true })
     .order("created_at", { ascending: true })
-    .limit(5000);
+    .limit(20000);
   if (error) throw new Error(error.message);
 
   return ((data ?? []) as unknown as Raw[]).map((r) => ({

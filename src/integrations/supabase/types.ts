@@ -3976,6 +3976,33 @@ export type Database = {
         }
         Returns: Json
       }
+      report_hours: {
+        Args: {
+          p_approved_only?: boolean
+          p_client_ids?: string[]
+          p_from: string
+          p_membership_ids?: string[]
+          p_project_ids?: string[]
+          p_project_type?: Database["public"]["Enums"]["project_type"]
+          p_to: string
+          p_workspace_id: string
+        }
+        Returns: {
+          billable_seconds: number
+          client_deleted: boolean
+          client_id: string
+          client_name: string
+          entry_count: number
+          member_name: string
+          membership_id: string
+          month: string
+          project_archived: boolean
+          project_id: string
+          project_name: string
+          project_type: Database["public"]["Enums"]["project_type"]
+          total_seconds: number
+        }[]
+      }
       resend_organization_invitation: {
         Args: { p_invitation_id: string }
         Returns: Json

@@ -24,13 +24,22 @@ import { addDaysISO, toISODate, weekStartISO } from "@/lib/time/api";
 import {
   fetchWorkspaceMembers,
   fetchWorkspaceProjects,
-  fetchWorkspaceTeams,
   fetchWorkspaceTimers,
 } from "@/lib/team-time/api";
+import { Switch } from "@/components/ui/switch";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   csvGroups,
-  csvMembers,
-  csvProjects,
+  csvMonthMatrix,
+  fetchReportHours,
+  groupHours,
+  hours2,
+  monthMatrix,
+  sumHours,
+  yearMonths,
+  type HoursGroup,
+} from "@/lib/reports/hours";
+import {
   csvTaskStatus,
   csvUtilization,
   downloadCsv,
@@ -39,10 +48,6 @@ import {
   fetchTaskStatusRows,
   fetchWorkspaceClients,
   summarizeTaskStatus,
-  totalsByClient,
-  totalsByMember,
-  totalsByProject,
-  totalsByTeam,
   utilizationByWeek,
 } from "@/lib/reports/api";
 
@@ -99,12 +104,16 @@ function ReportsPage() {
   const [from, setFrom] = useState(monthStartISO);
   const [to, setTo] = useState(todayISO);
   const [projectId, setProjectId] = useState<string>("all");
-  const [teamId, setTeamId] = useState<string>("all");
+  const [clientId, setClientId] = useState<string>("all");
+  const [projectType, setProjectType] = useState<"all" | "client" | "internal">("all");
+  const [approvedOnly, setApprovedOnly] = useState(false);
   const [memberId, setMemberId] = useState<string>("all");
+  const [year, setYear] = useState(() => new Date().getFullYear());
+  const [monthlyRows, setMonthlyRows] = useState<"client" | "member">("client");
 
   useEffect(() => {
     setProjectId("all");
-    setTeamId("all");
+    setClientId("all");
     setMemberId("all");
   }, [orgId, workspaceId]);
 
@@ -123,11 +132,6 @@ function ReportsPage() {
   const projectMetaQuery = useQuery({
     queryKey: [...baseKey, "project-meta"],
     queryFn: () => fetchProjectMeta(workspaceId!),
-    enabled: !!workspaceId,
-  });
-  const teamsQuery = useQuery({
-    queryKey: [...baseKey, "teams"],
-    queryFn: () => fetchWorkspaceTeams(workspaceId!),
     enabled: !!workspaceId,
   });
   const clientsQuery = useQuery({
@@ -164,8 +168,34 @@ function ReportsPage() {
     enabled: !!workspaceId && from <= to && (teamView || !!effectiveMember),
   });
 
+  const hoursFilters = {
+    clientId,
+    membershipId: effectiveMember ?? "all",
+    projectId,
+    projectType,
+    approvedOnly,
+  };
+  const hoursQuery = useQuery({
+    queryKey: [...baseKey, "hours", from, to, hoursFilters],
+    queryFn: () => fetchReportHours({ workspaceId: workspaceId!, from, to, ...hoursFilters }),
+    enabled: !!workspaceId && from <= to && (teamView || !!effectiveMember),
+  });
+  const yearQuery = useQuery({
+    queryKey: [...baseKey, "hours-year", year, hoursFilters],
+    queryFn: () =>
+      fetchReportHours({ workspaceId: workspaceId!, from: `${year}-01-01`, to: `${year}-12-31`, ...hoursFilters }),
+    enabled: !!workspaceId && (teamView || !!effectiveMember),
+  });
+  const cells = hoursQuery.data ?? [];
+  const byClient = useMemo(() => groupHours(cells, "client", "project"), [cells]);
+  const byMember = useMemo(() => groupHours(cells, "member", "project"), [cells]);
+  const monthRows = useMemo(
+    () => monthMatrix(yearQuery.data ?? [], year, monthlyRows),
+    [yearQuery.data, year, monthlyRows],
+  );
+  const hoursTotal = sumHours(cells);
+
   const projectMeta = projectMetaQuery.data ?? [];
-  const teams = teamsQuery.data ?? [];
   const clients = clientsQuery.data ?? [];
   const members = membersQuery.data ?? [];
   const timers = timersQuery.data ?? [];
@@ -175,34 +205,7 @@ function ReportsPage() {
     [members],
   );
 
-  // Team filter is applied here because a time entry inherits its team from the project.
-  const entries = useMemo(() => {
-    const all = entriesQuery.data ?? [];
-    if (teamId === "all") return all;
-    const teamOf = new Map(projectMeta.map((p) => [p.id, p.teamId]));
-    return all.filter((e) => (e.projectId ? teamOf.get(e.projectId) : null) === teamId);
-  }, [entriesQuery.data, teamId, projectMeta]);
-
-  const days = useMemo(() => {
-    const out: string[] = [];
-    let d = from;
-    for (let i = 0; i < 92 && d <= to; i++) {
-      out.push(d);
-      d = addDaysISO(d, 1);
-    }
-    return out;
-  }, [from, to]);
-
-  const projectRows = useMemo(() => totalsByProject(entries, projectMeta), [entries, projectMeta]);
-  const memberRows = useMemo(() => totalsByMember(entries, memberNames), [entries, memberNames]);
-  const teamRows = useMemo(
-    () => totalsByTeam(entries, projectMeta, teams),
-    [entries, projectMeta, teams],
-  );
-  const clientRows = useMemo(
-    () => totalsByClient(entries, projectMeta, clients),
-    [entries, projectMeta, clients],
-  );
+  const entries = entriesQuery.data ?? [];
   const taskSummary = useMemo(
     () => summarizeTaskStatus(tasksQuery.data ?? [], projectMeta),
     [tasksQuery.data, projectMeta],
@@ -223,11 +226,10 @@ function ReportsPage() {
     [entries, members, teamView, myMembershipId, weekStart],
   );
 
-  const total = entries.reduce((a, e) => a + e.durationSeconds, 0);
   const runningFor = new Set(timers.map((t) => t.membershipId));
   const loading = entriesQuery.isLoading || projectMetaQuery.isLoading;
+  const hoursLoading = hoursQuery.isLoading;
 
-  const dayColumns = days.length <= 31 ? days : [];
 
   return (
     <div>
@@ -236,20 +238,22 @@ function ReportsPage() {
       />
 
       <div className="space-y-3 p-4">
-        <Panel bodyClassName="grid gap-3 p-3 md:grid-cols-5">
+        <Panel bodyClassName="grid gap-3 p-3 md:grid-cols-3 xl:grid-cols-7">
           <div className="space-y-1.5">
             <Label className="text-[11px] text-muted-foreground">From</Label>
-            <Input
-              type="date"
-              className="h-8"
-              value={from}
-              onChange={(e) => setFrom(e.target.value)}
-            />
+            <Input type="date" className="h-8" value={from} onChange={(e) => setFrom(e.target.value)} />
           </div>
           <div className="space-y-1.5">
             <Label className="text-[11px] text-muted-foreground">To</Label>
             <Input type="date" className="h-8" value={to} onChange={(e) => setTo(e.target.value)} />
           </div>
+          <FilterSelect
+            label="Client"
+            value={clientId}
+            onChange={setClientId}
+            allLabel="All clients"
+            options={clients}
+          />
           <FilterSelect
             label="Project"
             value={projectId}
@@ -258,11 +262,14 @@ function ReportsPage() {
             options={(projectsQuery.data ?? []).map((p) => ({ id: p.id, name: p.name }))}
           />
           <FilterSelect
-            label="Team"
-            value={teamId}
-            onChange={setTeamId}
-            allLabel="All teams"
-            options={teams}
+            label="Project type"
+            value={projectType}
+            onChange={(v) => setProjectType(v as "all" | "client" | "internal")}
+            allLabel="Client and internal"
+            options={[
+              { id: "client", name: "Client" },
+              { id: "internal", name: "Internal" },
+            ]}
           />
           {teamView ? (
             <FilterSelect
@@ -280,16 +287,24 @@ function ReportsPage() {
               </div>
             </div>
           )}
+          <div className="space-y-1.5">
+            <Label htmlFor="approved-only" className="text-[11px] text-muted-foreground">
+              Approved time only
+            </Label>
+            <div className="flex h-8 items-center">
+              <Switch id="approved-only" checked={approvedOnly} onCheckedChange={setApprovedOnly} />
+            </div>
+          </div>
         </Panel>
 
         <Panel bodyClassName="flex flex-wrap items-center gap-6 p-3">
-          <KeyValue label="Tracked" value={formatDuration(total)} />
-          <KeyValue label="Entries" value={String(entries.length)} />
-          <KeyValue label="Projects" value={String(projectRows.length)} />
-          {teamView ? <KeyValue label="People" value={String(memberRows.length)} /> : null}
+          <KeyValue label="Tracked" value={`${hours2(hoursTotal.totalSeconds)}h`} />
+          <KeyValue label="Billable" value={`${hours2(hoursTotal.billableSeconds)}h`} />
+          <KeyValue label="Entries" value={String(cells.reduce((a, c) => a + c.entryCount, 0))} />
+          {teamView ? <KeyValue label="People" value={String(byMember.length)} /> : null}
           {runningFor.size > 0 ? (
             <StatusBadge tone="primary">
-              {runningFor.size} timer{runningFor.size === 1 ? "" : "s"} in progress — not counted
+              {runningFor.size} timer{runningFor.size === 1 ? "" : "s"} in progress — not counted until stopped
             </StatusBadge>
           ) : null}
         </Panel>
@@ -302,127 +317,120 @@ function ReportsPage() {
             />
           </Panel>
         ) : (
-          <Tabs defaultValue="project">
+          <Tabs defaultValue="client">
             <TabsList>
-              <TabsTrigger value="project">By project</TabsTrigger>
+              <TabsTrigger value="client">By client</TabsTrigger>
               <TabsTrigger value="member">By member</TabsTrigger>
-              <TabsTrigger value="team">Team &amp; client</TabsTrigger>
+              <TabsTrigger value="monthly">Monthly</TabsTrigger>
+              <TabsTrigger value="billable">Billable</TabsTrigger>
               <TabsTrigger value="tasks">Task status</TabsTrigger>
               <TabsTrigger value="utilization">Utilization</TabsTrigger>
             </TabsList>
 
-            <TabsContent value="project" className="mt-3">
-              <Panel
-                title="Time by project"
-                actions={
-                  <ExportButton
-                    disabled={!projectRows.length}
-                    onClick={() => downloadCsv("time-by-project.csv", csvProjects(projectRows))}
-                  />
-                }
-                bodyClassName="p-0"
-              >
-                {loading ? (
-                  <Loading />
-                ) : projectRows.length === 0 ? (
-                  <NoData />
-                ) : (
-                  <table className="w-full text-[13px]">
-                    <thead>
-                      <tr className="border-b border-border text-[11px] tracking-wide text-muted-foreground uppercase">
-                        <th className="data-cell text-left font-medium">Project / task</th>
-                        <th className="data-cell text-right font-medium">Hours</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {projectRows.map((p) => (
-                        <Fragment key={p.projectId ?? "none"}>
-                          <tr className="border-b border-border">
-                            <td className="data-cell font-medium">
-                              {p.projectName}
-                              {p.archived ? (
-                                <span className="ml-2">
-                                  <StatusBadge tone="neutral">Archived</StatusBadge>
-                                </span>
-                              ) : null}
-                            </td>
-                            <td className="data-cell num text-right font-medium">
-                              {formatDuration(p.total)}
-                            </td>
-                          </tr>
-                          {p.tasks.map((t) => (
-                            <tr
-                              key={`${p.projectId ?? "none"}-${t.taskId ?? "none"}`}
-                              className="border-b border-border last:border-0"
-                            >
-                              <td className="data-cell pl-8 text-muted-foreground">
-                                {t.taskTitle}
-                              </td>
-                              <td className="data-cell num text-right text-muted-foreground">
-                                {formatDuration(t.total)}
-                              </td>
-                            </tr>
-                          ))}
-                        </Fragment>
-                      ))}
-                    </tbody>
-                  </table>
-                )}
-              </Panel>
+            <TabsContent value="client" className="mt-3">
+              <BreakdownPanel
+                title="Hours by client"
+                label="Client / project"
+                groups={byClient}
+                loading={hoursLoading}
+                error={hoursQuery.isError}
+                onExport={() => downloadCsv(`hours-by-client-${from}-${to}.csv`, csvGroups("Client", "Project", byClient))}
+              />
             </TabsContent>
 
             <TabsContent value="member" className="mt-3">
+              <BreakdownPanel
+                title={teamView ? "Hours by member" : "My hours"}
+                label="Member / project"
+                groups={byMember}
+                loading={hoursLoading}
+                error={hoursQuery.isError}
+                onExport={() => downloadCsv(`hours-by-member-${from}-${to}.csv`, csvGroups("Member", "Project", byMember))}
+              />
+            </TabsContent>
+
+            <TabsContent value="monthly" className="mt-3">
               <Panel
-                title={teamView ? "Time by member" : "My time"}
+                title={`Monthly hours · ${year}`}
                 actions={
-                  <ExportButton
-                    disabled={!memberRows.length}
-                    onClick={() =>
-                      downloadCsv("time-by-member.csv", csvMembers(memberRows, dayColumns.length ? dayColumns : []))
-                    }
-                  />
+                  <div className="flex items-center gap-2">
+                    <Select value={monthlyRows} onValueChange={(v) => setMonthlyRows(v as "client" | "member")}>
+                      <SelectTrigger className="h-7 w-[130px] text-xs">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="client">By client</SelectItem>
+                        {teamView ? <SelectItem value="member">By member</SelectItem> : null}
+                      </SelectContent>
+                    </Select>
+                    <Select value={String(year)} onValueChange={(v) => setYear(Number(v))}>
+                      <SelectTrigger className="h-7 w-[90px] text-xs" aria-label="Year">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - i).map((y) => (
+                          <SelectItem key={y} value={String(y)}>
+                            {y}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <ExportButton
+                      disabled={!monthRows.length}
+                      onClick={() =>
+                        downloadCsv(
+                          `monthly-hours-${monthlyRows}-${year}.csv`,
+                          csvMonthMatrix(monthlyRows === "client" ? "Client" : "Member", year, monthRows),
+                        )
+                      }
+                    />
+                  </div>
                 }
                 bodyClassName="p-0"
               >
-                {loading ? (
+                {yearQuery.isLoading ? (
                   <Loading />
-                ) : memberRows.length === 0 ? (
-                  <NoData />
+                ) : yearQuery.isError ? (
+                  <LoadError />
+                ) : monthRows.length === 0 ? (
+                  <NoData description={`No time logged for these filters in ${year}. The date range above doesn't apply here — pick another year or clear filters.`} />
                 ) : (
                   <div className="overflow-x-auto">
                     <table className="w-full text-[13px]">
                       <thead>
                         <tr className="border-b border-border text-[11px] tracking-wide text-muted-foreground uppercase">
-                          <th className="data-cell text-left font-medium">Member</th>
-                          {dayColumns.map((d) => (
-                            <th key={d} className="data-cell text-right font-medium">
-                              {d.slice(5)}
+                          <th className="data-cell text-left font-medium">{monthlyRows === "client" ? "Client" : "Member"}</th>
+                          {yearMonths(year).map((m) => (
+                            <th key={m} className="data-cell text-right font-medium">
+                              {new Date(year, Number(m.slice(5, 7)) - 1, 1).toLocaleDateString(undefined, { month: "short" })}
                             </th>
                           ))}
                           <th className="data-cell text-right font-medium">Total</th>
                         </tr>
                       </thead>
                       <tbody>
-                        {memberRows.map((m) => (
-                          <tr key={m.membershipId} className="border-b border-border last:border-0">
-                            <td className="data-cell">
-                              {m.name}
-                              {runningFor.has(m.membershipId) ? (
-                                <span className="ml-2">
-                                  <StatusBadge tone="primary">In progress</StatusBadge>
-                                </span>
-                              ) : null}
-                            </td>
-                            {dayColumns.map((d) => (
-                              <td key={d} className="data-cell num text-right text-muted-foreground">
-                                {m.byDay[d] ? formatDuration(m.byDay[d]!) : "—"}
+                        {monthRows.map((r) => (
+                          <tr key={r.key} className="border-b border-border">
+                            <td className="data-cell whitespace-nowrap">{r.name}</td>
+                            {r.months.map((v, i) => (
+                              <td key={i} className="data-cell num text-right text-muted-foreground">
+                                {v ? hours2(v) : "—"}
                               </td>
                             ))}
-                            <td className="data-cell num text-right font-medium">
-                              {formatDuration(m.total)}
-                            </td>
+                            <td className="data-cell num text-right font-medium">{hours2(r.totalSeconds)}</td>
                           </tr>
                         ))}
+                        <tr className="font-medium">
+                          <td className="data-cell">Total</td>
+                          {yearMonths(year).map((m, i) => (
+                            <td key={m} className="data-cell num text-right">
+                              {hours2(monthRows.reduce((a, r) => a + r.months[i]!, 0))}
+                            </td>
+                          ))}
+                          <td className="data-cell num text-right">
+                            {hours2(monthRows.reduce((a, r) => a + r.totalSeconds, 0))}
+                          </td>
+                        </tr>
                       </tbody>
                     </table>
                   </div>
@@ -430,21 +438,44 @@ function ReportsPage() {
               </Panel>
             </TabsContent>
 
-            <TabsContent value="team" className="mt-3 grid gap-3 lg:grid-cols-2">
-              <GroupPanel
-                title="Time by team"
-                label="Team"
-                rows={teamRows}
-                loading={loading}
-                onExport={() => downloadCsv("time-by-team.csv", csvGroups("Team", teamRows))}
-              />
-              <GroupPanel
-                title="Time by client"
-                label="Client"
-                rows={clientRows}
-                loading={loading}
-                onExport={() => downloadCsv("time-by-client.csv", csvGroups("Client", clientRows))}
-              />
+            <TabsContent value="billable" className="mt-3 space-y-3">
+              <Panel bodyClassName="flex flex-wrap items-center gap-6 p-3">
+                <KeyValue label="Billable" value={`${hours2(hoursTotal.billableSeconds)}h`} />
+                <KeyValue
+                  label="Non-billable"
+                  value={`${hours2(hoursTotal.totalSeconds - hoursTotal.billableSeconds)}h`}
+                />
+                <KeyValue
+                  label="% billable"
+                  value={
+                    hoursTotal.totalSeconds
+                      ? `${Math.round((hoursTotal.billableSeconds / hoursTotal.totalSeconds) * 100)}%`
+                      : "—"
+                  }
+                />
+              </Panel>
+              <div className="grid gap-3 lg:grid-cols-2">
+                <BreakdownPanel
+                  title="Billable split by client"
+                  label="Client"
+                  groups={byClient.map((g) => ({ ...g, children: [] }))}
+                  loading={hoursLoading}
+                  error={hoursQuery.isError}
+                  onExport={() =>
+                    downloadCsv(`billable-by-client-${from}-${to}.csv`, csvGroups("Client", "Project", byClient))
+                  }
+                />
+                <BreakdownPanel
+                  title="Billable split by member"
+                  label="Member"
+                  groups={byMember.map((g) => ({ ...g, children: [] }))}
+                  loading={hoursLoading}
+                  error={hoursQuery.isError}
+                  onExport={() =>
+                    downloadCsv(`billable-by-member-${from}-${to}.csv`, csvGroups("Member", "Project", byMember))
+                  }
+                />
+              </div>
             </TabsContent>
 
             <TabsContent value="tasks" className="mt-3">
@@ -584,7 +615,13 @@ function ExportButton({ onClick, disabled }: { onClick: () => void; disabled?: b
 }
 
 function Loading() {
-  return <div className="p-6 text-center text-xs text-muted-foreground">Loading…</div>;
+  return (
+    <div className="space-y-2 p-3">
+      {[0, 1, 2, 3].map((i) => (
+        <Skeleton key={i} className="h-7 w-full" />
+      ))}
+    </div>
+  );
 }
 
 function NoData({ description }: { description?: string }) {
@@ -596,46 +633,74 @@ function NoData({ description }: { description?: string }) {
   );
 }
 
-function GroupPanel({
+function LoadError() {
+  return <EmptyState title="Couldn't load this report" description="Refresh the page to try again." />;
+}
+
+function BreakdownPanel({
   title,
   label,
-  rows,
+  groups,
   loading,
+  error,
   onExport,
 }: {
   title: string;
   label: string;
-  rows: { id: string | null; name: string; total: number }[];
+  groups: HoursGroup[];
   loading: boolean;
+  error: boolean;
   onExport: () => void;
 }) {
+  const t = sumHours(groups);
+  const cells = (g: { totalSeconds: number; billableSeconds: number }, strong?: boolean) => (
+    <>
+      <td className={`data-cell num text-right ${strong ? "font-medium" : "text-muted-foreground"}`}>{hours2(g.totalSeconds)}</td>
+      <td className="data-cell num text-right text-muted-foreground">{hours2(g.billableSeconds)}</td>
+      <td className="data-cell num text-right text-muted-foreground">{hours2(g.totalSeconds - g.billableSeconds)}</td>
+    </>
+  );
   return (
-    <Panel
-      title={title}
-      actions={<ExportButton disabled={!rows.length} onClick={onExport} />}
-      bodyClassName="p-0"
-    >
+    <Panel title={title} actions={<ExportButton disabled={!groups.length} onClick={onExport} />} bodyClassName="p-0">
       {loading ? (
         <Loading />
-      ) : rows.length === 0 ? (
+      ) : error ? (
+        <LoadError />
+      ) : groups.length === 0 ? (
         <NoData />
       ) : (
-        <table className="w-full text-[13px]">
-          <thead>
-            <tr className="border-b border-border text-[11px] tracking-wide text-muted-foreground uppercase">
-              <th className="data-cell text-left font-medium">{label}</th>
-              <th className="data-cell text-right font-medium">Hours</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.id ?? "none"} className="border-b border-border last:border-0">
-                <td className="data-cell">{r.name}</td>
-                <td className="data-cell num text-right font-medium">{formatDuration(r.total)}</td>
+        <div className="overflow-x-auto">
+          <table className="w-full text-[13px]">
+            <thead>
+              <tr className="border-b border-border text-[11px] tracking-wide text-muted-foreground uppercase">
+                <th className="data-cell text-left font-medium">{label}</th>
+                <th className="data-cell text-right font-medium">Hours</th>
+                <th className="data-cell text-right font-medium">Billable</th>
+                <th className="data-cell text-right font-medium">Non-billable</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {groups.map((g) => (
+                <Fragment key={g.key}>
+                  <tr className="border-b border-border">
+                    <td className="data-cell font-medium">{g.name}</td>
+                    {cells(g, true)}
+                  </tr>
+                  {g.children.map((c) => (
+                    <tr key={`${g.key}-${c.key}`} className="border-b border-border">
+                      <td className="data-cell pl-8 text-muted-foreground">{c.name}</td>
+                      {cells(c)}
+                    </tr>
+                  ))}
+                </Fragment>
+              ))}
+              <tr className="font-medium">
+                <td className="data-cell">Total</td>
+                {cells(t, true)}
+              </tr>
+            </tbody>
+          </table>
+        </div>
       )}
     </Panel>
   );
