@@ -19,7 +19,7 @@ Database guard trigger: refuse any change or removal that would leave an organiz
 One-off data step (migration, run once, by email):
 - Alice Chen becomes owner.
 - Aliyan S (tech@) becomes manager, keeping his workspace access, team memberships, assignments, timers and time history (same membership row, only the role changes, so nothing is lost or locked out).
-- Rechie G.: handled as you decide (see question); the duplicate manager membership is merged into the remaining one.
+- Rechie G. becomes manager; his duplicate manager membership is merged into one row so Alice is the only owner.
 - Settings → People gets a "Transfer ownership" action, owner-only, with a confirmation dialog.
 
 ## 2. Owner vs manager permissions
