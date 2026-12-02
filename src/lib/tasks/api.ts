@@ -118,11 +118,19 @@ function todayISO() {
  * activity stay lazy — they load only when a task is opened.
  */
 export async function fetchTasks(filters: TaskFilters): Promise<TaskRow[]> {
+  // A specific assignee is filtered in the database (inner join) so `limit`
+  // applies after the filter; filtering afterwards hid people's tasks whenever
+  // other tasks sorted first.
+  const assigneeId =
+    filters.assigneeMembershipId && filters.assigneeMembershipId !== "all" && filters.assigneeMembershipId !== "none"
+      ? filters.assigneeMembershipId
+      : null;
   let q = supabase
     .from("tasks")
-    .select(TASK_COLUMNS)
+    .select((assigneeId ? `${TASK_COLUMNS}, task_assignees!inner(organization_membership_id)` : TASK_COLUMNS) as typeof TASK_COLUMNS)
     .is("deleted_at", null)
     .limit(filters.limit ?? 500);
+  if (assigneeId) q = q.eq("task_assignees.organization_membership_id", assigneeId);
 
   if (filters.projectId) q = q.eq("project_id", filters.projectId);
   if (filters.workspaceId) q = q.eq("workspace_id", filters.workspaceId);
@@ -167,7 +175,7 @@ export async function fetchTasks(filters: TaskFilters): Promise<TaskRow[]> {
   if (error) throw new Error(error.message);
   let rows = (data ?? []) as unknown as RawTask[];
 
-  if (filters.assigneeMembershipId && filters.assigneeMembershipId !== "all") {
+  if (filters.assigneeMembershipId === "none") {
     const ids = rows.map((r) => r.id);
     const { data: links } = ids.length
       ? await supabase
@@ -175,17 +183,8 @@ export async function fetchTasks(filters: TaskFilters): Promise<TaskRow[]> {
           .select("task_id, organization_membership_id")
           .in("task_id", ids)
       : { data: [] as { task_id: string; organization_membership_id: string }[] };
-    if (filters.assigneeMembershipId === "none") {
-      const assigned = new Set((links ?? []).map((l) => l.task_id));
-      rows = rows.filter((r) => !assigned.has(r.id));
-    } else {
-      const mine = new Set(
-        (links ?? [])
-          .filter((l) => l.organization_membership_id === filters.assigneeMembershipId)
-          .map((l) => l.task_id),
-      );
-      rows = rows.filter((r) => mine.has(r.id));
-    }
+    const assigned = new Set((links ?? []).map((l) => l.task_id));
+    rows = rows.filter((r) => !assigned.has(r.id));
   }
 
   const enriched = await enrichTasks(rows);

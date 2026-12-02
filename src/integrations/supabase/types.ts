@@ -3770,6 +3770,31 @@ export type Database = {
           total_seconds: number
         }[]
       }
+      member_monthly_hours: {
+        Args: {
+          p_month: string
+          p_months_back?: number
+          p_workspace_id: string
+        }
+        Returns: {
+          billable_hours: number
+          membership_id: string
+          month: string
+          total_hours: number
+        }[]
+      }
+      member_project_status: {
+        Args: { p_membership_id?: string; p_workspace_id: string }
+        Returns: {
+          done_tasks: number
+          hours: number
+          membership_id: string
+          open_tasks: number
+          project_id: string
+          project_name: string
+          status: string
+        }[]
+      }
       move_task: {
         Args: { p_position?: number; p_section_id?: string; p_task_id: string }
         Returns: Json
@@ -4159,6 +4184,18 @@ export type Database = {
       submit_timesheet: {
         Args: { p_period_start: string; p_workspace_id: string }
         Returns: Json
+      }
+      team_progress: {
+        Args: { p_month: string; p_workspace_id: string }
+        Returns: {
+          completed_tasks: number
+          completed_with_due: number
+          membership_id: string
+          on_time_tasks: number
+          open_due_tasks: number
+          planned_hours: number
+          tracked_hours: number
+        }[]
       }
       toggle_project_favorite: {
         Args: { p_favorite: boolean; p_project_id: string }

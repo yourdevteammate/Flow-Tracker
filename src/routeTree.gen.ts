@@ -37,6 +37,7 @@ import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as ProjectsIndexRouteImport } from './routes/projects.index'
 import { Route as ProjectsIdRouteImport } from './routes/projects.$id'
 import { Route as TeamIndexRouteImport } from './routes/team.index'
+import { Route as TeamProgressRouteImport } from './routes/team.progress'
 import { Route as TeamTimeRouteImport } from './routes/team.time'
 import { Route as TeamsIndexRouteImport } from './routes/teams.index'
 import { Route as TeamsIdRouteImport } from './routes/teams.$id'
@@ -188,6 +189,11 @@ const TeamIndexRoute = TeamIndexRouteImport.update({
   path: '/team/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TeamProgressRoute = TeamProgressRouteImport.update({
+  id: '/team/progress',
+  path: '/team/progress',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TeamTimeRoute = TeamTimeRouteImport.update({
   id: '/team/time',
   path: '/team/time',
@@ -270,6 +276,7 @@ export interface FileRoutesByFullPath {
   '/admin/subscriptions': typeof AdminSubscriptionsRoute
   '/invite/$token': typeof InviteTokenRoute
   '/projects/$id': typeof ProjectsIdRoute
+  '/team/progress': typeof TeamProgressRoute
   '/team/time': typeof TeamTimeRoute
   '/teams/$id': typeof TeamsIdRoute
   '/admin/': typeof AdminIndexRoute
@@ -309,6 +316,7 @@ export interface FileRoutesByTo {
   '/admin/subscriptions': typeof AdminSubscriptionsRoute
   '/invite/$token': typeof InviteTokenRoute
   '/projects/$id': typeof ProjectsIdRoute
+  '/team/progress': typeof TeamProgressRoute
   '/team/time': typeof TeamTimeRoute
   '/teams/$id': typeof TeamsIdRoute
   '/admin': typeof AdminIndexRoute
@@ -350,6 +358,7 @@ export interface FileRoutesById {
   '/admin/subscriptions': typeof AdminSubscriptionsRoute
   '/invite/$token': typeof InviteTokenRoute
   '/projects/$id': typeof ProjectsIdRoute
+  '/team/progress': typeof TeamProgressRoute
   '/team/time': typeof TeamTimeRoute
   '/teams/$id': typeof TeamsIdRoute
   '/admin/': typeof AdminIndexRoute
@@ -392,6 +401,7 @@ export interface FileRouteTypes {
     | '/admin/subscriptions'
     | '/invite/$token'
     | '/projects/$id'
+    | '/team/progress'
     | '/team/time'
     | '/teams/$id'
     | '/admin/'
@@ -431,6 +441,7 @@ export interface FileRouteTypes {
     | '/admin/subscriptions'
     | '/invite/$token'
     | '/projects/$id'
+    | '/team/progress'
     | '/team/time'
     | '/teams/$id'
     | '/admin'
@@ -471,6 +482,7 @@ export interface FileRouteTypes {
     | '/admin/subscriptions'
     | '/invite/$token'
     | '/projects/$id'
+    | '/team/progress'
     | '/team/time'
     | '/teams/$id'
     | '/admin/'
@@ -509,6 +521,7 @@ export interface RootRouteChildren {
   TimeRoute: typeof TimeRoute
   InviteTokenRoute: typeof InviteTokenRoute
   ProjectsIdRoute: typeof ProjectsIdRoute
+  TeamProgressRoute: typeof TeamProgressRoute
   TeamTimeRoute: typeof TeamTimeRoute
   TeamsIdRoute: typeof TeamsIdRoute
   ProjectsIndexRoute: typeof ProjectsIndexRoute
@@ -719,6 +732,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TeamIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/team/progress': {
+      id: '/team/progress'
+      path: '/team/progress'
+      fullPath: '/team/progress'
+      preLoaderRoute: typeof TeamProgressRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/team/time': {
       id: '/team/time'
       path: '/team/time'
@@ -835,6 +855,7 @@ const rootRouteChildren: RootRouteChildren = {
   TimeRoute: TimeRoute,
   InviteTokenRoute: InviteTokenRoute,
   ProjectsIdRoute: ProjectsIdRoute,
+  TeamProgressRoute: TeamProgressRoute,
   TeamTimeRoute: TeamTimeRoute,
   TeamsIdRoute: TeamsIdRoute,
   ProjectsIndexRoute: ProjectsIndexRoute,

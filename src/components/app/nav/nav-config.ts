@@ -62,6 +62,7 @@ export const NAV_SECTIONS: NavSection[] = [
     rows: [
       { to: "/my-tasks", label: "My Tasks", icon: ListChecks, capability: "time.view_own" },
       { to: "/time", label: "My Time", icon: Clock, capability: "time.view_own" },
+      { to: "/team/progress", label: "My Progress", icon: TrendingUp, capability: "time.view_own" },
     ],
   },
   {
@@ -99,6 +100,7 @@ export const NAV_SECTIONS: NavSection[] = [
         hash: "approvals",
       },
       { to: "/team", label: "People", icon: Users, capability: "members.view" },
+      { to: "/team/progress", label: "People Progress", icon: TrendingUp, capability: "time.view_team" },
       { to: "/teams", label: "Teams", icon: UsersRound, capability: "teams.view" },
       {
         to: "/planner",

@@ -1,11 +1,16 @@
 import { Link } from "@tanstack/react-router";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { usePermissions } from "@/lib/permissions/use-permissions";
+import { toISODate } from "@/lib/time/api";
 import { CircleDot } from "lucide-react";
 import { EmptyState, Panel, StatusBadge } from "@/components/app/common";
 import { useIdentity, useTick } from "@/components/app/workspace";
 import { fetchTasks, TASK_STATUS_LABEL } from "@/lib/tasks/api";
 import { fetchProjects } from "@/lib/projects/api";
 import { fetchActiveTimer } from "@/lib/time/api";
+import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 import { formatStopwatch } from "@/lib/format";
 
 /**
@@ -54,7 +59,6 @@ export function MyDay() {
   });
 
   const myTasks = tasks ?? [];
-  const upcoming = myTasks.filter((t) => t.dueDate).slice(0, 5);
 
   return (
     <div className="grid gap-4 xl:grid-cols-[1.6fr_1fr]">
@@ -142,21 +146,122 @@ export function MyDay() {
           )}
         </Panel>
 
-        <Panel title="Upcoming deadlines" bodyClassName="p-0">
-          {upcoming.length === 0 ? (
-            <EmptyState title="No upcoming due dates" />
-          ) : (
-            <div className="divide-y divide-border">
-              {upcoming.map((t) => (
-                <div key={t.id} className="flex items-center gap-2 px-3 py-2 text-[13px]">
-                  <span className="min-w-0 flex-1 truncate">{t.title}</span>
-                  <span className="shrink-0 text-[11px] text-muted-foreground">{t.dueDate}</span>
-                </div>
-              ))}
-            </div>
-          )}
-        </Panel>
+        <DeadlinesPanel />
       </div>
     </div>
+  );
+}
+
+/**
+ * Due dates for the viewer ("Me") or, for owners/managers, the whole workspace
+ * ("Team"). Overdue and upcoming are split so past-due work is never mislabeled.
+ */
+function DeadlinesPanel() {
+  const identity = useIdentity();
+  const perms = usePermissions();
+  const orgId = identity.organizationId;
+  const workspaceId = identity.workspaceId;
+  const membershipId = identity.membershipId;
+  const [scope, setScope] = useState<"me" | "team">("me");
+  const team = scope === "team" && perms.canSeeOthersTime;
+
+  const query = useQuery({
+    queryKey: ["dashboard-deadlines", orgId, workspaceId, team ? "team" : membershipId],
+    queryFn: () =>
+      fetchTasks({
+        organizationId: orgId!,
+        ...(workspaceId ? { workspaceId } : {}),
+        ...(team ? {} : { assigneeMembershipId: membershipId! }),
+        status: "open",
+        sort: "due",
+        topLevelOnly: true,
+        limit: team ? 40 : 60,
+      }),
+    enabled: Boolean(orgId && workspaceId && (team || membershipId)),
+  });
+
+  const today = toISODate(new Date());
+  const rows = query.data ?? [];
+  const dated = rows.filter((t) => t.dueDate);
+  const overdue = dated.filter((t) => (t.dueDate as string) < today).slice(0, 5);
+  const upcoming = dated.filter((t) => (t.dueDate as string) >= today).slice(0, 6);
+  const undated = rows.length - dated.length;
+
+  const toggle = perms.canSeeOthersTime ? (
+    <div className="flex rounded-md border border-border p-0.5 text-[11px]">
+      {(["me", "team"] as const).map((s) => (
+        <button
+          key={s}
+          type="button"
+          onClick={() => setScope(s)}
+          className={cn(
+            "rounded px-2 py-0.5 font-medium",
+            scope === s ? "bg-accent text-foreground" : "text-muted-foreground hover:text-foreground",
+          )}
+        >
+          {s === "me" ? "Me" : "Team"}
+        </button>
+      ))}
+    </div>
+  ) : null;
+
+  const renderRow = (t: (typeof rows)[number], late: boolean) => (
+    <Link
+      key={t.id}
+      to="/projects/$id"
+      params={{ id: t.projectId }}
+      className="flex items-center gap-2 px-3 py-2 text-[13px] hover:bg-accent/50"
+    >
+      <span className="min-w-0 flex-1">
+        <span className="block truncate">{t.title}</span>
+        <span className="block truncate text-[11px] text-muted-foreground">
+          {t.projectName}
+          {team ? ` · ${t.assignees.map((a) => a.name).join(", ") || "Unassigned"}` : ""}
+        </span>
+      </span>
+      <span className={cn("shrink-0 text-[11px]", late ? "font-medium text-destructive" : "text-muted-foreground")}>
+        {t.dueDate}
+      </span>
+    </Link>
+  );
+
+  return (
+    <Panel title="Upcoming deadlines" actions={toggle} bodyClassName="p-0">
+      {query.isLoading ? (
+        <div className="space-y-2 p-3">
+          {[0, 1, 2].map((i) => (
+            <Skeleton key={i} className="h-8 w-full" />
+          ))}
+        </div>
+      ) : query.isError ? (
+        <EmptyState title="Couldn't load due dates" description="Refresh the page to try again." />
+      ) : overdue.length === 0 && upcoming.length === 0 ? (
+        <EmptyState
+          title="No open tasks with due dates"
+          description={
+            rows.length === 0
+              ? team
+                ? "No open tasks in this workspace."
+                : "You have no open tasks assigned."
+              : `${undated} open task${undated === 1 ? "" : "s"} ${team ? "in this workspace" : "assigned to you"} ${undated === 1 ? "has" : "have"} no due date.`
+          }
+        />
+      ) : (
+        <div className="divide-y divide-border">
+          {overdue.length > 0 ? (
+            <div className="bg-destructive/5 px-3 py-1 text-[11px] font-medium uppercase tracking-wide text-destructive">
+              Overdue
+            </div>
+          ) : null}
+          {overdue.map((t) => renderRow(t, true))}
+          {upcoming.length > 0 ? (
+            <div className="px-3 py-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+              Upcoming
+            </div>
+          ) : null}
+          {upcoming.map((t) => renderRow(t, false))}
+        </div>
+      )}
+    </Panel>
   );
 }
