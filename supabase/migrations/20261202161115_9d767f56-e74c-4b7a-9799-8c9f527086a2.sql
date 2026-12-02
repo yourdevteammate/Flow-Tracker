@@ -1,0 +1,13 @@
+drop trigger if exists projects_track_start_source on public.projects;
+drop function if exists private.track_project_start_source();
+drop function if exists public.accept_start_suggestion(uuid);
+drop function if exists public.project_start_suggestions(uuid);
+drop function if exists public.set_project_start_exception(uuid, boolean, text);
+drop function if exists public.set_stripe_customer_client(uuid, uuid);
+drop function if exists public.assert_finance_owner(uuid);
+alter table public.projects drop column if exists start_date_source;
+alter table public.projects drop column if exists stripe_suggestion_excluded;
+alter table public.projects drop column if exists stripe_exception_reason;
+drop table if exists public.stripe_charges;
+drop table if exists public.stripe_customers;
+drop table if exists public.stripe_sync_state;

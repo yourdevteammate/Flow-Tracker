@@ -2170,10 +2170,7 @@ export type Database = {
           project_type: Database["public"]["Enums"]["project_type"]
           source_type: Database["public"]["Enums"]["source_type"]
           start_date: string | null
-          start_date_source: string | null
           status: Database["public"]["Enums"]["project_status"]
-          stripe_exception_reason: string | null
-          stripe_suggestion_excluded: boolean
           team_id: string | null
           updated_at: string
           visibility: Database["public"]["Enums"]["project_visibility"]
@@ -2215,10 +2212,7 @@ export type Database = {
           project_type?: Database["public"]["Enums"]["project_type"]
           source_type?: Database["public"]["Enums"]["source_type"]
           start_date?: string | null
-          start_date_source?: string | null
           status?: Database["public"]["Enums"]["project_status"]
-          stripe_exception_reason?: string | null
-          stripe_suggestion_excluded?: boolean
           team_id?: string | null
           updated_at?: string
           visibility?: Database["public"]["Enums"]["project_visibility"]
@@ -2259,10 +2253,7 @@ export type Database = {
           project_type?: Database["public"]["Enums"]["project_type"]
           source_type?: Database["public"]["Enums"]["source_type"]
           start_date?: string | null
-          start_date_source?: string | null
           status?: Database["public"]["Enums"]["project_status"]
-          stripe_exception_reason?: string | null
-          stripe_suggestion_excluded?: boolean
           team_id?: string | null
           updated_at?: string
           visibility?: Database["public"]["Enums"]["project_visibility"]
@@ -2706,159 +2697,6 @@ export type Database = {
           },
           {
             foreignKeyName: "shared_settlements_workspace_id_fkey"
-            columns: ["workspace_id"]
-            isOneToOne: false
-            referencedRelation: "workspaces"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      stripe_charges: {
-        Row: {
-          amount: number
-          currency: string
-          id: string
-          organization_id: string
-          paid: boolean
-          paid_at: string
-          refunded: boolean
-          status: string
-          stripe_charge_id: string
-          stripe_customer_id: string | null
-          synced_at: string
-        }
-        ComputedFields: never
-        Insert: {
-          amount: number
-          currency: string
-          id?: string
-          organization_id: string
-          paid?: boolean
-          paid_at: string
-          refunded?: boolean
-          status: string
-          stripe_charge_id: string
-          stripe_customer_id?: string | null
-          synced_at?: string
-        }
-        Update: {
-          amount?: number
-          currency?: string
-          id?: string
-          organization_id?: string
-          paid?: boolean
-          paid_at?: string
-          refunded?: boolean
-          status?: string
-          stripe_charge_id?: string
-          stripe_customer_id?: string | null
-          synced_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "stripe_charges_organization_id_fkey"
-            columns: ["organization_id"]
-            isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      stripe_customers: {
-        Row: {
-          client_id: string | null
-          email: string | null
-          id: string
-          name: string | null
-          organization_id: string
-          stripe_customer_id: string
-          synced_at: string
-          workspace_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          client_id?: string | null
-          email?: string | null
-          id?: string
-          name?: string | null
-          organization_id: string
-          stripe_customer_id: string
-          synced_at?: string
-          workspace_id: string
-        }
-        Update: {
-          client_id?: string | null
-          email?: string | null
-          id?: string
-          name?: string | null
-          organization_id?: string
-          stripe_customer_id?: string
-          synced_at?: string
-          workspace_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "stripe_customers_client_id_fkey"
-            columns: ["client_id"]
-            isOneToOne: false
-            referencedRelation: "clients"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "stripe_customers_organization_id_fkey"
-            columns: ["organization_id"]
-            isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "stripe_customers_workspace_id_fkey"
-            columns: ["workspace_id"]
-            isOneToOne: false
-            referencedRelation: "workspaces"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      stripe_sync_state: {
-        Row: {
-          charge_count: number
-          customer_count: number
-          last_error: string | null
-          last_synced_at: string | null
-          organization_id: string
-          updated_at: string
-          workspace_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          charge_count?: number
-          customer_count?: number
-          last_error?: string | null
-          last_synced_at?: string | null
-          organization_id: string
-          updated_at?: string
-          workspace_id: string
-        }
-        Update: {
-          charge_count?: number
-          customer_count?: number
-          last_error?: string | null
-          last_synced_at?: string | null
-          organization_id?: string
-          updated_at?: string
-          workspace_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "stripe_sync_state_organization_id_fkey"
-            columns: ["organization_id"]
-            isOneToOne: true
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "stripe_sync_state_workspace_id_fkey"
             columns: ["workspace_id"]
             isOneToOne: false
             referencedRelation: "workspaces"
@@ -4249,10 +4087,6 @@ export type Database = {
         Args: { p_token: string }
         Returns: Json
       }
-      accept_start_suggestion: {
-        Args: { p_project_id: string }
-        Returns: string
-      }
       active_member_count: {
         Args: { p_organization_id: string }
         Returns: number
@@ -4286,10 +4120,6 @@ export type Database = {
         Returns: Json
       }
       approve_timesheet: { Args: { p_timesheet_id: string }; Returns: Json }
-      assert_finance_owner: {
-        Args: { p_workspace_id: string }
-        Returns: string
-      }
       assign_card_transaction: {
         Args: {
           p_allocations: Json
@@ -4728,20 +4558,6 @@ export type Database = {
           reason: string
         }[]
       }
-      project_start_suggestions: {
-        Args: { p_workspace_id: string }
-        Returns: {
-          client_id: string
-          client_name: string
-          current_start: string
-          exception_reason: string
-          excluded: boolean
-          project_id: string
-          project_name: string
-          start_date_source: string
-          suggested_start: string
-        }[]
-      }
       record_sync_conflict: {
         Args: {
           p_connection_id: string
@@ -5032,17 +4848,9 @@ export type Database = {
         }
         Returns: undefined
       }
-      set_project_start_exception: {
-        Args: { p_excluded: boolean; p_project_id: string; p_reason: string }
-        Returns: undefined
-      }
       set_project_team: {
         Args: { p_project_id: string; p_team_id?: string }
         Returns: Json
-      }
-      set_stripe_customer_client: {
-        Args: { p_client_id: string; p_customer_id: string }
-        Returns: undefined
       }
       set_task_assignees: {
         Args: { p_membership_ids: string[]; p_task_id: string }
