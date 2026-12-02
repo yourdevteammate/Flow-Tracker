@@ -10,6 +10,7 @@ export type BillingMethod = Database["public"]["Enums"]["billing_method"];
 export type BudgetType = Database["public"]["Enums"]["budget_type"];
 export type BudgetReset = Database["public"]["Enums"]["budget_reset"];
 export type SourceType = Database["public"]["Enums"]["source_type"];
+export type ProjectType = Database["public"]["Enums"]["project_type"];
 
 export interface ProjectRow {
   id: string;
@@ -33,6 +34,12 @@ export interface ProjectRow {
   teamName: string | null;
   ownerMembershipId: string | null;
   ownerName: string | null;
+  projectType: ProjectType;
+  leadMembershipId: string | null;
+  leadName: string | null;
+  githubUrl: string | null;
+  githubOwner: string | null;
+  githubRepo: string | null;
   createdAt: string;
   updatedAt: string;
   memberCount: number;
@@ -75,6 +82,7 @@ const PROJECT_COLUMNS = `
   id, organization_id, workspace_id, client_id, team_id, name, description, status, visibility,
   start_date, due_date, project_owner_membership_id, color, icon, estimated_minutes,
   source_type, external_url, created_at, updated_at,
+  project_type, lead_membership_id, github_url, github_owner, github_repo,
   billing_method, project_rate, fixed_fee, budget_type, budget_limit, budget_reset,
   budget_includes_expenses, budget_visible_to_members, budget_prevent_tracking, budget_thresholds,
   workspaces!inner(name), clients(name), teams(name)
@@ -120,6 +128,14 @@ function mapProject(row: RawProject, extra: Enrichment): ProjectRow {
     ownerName: row.project_owner_membership_id
       ? (extra.ownerNames.get(row.project_owner_membership_id) ?? null)
       : null,
+    projectType: row.project_type,
+    leadMembershipId: row.lead_membership_id,
+    leadName: row.lead_membership_id
+      ? (extra.ownerNames.get(row.lead_membership_id) ?? null)
+      : null,
+    githubUrl: row.github_url,
+    githubOwner: row.github_owner,
+    githubRepo: row.github_repo,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     memberCount: extra.memberCount.get(row.id) ?? 0,
@@ -263,7 +279,11 @@ export async function fetchProjects(filters: ProjectFilters): Promise<ProjectRow
 
   const raw = (data ?? []) as unknown as RawProject[];
   const ownerIds = [
-    ...new Set(raw.map((r) => r.project_owner_membership_id).filter(Boolean) as string[]),
+    ...new Set(
+      raw
+        .flatMap((r) => [r.project_owner_membership_id, r.lead_membership_id])
+        .filter(Boolean) as string[],
+    ),
   ];
   const extra = await enrich(
     raw.map((r) => r.id),
@@ -295,7 +315,7 @@ export async function fetchProject(
   const raw = data as unknown as RawProject;
   const extra = await enrich(
     [raw.id],
-    raw.project_owner_membership_id ? [raw.project_owner_membership_id] : [],
+    [raw.project_owner_membership_id, raw.lead_membership_id].filter(Boolean) as string[],
     membershipId,
   );
   return mapProject(raw, extra);
@@ -483,6 +503,9 @@ export interface CreateProjectInput {
   dueDate?: string | null;
   color?: string | null;
   estimatedMinutes?: number | null;
+  projectType?: ProjectType;
+  leadMembershipId?: string | null;
+  githubUrl?: string | null;
 }
 
 export async function createProject(input: CreateProjectInput): Promise<string> {
@@ -501,6 +524,9 @@ export async function createProject(input: CreateProjectInput): Promise<string> 
     p_color: input.color ?? null,
     p_icon: null,
     p_estimated_minutes: input.estimatedMinutes ?? null,
+    p_project_type: input.projectType ?? undefined,
+    p_lead_membership_id: input.leadMembershipId ?? null,
+    p_github_url: input.githubUrl?.trim() || null,
   }));
   rpcError(error);
   return (data as { project_id: string }).project_id;
@@ -527,6 +553,11 @@ export interface UpdateProjectInput {
   budgetVisibleToMembers?: boolean;
   budgetPreventTracking?: boolean;
   budgetThresholds?: number[];
+  projectType?: ProjectType;
+  /** undefined leaves the lead unchanged; null clears it. */
+  leadMembershipId?: string | null;
+  /** undefined leaves the link unchanged; null or "" clears it. */
+  githubUrl?: string | null;
 }
 
 export async function updateProject(
@@ -555,6 +586,11 @@ export async function updateProject(
     p_budget_visible_to_members: input.budgetVisibleToMembers ?? undefined,
     p_budget_prevent_tracking: input.budgetPreventTracking ?? undefined,
     p_budget_thresholds: input.budgetThresholds ?? undefined,
+    p_project_type: input.projectType ?? undefined,
+    p_update_lead: input.leadMembershipId !== undefined,
+    p_lead_membership_id: input.leadMembershipId ?? null,
+    p_update_github: input.githubUrl !== undefined,
+    p_github_url: input.githubUrl?.trim() || null,
   }));
   rpcError(error);
 }

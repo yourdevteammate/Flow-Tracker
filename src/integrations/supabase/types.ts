@@ -1588,13 +1588,18 @@ export type Database = {
           external_id: string | null
           external_url: string | null
           fixed_fee: number | null
+          github_owner: string | null
+          github_repo: string | null
+          github_url: string | null
           icon: string | null
           id: string
           integration_connection_id: string | null
+          lead_membership_id: string | null
           name: string
           organization_id: string
           project_owner_membership_id: string | null
           project_rate: number | null
+          project_type: Database["public"]["Enums"]["project_type"]
           source_type: Database["public"]["Enums"]["source_type"]
           start_date: string | null
           status: Database["public"]["Enums"]["project_status"]
@@ -1624,13 +1629,18 @@ export type Database = {
           external_id?: string | null
           external_url?: string | null
           fixed_fee?: number | null
+          github_owner?: string | null
+          github_repo?: string | null
+          github_url?: string | null
           icon?: string | null
           id?: string
           integration_connection_id?: string | null
+          lead_membership_id?: string | null
           name: string
           organization_id: string
           project_owner_membership_id?: string | null
           project_rate?: number | null
+          project_type?: Database["public"]["Enums"]["project_type"]
           source_type?: Database["public"]["Enums"]["source_type"]
           start_date?: string | null
           status?: Database["public"]["Enums"]["project_status"]
@@ -1659,13 +1669,18 @@ export type Database = {
           external_id?: string | null
           external_url?: string | null
           fixed_fee?: number | null
+          github_owner?: string | null
+          github_repo?: string | null
+          github_url?: string | null
           icon?: string | null
           id?: string
           integration_connection_id?: string | null
+          lead_membership_id?: string | null
           name?: string
           organization_id?: string
           project_owner_membership_id?: string | null
           project_rate?: number | null
+          project_type?: Database["public"]["Enums"]["project_type"]
           source_type?: Database["public"]["Enums"]["source_type"]
           start_date?: string | null
           status?: Database["public"]["Enums"]["project_status"]
@@ -1694,6 +1709,13 @@ export type Database = {
             columns: ["integration_connection_id"]
             isOneToOne: false
             referencedRelation: "integration_connections"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "projects_lead_membership_id_fkey"
+            columns: ["lead_membership_id"]
+            isOneToOne: false
+            referencedRelation: "organization_memberships"
             referencedColumns: ["id"]
           },
           {
@@ -3219,6 +3241,45 @@ export type Database = {
           },
         ]
       }
+      user_ui_preferences: {
+        Row: {
+          created_at: string
+          id: string
+          key: string
+          organization_id: string
+          updated_at: string
+          user_id: string
+          value: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          key: string
+          organization_id: string
+          updated_at?: string
+          user_id: string
+          value?: NonNullable<Json>
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          key?: string
+          organization_id?: string
+          updated_at?: string
+          user_id?: string
+          value?: NonNullable<Json>
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_ui_preferences_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       workspace_memberships: {
         Row: {
           created_at: string
@@ -3489,10 +3550,13 @@ export type Database = {
           p_description?: string
           p_due_date?: string
           p_estimated_minutes?: number
+          p_github_url?: string
           p_icon?: string
+          p_lead_membership_id?: string
           p_member_ids?: string[]
           p_name: string
           p_owner_membership_id?: string
+          p_project_type?: Database["public"]["Enums"]["project_type"]
           p_start_date?: string
           p_status?: Database["public"]["Enums"]["project_status"]
           p_team_id?: string
@@ -4038,13 +4102,18 @@ export type Database = {
           p_due_date?: string
           p_estimated_minutes?: number
           p_fixed_fee?: number
+          p_github_url?: string
           p_icon?: string
+          p_lead_membership_id?: string
           p_name: string
           p_project_id: string
           p_project_rate?: number
+          p_project_type?: Database["public"]["Enums"]["project_type"]
           p_start_date?: string
           p_status?: Database["public"]["Enums"]["project_status"]
           p_team_id?: string
+          p_update_github?: boolean
+          p_update_lead?: boolean
           p_visibility?: Database["public"]["Enums"]["project_visibility"]
         }
         Returns: Json
@@ -4149,6 +4218,7 @@ export type Database = {
         | "on_hold"
         | "completed"
         | "archived"
+      project_type: "client" | "internal"
       project_visibility: "workspace" | "private"
       source_type:
         | "internal"
@@ -4337,6 +4407,7 @@ export const Constants = {
       platform_admin_status: ["active", "suspended"],
       project_member_role: ["owner", "manager", "member"],
       project_status: ["planned", "active", "on_hold", "completed", "archived"],
+      project_type: ["client", "internal"],
       project_visibility: ["workspace", "private"],
       source_type: [
         "internal",

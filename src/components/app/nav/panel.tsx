@@ -1,10 +1,12 @@
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Star, X } from "lucide-react";
+import { ChevronDown, ChevronRight, Star, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useIdentity } from "../workspace";
-import { fetchProjects } from "@/lib/projects/api";
+import { fetchProjects, type ProjectRow } from "@/lib/projects/api";
+import { groupByType } from "@/lib/projects/grouping";
+import { isStringArray, useUiPreference } from "@/lib/preferences/ui-preferences";
 import type { NavRow, NavSection } from "./nav-config";
 
 function RowLink({ row, pathname }: { row: NavRow; pathname: string }) {
@@ -35,7 +37,29 @@ function SectionHeading({ children }: { children: React.ReactNode }) {
   );
 }
 
-function RecentProjectLinks() {
+function ProjectLink({ project, pathname }: { project: ProjectRow; pathname: string }) {
+  const active = pathname === `/projects/${project.id}`;
+  return (
+    <Link
+      to="/projects/$id"
+      params={{ id: project.id }}
+      title={`${project.name}\nLead: ${project.leadName ?? "No lead"}`}
+      className={cn(
+        "mb-1 flex min-h-8 items-center gap-2 rounded-md px-2.5 py-1.5 text-sm hover:bg-accent",
+        active ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground" : "text-sidebar-foreground",
+      )}
+    >
+      <span
+        className="h-2 w-2 shrink-0 rounded-full bg-primary"
+        style={project.color ? { background: project.color } : undefined}
+      />
+      <span className="min-w-0 flex-1 truncate">{project.name}</span>
+      {project.favorite ? <Star className="h-3 w-3 shrink-0 text-muted-foreground" /> : null}
+    </Link>
+  );
+}
+
+function ProjectNavLinks({ pathname }: { pathname: string }) {
   const identity = useIdentity();
   const orgId = identity.organizationId;
   const workspaceId = identity.workspaceId;
@@ -48,34 +72,63 @@ function RecentProjectLinks() {
         membershipId: identity.membershipId,
         workspaceId: workspaceId ?? "all",
         status: "open",
-        sort: "updated",
+        sort: "name",
         search: "",
       }),
     enabled: Boolean(orgId && workspaceId),
   });
-  const unique = Array.from(
-    new Map((data ?? []).map((project) => [project.name.trim().toLocaleLowerCase(), project])).values(),
+  const [collapsed, setCollapsed] = useUiPreference<string[]>(
+    orgId,
+    identity.userId,
+    "sidebar.projects.collapsed",
+    [],
+    isStringArray,
   );
-  const projects = [...unique].sort((a, b) => Number(b.favorite) - Number(a.favorite)).slice(0, 5);
+  const all = data ?? [];
+  const favorites = all.filter((p) => p.favorite);
+  const { client, internal } = groupByType(all);
+  const groups = [
+    { key: "client", label: "Client", rows: client },
+    { key: "internal", label: "Internal", rows: internal },
+  ];
 
   return (
     <>
-      {projects.length ? (
-        projects.map((project) => (
-          <Link
-            key={project.id}
-            to="/projects/$id"
-            params={{ id: project.id }}
-            className="mb-1 flex min-h-8 items-center gap-2 rounded-md px-2.5 py-1.5 text-sm text-sidebar-foreground hover:bg-accent"
-          >
-            <span className="h-2 w-2 shrink-0 rounded-full bg-primary" />
-            <span className="min-w-0 flex-1 truncate">{project.name}</span>
-            {project.favorite ? <Star className="h-3 w-3 shrink-0 text-muted-foreground" /> : null}
-          </Link>
-        ))
-      ) : (
-        <div className="px-2.5 py-2 text-xs text-muted-foreground">No recent projects</div>
-      )}
+      {favorites.length ? (
+        <>
+          <SectionHeading>Favorites</SectionHeading>
+          {favorites.map((project) => (
+            <ProjectLink key={`fav-${project.id}`} project={project} pathname={pathname} />
+          ))}
+        </>
+      ) : null}
+      {groups.map((g) => {
+        const open = !collapsed.includes(g.key);
+        return (
+          <div key={g.key}>
+            <button
+              type="button"
+              aria-expanded={open}
+              onClick={(event) => {
+                event.stopPropagation();
+                setCollapsed(open ? [...collapsed, g.key] : collapsed.filter((k) => k !== g.key));
+              }}
+              className="flex w-full items-center gap-1 px-2.5 pt-4 pb-1.5 text-left text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase hover:text-foreground"
+            >
+              {open ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
+              <span className="flex-1">{g.label}</span>
+              <span className="font-normal tracking-normal">{g.rows.length}</span>
+            </button>
+            {open
+              ? g.rows.length
+                ? g.rows.map((project) => (
+                    <ProjectLink key={project.id} project={project} pathname={pathname} />
+                  ))
+                : <div className="px-2.5 py-1 text-xs text-muted-foreground">No {g.label.toLowerCase()} projects</div>
+              : null}
+          </div>
+        );
+      })}
       <Link
         to="/projects"
         className="mt-1 block rounded-md px-2.5 py-2 text-sm font-medium text-primary hover:bg-accent"
@@ -135,8 +188,7 @@ export function NavPanel({
         })}
         {section.extra === "recentProjects" && hasWorkspace ? (
           <>
-            <SectionHeading>Recent projects</SectionHeading>
-            <RecentProjectLinks />
+            <ProjectNavLinks pathname={pathname} />
           </>
         ) : null}
       </div>

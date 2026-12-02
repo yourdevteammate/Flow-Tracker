@@ -2,7 +2,16 @@ import { toISODate } from "@/lib/time/api";
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Columns3, LayoutList, Loader2, Plus, Search, Star } from "lucide-react";
+import { ChevronDown, ChevronRight, Columns3, Github, LayoutList, Loader2, Plus, Search, Star } from "lucide-react";
+import {
+  PROJECT_GROUP_SORTS,
+  groupByType,
+  isProjectGroupSort,
+  projectTypeClientError,
+  sortProjects,
+  type ProjectGroupSort,
+} from "@/lib/projects/grouping";
+import { isStringArray, useUiPreference } from "@/lib/preferences/ui-preferences";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -36,7 +45,6 @@ import {
   toggleProjectFavorite,
   PROJECT_STATUS_LABEL,
   type ProjectRow,
-  type ProjectSort,
   type ProjectStatus,
   type ProjectVisibility,
 } from "@/lib/projects/api";
@@ -115,7 +123,20 @@ function ProjectsPage() {
   const [visibility, setVisibility] = useState<ProjectVisibility | "all">("all");
   const [source, setSource] = useState<"all" | "internal" | "integration">("all");
   const [groupBy, setGroupBy] = useState<"none" | "status" | "team" | "client" | "owner">("none");
-  const [sort, setSort] = useState<ProjectSort>("name");
+  const [sort, setSort] = useUiPreference<ProjectGroupSort>(
+    orgId,
+    identity.userId,
+    "projects.sort",
+    "name",
+    isProjectGroupSort,
+  );
+  const [collapsed, setCollapsed] = useUiPreference<string[]>(
+    orgId,
+    identity.userId,
+    "projects.list.collapsed",
+    [],
+    isStringArray,
+  );
   const [onlyFavorites, setOnlyFavorites] = useState(false);
   const [onlyMine, setOnlyMine] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -133,7 +154,6 @@ function ProjectsPage() {
       visibility,
       source,
       search,
-      sort,
       onlyFavorites,
       onlyMine,
     ],
@@ -148,7 +168,7 @@ function ProjectsPage() {
         visibility,
         source,
         search,
-        sort,
+        sort: "name",
         onlyFavorites,
         onlyMine,
       }),
@@ -172,9 +192,18 @@ function ProjectsPage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const rows = query.data ?? [];
+  const rows = useMemo(() => sortProjects(query.data ?? [], sort), [query.data, sort]);
+  const sections = useMemo(() => {
+    const { client, internal } = groupByType(rows);
+    return [
+      { key: "client", label: "Client", rows: client },
+      { key: "internal", label: "Internal", rows: internal },
+    ];
+  }, [rows]);
+  const toggleSection = (key: string) =>
+    setCollapsed(collapsed.includes(key) ? collapsed.filter((k) => k !== key) : [...collapsed, key]);
 
-  const groups = useMemo(() => {
+  const groupRows = (rows: ProjectRow[]) => {
     if (groupBy === "none") return [{ key: "all", label: "", rows }];
     const map = new Map<string, { label: string; rows: ProjectRow[] }>();
     for (const p of rows) {
@@ -191,7 +220,7 @@ function ProjectsPage() {
       map.set(key, entry);
     }
     return [...map.entries()].map(([key, v]) => ({ key, label: v.label, rows: v.rows }));
-  }, [rows, groupBy]);
+  };
 
   return (
     <div>
@@ -329,17 +358,16 @@ function ProjectsPage() {
                 <SelectItem value="owner">Group: Owner</SelectItem>
               </SelectContent>
             </Select>
-            <Select value={sort} onValueChange={(v) => setSort(v as ProjectSort)}>
-              <SelectTrigger className="h-8 w-[140px] text-[12px]">
+            <Select value={sort} onValueChange={(v) => isProjectGroupSort(v) && setSort(v)}>
+              <SelectTrigger className="h-8 w-[140px] text-[12px]" aria-label="Sort projects">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="name">Sort: Name</SelectItem>
-                <SelectItem value="created">Sort: Created</SelectItem>
-                <SelectItem value="updated">Sort: Updated</SelectItem>
-                <SelectItem value="start">Sort: Start date</SelectItem>
-                <SelectItem value="due">Sort: Due date</SelectItem>
-                <SelectItem value="status">Sort: Status</SelectItem>
+                {PROJECT_GROUP_SORTS.map((o) => (
+                  <SelectItem key={o.value} value={o.value}>
+                    Sort: {o.label}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
             <Button
@@ -377,46 +405,76 @@ function ProjectsPage() {
             <ProjectBoard rows={rows} />
           ) : (
             <div className="overflow-x-auto">
-              {groups.map((g) => (
-                <div key={g.key}>
-                  {groupBy !== "none" ? (
-                    <div className="border-b border-border bg-muted/40 px-3 py-1.5 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
-                      {g.label} · {g.rows.length}
-                    </div>
-                  ) : null}
-                  <table className="w-full min-w-[1100px] text-[13px]">
-                    {g.key === (groups[0]?.key ?? "") ? (
-                      <thead>
-                        <tr className="border-b border-border text-[11px] tracking-wide text-muted-foreground uppercase">
-                          <th className="data-cell w-8" />
-                          <th className="data-cell text-left font-medium">Project</th>
-                          <th className="data-cell text-left font-medium">Status</th>
-                          <th className="data-cell text-left font-medium">Team</th>
-                          <th className="data-cell text-left font-medium">Client</th>
-                          <th className="data-cell text-left font-medium">Owner</th>
-                          <th className="data-cell text-right font-medium">Members</th>
-                          <th className="data-cell text-left font-medium">Start</th>
-                          <th className="data-cell text-left font-medium">Due</th>
-                          <th className="data-cell text-left font-medium">Progress</th>
-                          <th className="data-cell text-left font-medium">Visibility</th>
-                          <th className="data-cell text-left font-medium">Source</th>
-                        </tr>
-                      </thead>
+              {sections.map((section) => {
+                const open = !collapsed.includes(section.key);
+                return (
+                  <div key={section.key} className="border-b border-border last:border-0">
+                    <button
+                      type="button"
+                      onClick={() => toggleSection(section.key)}
+                      aria-expanded={open}
+                      className="flex w-full items-center gap-1.5 bg-muted/60 px-3 py-2 text-left text-[12px] font-semibold"
+                    >
+                      {open ? (
+                        <ChevronDown className="h-3.5 w-3.5" />
+                      ) : (
+                        <ChevronRight className="h-3.5 w-3.5" />
+                      )}
+                      {section.label}
+                      <span className="font-normal text-muted-foreground">{section.rows.length}</span>
+                    </button>
+                    {open && section.rows.length === 0 ? (
+                      <div className="px-3 py-3 text-[12px] text-muted-foreground">
+                        No {section.label.toLowerCase()} projects match these filters.
+                      </div>
                     ) : null}
-                    <tbody>
-                      {g.rows.map((p) => (
-                        <ProjectRowView
-                          key={p.id}
-                          project={p}
-                          onToggleFavorite={() =>
-                            favorite.mutate({ id: p.id, next: !p.favorite })
-                          }
-                        />
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              ))}
+                    {open && section.rows.length > 0 ? (
+                      <table className="w-full min-w-[1150px] text-[13px]">
+                        <thead>
+                          <tr className="border-b border-border text-[11px] tracking-wide text-muted-foreground uppercase">
+                            <th className="data-cell w-8" />
+                            <th className="data-cell text-left font-medium">Project</th>
+                            <th className="data-cell text-left font-medium">Status</th>
+                            <th className="data-cell text-left font-medium">Lead</th>
+                            <th className="data-cell text-left font-medium">Team</th>
+                            <th className="data-cell text-left font-medium">Client</th>
+                            <th className="data-cell text-left font-medium">Owner</th>
+                            <th className="data-cell text-right font-medium">Members</th>
+                            <th className="data-cell text-left font-medium">Start</th>
+                            <th className="data-cell text-left font-medium">Due</th>
+                            <th className="data-cell text-left font-medium">Progress</th>
+                            <th className="data-cell text-left font-medium">Visibility</th>
+                            <th className="data-cell text-left font-medium">Source</th>
+                          </tr>
+                        </thead>
+                        {groupRows(section.rows).map((g) => (
+                          <tbody key={g.key}>
+                            {groupBy !== "none" ? (
+                              <tr className="border-b border-border bg-muted/30">
+                                <td
+                                  colSpan={13}
+                                  className="px-3 py-1.5 text-[11px] font-medium tracking-wide text-muted-foreground uppercase"
+                                >
+                                  {g.label} · {g.rows.length}
+                                </td>
+                              </tr>
+                            ) : null}
+                            {g.rows.map((p) => (
+                              <ProjectRowView
+                                key={p.id}
+                                project={p}
+                                onToggleFavorite={() =>
+                                  favorite.mutate({ id: p.id, next: !p.favorite })
+                                }
+                              />
+                            ))}
+                          </tbody>
+                        ))}
+                      </table>
+                    ) : null}
+                  </div>
+                );
+              })}
             </div>
           )}
         </Panel>
@@ -477,11 +535,24 @@ function ProjectRowView({
           >
             {p.name}
           </Link>
+          {p.githubUrl ? (
+            <a
+              href={p.githubUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`GitHub repository ${p.githubOwner}/${p.githubRepo}`}
+              title={`${p.githubOwner}/${p.githubRepo}`}
+              className="shrink-0 text-muted-foreground hover:text-foreground"
+            >
+              <Github className="h-3.5 w-3.5" />
+            </a>
+          ) : null}
         </div>
       </td>
       <td className="data-cell">
         <StatusBadge tone={statusTone(p.status)}>{PROJECT_STATUS_LABEL[p.status]}</StatusBadge>
       </td>
+      <td className="data-cell text-muted-foreground">{p.leadName ?? "No lead"}</td>
       <td className="data-cell text-muted-foreground">{p.teamName ?? "—"}</td>
       <td className="data-cell text-muted-foreground">{p.clientName ?? "—"}</td>
       <td className="data-cell text-muted-foreground">{p.ownerName ?? "—"}</td>
@@ -579,6 +650,8 @@ function NewProjectDialog({
   const [workspaceId, setWorkspaceId] = useState(defaultWorkspaceId ?? "");
   const [teamId, setTeamId] = useState<string>("none");
   const [clientId, setClientId] = useState<string>("none");
+  const [projectType, setProjectType] = useState<"client" | "internal">("internal");
+  const typeError = projectTypeClientError(projectType, clientId === "none" ? null : clientId);
   const [ownerId, setOwnerId] = useState<string>(defaultOwnerMembershipId ?? "");
   const [visibility, setVisibility] = useState<ProjectVisibility>("workspace");
   const [startDate, setStartDate] = useState("");
@@ -790,7 +863,7 @@ function NewProjectDialog({
               </Select>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-3 gap-3">
             <div className="grid gap-1.5">
               <Label className="text-[12px]">Team</Label>
               <Select value={teamId} onValueChange={setTeamId}>
@@ -808,13 +881,38 @@ function NewProjectDialog({
               </Select>
             </div>
             <div className="grid gap-1.5">
-              <Label className="text-[12px]">Client</Label>
-              <Select value={clientId} onValueChange={setClientId}>
-                <SelectTrigger className="h-8 text-[12px]">
+              <Label className="text-[12px]">Type</Label>
+              <Select
+                value={projectType}
+                onValueChange={(v) => {
+                  const next = v === "client" ? "client" : "internal";
+                  setProjectType(next);
+                  if (next === "internal") setClientId("none");
+                }}
+              >
+                <SelectTrigger className="h-8 text-[12px]" aria-label="Project type">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">No client</SelectItem>
+                  <SelectItem value="internal">Internal</SelectItem>
+                  <SelectItem value="client">Client</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid gap-1.5">
+              <Label className="text-[12px]">Client</Label>
+              <Select
+                value={clientId}
+                onValueChange={setClientId}
+                disabled={projectType === "internal"}
+              >
+                <SelectTrigger className="h-8 text-[12px]">
+                  <SelectValue placeholder="Choose a client" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">
+                    {projectType === "client" ? "Choose a client" : "No client"}
+                  </SelectItem>
                   {(clientsQuery.data ?? []).map((c) => (
                     <SelectItem key={c.id} value={c.id}>
                       {c.name}
@@ -890,6 +988,9 @@ function NewProjectDialog({
               The due date cannot be before the start date.
             </p>
           ) : null}
+          {typeError && projectType === "client" ? (
+            <p className="text-[11px] text-muted-foreground">{typeError}</p>
+          ) : null}
         </div>
         )}
         <DialogFooter>
@@ -900,7 +1001,9 @@ function NewProjectDialog({
               </Button>
               <Button
                 size="sm"
-                disabled={!name.trim() || !effectiveWorkspace || invalidDates || create.isPending}
+                disabled={
+                  !name.trim() || !effectiveWorkspace || invalidDates || !!typeError || create.isPending
+                }
                 onClick={() => create.mutate()}
               >
                 {create.isPending ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : null}

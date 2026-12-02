@@ -9,6 +9,7 @@ import {
   ChevronRight,
   CircleUser,
   Filter,
+  Github,
   LayoutList,
   Loader2,
   Pencil,
@@ -64,6 +65,8 @@ import { NewTaskAssigneePicker, TaskAssigneeControl } from "@/components/app/tas
 import { fetchMyTaskTotals } from "@/lib/time/api";
 import { formatDuration } from "@/lib/format";
 import { usePermissions } from "@/lib/permissions";
+import { githubUrlError } from "@/lib/projects/github";
+import { projectTypeClientError } from "@/lib/projects/grouping";
 import type { ProjectRole } from "@/lib/permissions";
 import { saveProjectAsTemplate } from "@/lib/projects/templates";
 import { fetchClients } from "@/lib/clients/api";
@@ -212,6 +215,21 @@ function ProjectDetailPage() {
             <StatusBadge className="hidden shrink-0 sm:inline-flex">
               {project.visibility === "private" ? "Private" : "Workspace"}
             </StatusBadge>
+            <StatusBadge className="shrink-0">
+              {project.projectType === "client" ? "Client" : "Internal"}
+            </StatusBadge>
+            {project.githubUrl ? (
+              <a
+                href={project.githubUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`GitHub repository ${project.githubOwner}/${project.githubRepo}`}
+                title={`${project.githubOwner}/${project.githubRepo}`}
+                className="shrink-0 text-muted-foreground hover:text-foreground"
+              >
+                <Github className="h-4 w-4" />
+              </a>
+            ) : null}
           </div>
           <Link
             to="/projects"
@@ -224,6 +242,7 @@ function ProjectDetailPage() {
           {project.workspaceName}
           {project.clientName ? ` · ${project.clientName}` : ""}
           {project.teamName ? ` · ${project.teamName}` : ""}
+          {` · Lead: ${project.leadName ?? "No lead"}`}
         </div>
         <div className="mt-3">
           <TabsList>
@@ -312,6 +331,7 @@ function OverviewTab({ project }: { project: ProjectRow }) {
             value={project.visibility === "private" ? "Private" : "Workspace"}
           />
           <KeyValue label="Owner" value={project.ownerName ?? "—"} />
+          <KeyValue label="Lead" value={project.leadName ?? "No lead"} />
           <KeyValue label="Team" value={project.teamName ?? "—"} />
           <KeyValue label="Client" value={project.clientName ?? "—"} />
           <KeyValue label="Members" value={project.memberCount} />
@@ -1444,13 +1464,27 @@ function SettingsTab({
   onChanged: () => void;
 }) {
   const { activeOrganization } = useOrganization();
+  const perms = usePermissions();
+  const canEditLeadAndRepo = perms.role === "owner" || perms.role === "manager";
   const orgId = activeOrganization?.id ?? project.organizationId;
   const [name, setName] = useState(project.name);
+  const [projectType, setProjectType] = useState(project.projectType);
+  const [leadId, setLeadId] = useState(project.leadMembershipId ?? "none");
+  const [githubUrl, setGithubUrl] = useState(project.githubUrl ?? "");
+  const [confirmInternal, setConfirmInternal] = useState(false);
   const [description, setDescription] = useState(project.description ?? "");
   const [status, setStatus] = useState<ProjectStatus>(project.status);
   const [visibility, setVisibility] = useState<ProjectVisibility>(project.visibility);
   const [teamId, setTeamId] = useState(project.teamId ?? "none");
   const [clientId, setClientId] = useState(project.clientId ?? "none");
+  useEffect(() => {
+    setProjectType(project.projectType);
+    setClientId(project.clientId ?? "none");
+    setLeadId(project.leadMembershipId ?? "none");
+    setGithubUrl(project.githubUrl ?? "");
+  }, [project.projectType, project.clientId, project.leadMembershipId, project.githubUrl]);
+  const typeError = projectTypeClientError(projectType, clientId === "none" ? null : clientId);
+  const repoError = githubUrlError(githubUrl);
   const [startDate, setStartDate] = useState(project.startDate ?? "");
   const [dueDate, setDueDate] = useState(project.dueDate ?? "");
   const [estimateHours, setEstimateHours] = useState(
@@ -1503,6 +1537,11 @@ function SettingsTab({
     queryFn: () =>
       fetchClients({ organizationId: orgId, workspaceId: project.workspaceId, status: "active" }),
   });
+  const leadOptionsQuery = useQuery({
+    queryKey: ["eligible-project-members", project.organizationId, project.workspaceId],
+    queryFn: () => fetchEligibleProjectMembers(project.organizationId, project.workspaceId),
+    enabled: canEditLeadAndRepo,
+  });
   const sectionsQuery = useQuery({
     queryKey: ["project-sections", project.id],
     queryFn: () => fetchProjectSections(project.id),
@@ -1519,6 +1558,10 @@ function SettingsTab({
         visibility,
         teamId: teamId === "none" ? null : teamId,
         clientId: clientId === "none" ? null : clientId,
+        projectType,
+        ...(canEditLeadAndRepo
+          ? { leadMembershipId: leadId === "none" ? null : leadId, githubUrl: githubUrl.trim() || null }
+          : {}),
         startDate: startDate || null,
         dueDate: dueDate || null,
         estimatedMinutes: estimateHours ? Math.round(Number(estimateHours) * 60) : null,
@@ -1620,12 +1663,18 @@ function SettingsTab({
             </div>
             <div className="grid gap-1.5">
               <Label className="text-[12px]">Client</Label>
-              <Select value={clientId} onValueChange={setClientId}>
+              <Select
+                value={clientId}
+                onValueChange={setClientId}
+                disabled={projectType === "internal"}
+              >
                 <SelectTrigger className="h-8 text-[12px]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">No client</SelectItem>
+                  <SelectItem value="none">
+                    {projectType === "client" ? "Choose a client" : "No client"}
+                  </SelectItem>
                   {(clientsQuery.data ?? []).map((c) => (
                     <SelectItem key={c.id} value={c.id}>
                       {c.name}
@@ -1635,6 +1684,83 @@ function SettingsTab({
               </Select>
             </div>
           </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-1.5">
+              <Label className="text-[12px]">Type</Label>
+              <Select
+                value={projectType}
+                onValueChange={(v) => {
+                  if (v === "internal") {
+                    if (clientId !== "none") setConfirmInternal(true);
+                    else setProjectType("internal");
+                  } else setProjectType("client");
+                }}
+              >
+                <SelectTrigger className="h-8 text-[12px]" aria-label="Project type">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="internal">Internal</SelectItem>
+                  <SelectItem value="client">Client</SelectItem>
+                </SelectContent>
+              </Select>
+              {typeError ? <p className="text-[11px] text-muted-foreground">{typeError}</p> : null}
+            </div>
+            {canEditLeadAndRepo ? (
+              <div className="grid gap-1.5">
+                <Label className="text-[12px]">Project lead</Label>
+                <Select value={leadId} onValueChange={setLeadId}>
+                  <SelectTrigger className="h-8 text-[12px]" aria-label="Project lead">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">No lead</SelectItem>
+                    {project.leadMembershipId &&
+                    !(leadOptionsQuery.data ?? []).some(
+                      (m) => m.membershipId === project.leadMembershipId,
+                    ) ? (
+                      <SelectItem value={project.leadMembershipId}>
+                        {project.leadName ?? "Current lead"}
+                      </SelectItem>
+                    ) : null}
+                    {(leadOptionsQuery.data ?? []).map((m) => (
+                      <SelectItem key={m.membershipId} value={m.membershipId}>
+                        {m.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            ) : null}
+          </div>
+          {canEditLeadAndRepo ? (
+            <div className="grid gap-1.5">
+              <Label htmlFor="project-github-url" className="text-[12px]">
+                GitHub repository
+              </Label>
+              <Input
+                id="project-github-url"
+                value={githubUrl}
+                onChange={(e) => setGithubUrl(e.target.value)}
+                placeholder="https://github.com/owner/repo"
+                className="h-8"
+                aria-invalid={Boolean(repoError)}
+              />
+              {repoError ? <p className="text-[11px] text-destructive">{repoError}</p> : null}
+            </div>
+          ) : null}
+          <ConfirmDialog
+            open={confirmInternal}
+            onOpenChange={setConfirmInternal}
+            title="Make this an internal project?"
+            description="Internal projects have no client, so the client will be removed when you save."
+            confirmLabel="Make internal"
+            onConfirm={() => {
+              setProjectType("internal");
+              setClientId("none");
+              setConfirmInternal(false);
+            }}
+          />
           <div className="grid grid-cols-3 gap-3">
             <div className="grid gap-1.5">
               <Label className="text-[12px]">Start</Label>
@@ -1673,7 +1799,9 @@ function SettingsTab({
           <div className="flex items-center gap-2">
             <Button
               size="sm"
-              disabled={!name.trim() || invalidDates || save.isPending}
+              disabled={
+                !name.trim() || invalidDates || !!typeError || !!repoError || save.isPending
+              }
               onClick={() => save.mutate()}
             >
               {save.isPending ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : null}
