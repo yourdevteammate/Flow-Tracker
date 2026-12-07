@@ -37,3 +37,9 @@
 - [x] 12. Expense validation and disabled invalid saves
 - [x] Verify targeted tests, preview, and document manual checks
 - [ ] Signed-in acceptance for fixes 7–12 — blocked: user-managed Supabase cannot supply a preview sign-in session; use the manual checklist.
+
+## Current request: dashboard views
+- [x] Owner-only overview read function and database access tests.
+- [x] Company dashboard, personal-only dashboard and saved owner toggle.
+- [x] Verify unit tests and compilation; prepare changes for commit.
+- [ ] Signed-in owner/member dashboard walkthrough — blocked: user-managed Supabase cannot provide an automated sign-in session. See .lovable/reviews/dashboard-verification.md.

@@ -1,4 +1,13 @@
 import { ClientHealthSummary } from "@/components/app/client-health-summary";
+import {
+  CompanyKpis,
+  ProjectsAtAGlance,
+  CompanyDeadlines,
+  CompanyPeople,
+} from "@/components/app/dashboard/company-overview";
+import { ViewToggle } from "@/components/app/dashboard/view-toggle";
+import { dashboardView, isDashboardView, type DashboardView } from "@/lib/dashboard/view";
+import { useUiPreference } from "@/lib/preferences/ui-preferences";
 import { RecentUpdatesFeed } from "@/components/app/project-updates";
 import { MemberDayBreakdown } from "@/components/app/member-day-breakdown";
 import { useEffect, useMemo, useState } from "react";
@@ -17,7 +26,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   EmptyState,
   KeyValue,
@@ -34,7 +49,7 @@ import { usePermissions } from "@/lib/permissions/use-permissions";
 import { useWorkspaceSettings } from "@/lib/settings/use-workspace-settings";
 import { MyDay } from "@/components/app/my-day";
 import { TimeEntryFormDialog } from "@/components/app/time-entry-form";
-import { stopTimer } from "@/lib/time/api";
+import { stopTimer, toISODate } from "@/lib/time/api";
 import {
   dashboardCellAction,
   fetchWorkspaceMembers,
@@ -65,6 +80,9 @@ import { fetchExpenses, fetchExpenseCategories } from "@/lib/expenses/api";
 import { formatDuration, formatMoney, formatStopwatch, isoDate } from "@/lib/format";
 
 export const Route = createFileRoute("/dashboard")({
+  validateSearch: (search: Record<string, unknown>): { projectSort?: string } => ({
+    projectSort: typeof search["projectSort"] === "string" ? search["projectSort"] : "due",
+  }),
   head: () => ({
     meta: [
       { title: "Dashboard — Flowtracker workspace overview" },
@@ -90,6 +108,14 @@ function HomePage() {
   const perms = usePermissions();
   const { activeOrganization, activeWorkspace } = useOrganization();
   const week = useWeek();
+  const [preferredView, setPreferredView] = useUiPreference<DashboardView>(
+    identity.organizationId,
+    identity.userId,
+    "dashboard.view",
+    "company",
+    isDashboardView,
+  );
+  const view = dashboardView(perms.role, preferredView);
   const [addTimeOpen, setAddTimeOpen] = useState(false);
   const [timeDefaults, setTimeDefaults] = useState<{ date: string; memberId: string } | null>(null);
 
@@ -98,21 +124,30 @@ function HomePage() {
 
   return (
     <div>
-      <div className="border-b border-border bg-surface px-6 py-5">
-        <h1 className="font-display text-[27px] leading-none font-normal">
-          Good {greeting}, {identity.name.split(" ")[0]}
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          {activeWorkspace?.name || activeOrganization?.name || "Workspace"} ·{" "}
-          {format(new Date(), "EEEE, MMMM d, yyyy")}
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border bg-surface px-6 py-5">
+        <div>
+          <h1 className="font-display text-[27px] leading-none font-normal">
+            Good {greeting}, {identity.name.split(" ")[0]}
+          </h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {activeWorkspace?.name || activeOrganization?.name || "Workspace"} ·{" "}
+            {format(new Date(), "EEEE, MMMM d, yyyy")}
+          </p>
+        </div>
+        {perms.role === "owner" ? <ViewToggle value={view} onChange={setPreferredView} /> : null}
       </div>
 
-      <div className="space-y-4 p-4">
-        {perms.canSeeOthersTime ? (
+      <div className="min-w-0 space-y-4 p-4">
+        {view === "company" ? (
           <>
-            <MyDay />
-            <LiveTimers />
+            <CompanyKpis weekStart={toISODate(week.start)} />
+            <div className="grid min-w-0 gap-4 xl:grid-cols-[1.6fr_1fr]">
+              <div className="min-w-0 overflow-x-auto">
+                <LiveTimers />
+              </div>
+              <ClientHealthSummary />
+            </div>
+            <ProjectsAtAGlance weekStart={toISODate(week.start)} />
             <div className="grid gap-4 xl:grid-cols-[1.6fr_1fr]">
               <TeamSnapshot
                 week={week}
@@ -121,21 +156,24 @@ function HomePage() {
                   setAddTimeOpen(true);
                 }}
               />
+              <CompanyPeople weekStart={toISODate(week.start)} />
+            </div>
+            <CompanyDeadlines weekStart={toISODate(week.start)} />
+            <div className="grid gap-4 xl:grid-cols-[1.6fr_1fr]">
+              <RecentUpdatesFeed />
               <UpcomingTimeOff />
             </div>
+            {perms.canSeeFinancials ? (
+              <div className="grid gap-4 xl:grid-cols-2">
+                <ProjectMetrics />
+                <TeamMetrics weekStart={week.start} />
+              </div>
+            ) : null}
+            {perms.canSeeFinancials ? <ExpensesSection /> : null}
           </>
         ) : (
           <MyDay />
         )}
-        <ClientHealthSummary />
-        <RecentUpdatesFeed />
-        {perms.canSeeFinancials ? (
-          <div className="grid gap-4 xl:grid-cols-2">
-            <ProjectMetrics />
-            <TeamMetrics weekStart={week.start} />
-          </div>
-        ) : null}
-        {perms.canSeeFinancials ? <ExpensesSection /> : null}
       </div>
 
       <TimeEntryFormDialog

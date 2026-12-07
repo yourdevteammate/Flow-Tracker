@@ -4170,6 +4170,10 @@ export type Database = {
         Args: { p_project_id: string }
         Returns: undefined
       }
+      company_overview: {
+        Args: { p_today: string; p_week_start: string; p_workspace_id: string }
+        Returns: Json
+      }
       complete_sync_job: {
         Args: { p_error_message?: string; p_job_id: string; p_status: string }
         Returns: Json
