@@ -83,8 +83,12 @@ export const Route = createFileRoute("/projects/")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  validateSearch: (search: Record<string, unknown>): { health?: ProjectHealth } =>
-    isProjectHealth(search["health"]) ? { health: search["health"] } : {},
+  validateSearch: (search: Record<string, unknown>): { health?: ProjectHealth; category?: ProjectType } => ({
+    ...(isProjectHealth(search["health"]) ? { health: search["health"] } : {}),
+    ...(search["category"] === "client" || search["category"] === "internal" || search["category"] === "radar"
+      ? { category: search["category"] }
+      : {}),
+  }),
   component: GuardedProjectsPage,
 });
 
@@ -239,14 +243,15 @@ function ProjectsPage() {
     if (healthFilter === "all") return sorted;
     return sorted.filter((p) => health?.get(p.id)?.health === healthFilter);
   }, [query.data, sort, healthFilter, health]);
+  const linkedCategory = projectsRouteApi.useSearch().category;
   const sections = useMemo(() => {
     const { client, internal, radar } = groupByType(rows);
     return [
       { key: "client", label: "Client", rows: client },
       { key: "internal", label: "Internal", rows: internal },
       { key: "radar", label: "Radar", rows: radar },
-    ];
-  }, [rows]);
+    ].filter((sec) => !linkedCategory || sec.key === linkedCategory);
+  }, [rows, linkedCategory]);
   const toggleSection = (key: string) =>
     setCollapsed(collapsed.includes(key) ? collapsed.filter((k) => k !== key) : [...collapsed, key]);
 

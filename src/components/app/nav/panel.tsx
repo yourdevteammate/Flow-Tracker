@@ -1,6 +1,6 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Building2, ChevronDown, ChevronRight, Star, X } from "lucide-react";
+import { Building2, Star, X } from "lucide-react";
 import { usePermissions } from "@/lib/permissions";
 import { fetchClients } from "@/lib/clients/api";
 import { Button } from "@/components/ui/button";
@@ -11,7 +11,6 @@ import { groupByType } from "@/lib/projects/grouping";
 import { ProjectHealthBadge } from "../project-health-badge";
 import { useProjectHealth } from "@/lib/projects/use-project-health";
 import type { ProjectHealthRow } from "@/lib/projects/health";
-import { isStringArray, useUiPreference } from "@/lib/preferences/ui-preferences";
 import type { NavRow, NavSection } from "./nav-config";
 
 function RowLink({ row, pathname }: { row: NavRow; pathname: string }) {
@@ -91,23 +90,18 @@ function ProjectNavLinks({ pathname }: { pathname: string }) {
       }),
     enabled: Boolean(orgId && workspaceId),
   });
-  const [collapsed, setCollapsed] = useUiPreference<string[]>(
-    orgId,
-    identity.userId,
-    "sidebar.projects.collapsed",
-    [],
-    isStringArray,
-  );
   const healthQuery = useProjectHealth(workspaceId);
   const health = healthQuery.data;
   const all = data ?? [];
   const favorites = all.filter((p) => p.favorite);
   const { client, internal, radar } = groupByType(all);
   const groups = [
-    { key: "client", label: "Client", rows: client },
-    { key: "internal", label: "Internal", rows: internal },
-    { key: "radar", label: "Radar", rows: radar },
+    { key: "client" as const, label: "Client", rows: client },
+    { key: "internal" as const, label: "Internal", rows: internal },
+    { key: "radar" as const, label: "Radar", rows: radar },
   ];
+  const search = useRouterState({ select: (st) => st.location.search }) as Record<string, unknown>;
+  const category = search["category"];
   const perms = usePermissions();
   const canSeeClients = perms.has("clients.manage");
   const clientsQuery = useQuery({
@@ -118,43 +112,25 @@ function ProjectNavLinks({ pathname }: { pathname: string }) {
 
   return (
     <>
-      {favorites.length ? (
-        <>
-          <SectionHeading>Favorites</SectionHeading>
-          {favorites.map((project) => (
-            <ProjectLink key={`fav-${project.id}`} project={project} pathname={pathname} health={health?.get(project.id)} />
-          ))}
-        </>
-      ) : null}
       {groups.map((g) => {
-        const open = !collapsed.includes(g.key);
+        const active = pathname === "/projects" && category === g.key;
         return (
-          <div key={g.key}>
-            <button
-              type="button"
-              aria-expanded={open}
-              onClick={(event) => {
-                event.stopPropagation();
-                setCollapsed(open ? [...collapsed, g.key] : collapsed.filter((k) => k !== g.key));
-              }}
-              className="flex w-full items-center gap-1 px-2.5 pt-4 pb-1.5 text-left text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase hover:text-foreground"
-            >
-              {open ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
-              <span className="flex-1">{g.label}</span>
-              <span className="font-normal tracking-normal">{g.rows.length}</span>
-            </button>
-            {open
-              ? g.rows.length
-                ? g.rows.map((project) => (
-                    <ProjectLink key={project.id} project={project} pathname={pathname} health={health?.get(project.id)} />
-                  ))
-                : <div className="px-2.5 py-1 text-xs text-muted-foreground">No {g.label.toLowerCase()} projects</div>
-              : null}
-          </div>
+          <Link
+            key={g.key}
+            to="/projects"
+            search={{ category: g.key }}
+            className={cn(
+              "mb-1 ml-4 flex min-h-8 items-center gap-2 rounded-md px-2.5 py-1.5 text-sm hover:bg-accent",
+              active ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground" : "text-sidebar-foreground",
+            )}
+          >
+            <span className="min-w-0 flex-1 truncate">{g.label}</span>
+            <span className="text-xs text-muted-foreground">{g.rows.length}</span>
+          </Link>
         );
       })}
       {canSeeClients ? (
-        <div className="mt-3 border-t border-sidebar-border pt-3">
+        <div className="mt-2">
           <RowLink row={{ to: "/clients", label: "All Clients", icon: Building2 }} pathname={pathname === "/clients" ? pathname : ""} />
           {(clientsQuery.data ?? []).map((c) => {
             const active = pathname === `/clients/${c.id}`;
@@ -165,7 +141,7 @@ function ProjectNavLinks({ pathname }: { pathname: string }) {
                 params={{ id: c.id }}
                 title={c.name}
                 className={cn(
-                  "mb-1 flex min-h-8 items-center gap-2 rounded-md px-2.5 py-1.5 text-sm hover:bg-accent",
+                  "mb-1 ml-4 flex min-h-8 items-center gap-2 rounded-md px-2.5 py-1.5 text-sm hover:bg-accent",
                   active ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground" : "text-sidebar-foreground",
                 )}
               >
@@ -174,6 +150,14 @@ function ProjectNavLinks({ pathname }: { pathname: string }) {
             );
           })}
         </div>
+      ) : null}
+      {favorites.length ? (
+        <>
+          <SectionHeading>Favorites</SectionHeading>
+          {favorites.map((project) => (
+            <ProjectLink key={`fav-${project.id}`} project={project} pathname={pathname} health={health?.get(project.id)} />
+          ))}
+        </>
       ) : null}
     </>
   );
