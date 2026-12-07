@@ -71,6 +71,7 @@ import { githubUrlError } from "@/lib/projects/github";
 import { ProjectHealthBadge } from "@/components/app/project-health-badge";
 import { ProjectHealthOverrideDialog } from "@/components/app/project-health-override-dialog";
 import { useProjectHealth } from "@/lib/projects/use-project-health";
+import { useProjectHours, useProjectCosts, currentMonthKey, formatHours, formatMoney } from "@/lib/projects/project-totals";
 import { projectTypeClientError } from "@/lib/projects/grouping";
 import type { ProjectRole } from "@/lib/permissions";
 import { saveProjectAsTemplate } from "@/lib/projects/templates";
@@ -83,7 +84,6 @@ import {
   createProjectSection,
   fetchEligibleProjectMembers,
   fetchProject,
-  fetchProjectActivity,
   fetchProjectMembers,
   fetchProjectSections,
   renameProjectSection,
@@ -276,7 +276,6 @@ function ProjectDetailPage() {
             <TabsTrigger value="list">List</TabsTrigger>
             <TabsTrigger value="board">Board</TabsTrigger>
             <TabsTrigger value="members">Members</TabsTrigger>
-            {canManage ? <TabsTrigger value="activity">Activity</TabsTrigger> : null}
             {canManage ? <TabsTrigger value="settings">Settings</TabsTrigger> : null}
             {canSeeCosts ? <TabsTrigger value="costs">Costs</TabsTrigger> : null}
           </TabsList>
@@ -294,7 +293,7 @@ function ProjectDetailPage() {
           </TabsContent>
         ) : null}
         <TabsContent value="overview" className="mt-0">
-          <OverviewTab project={project} />
+          <OverviewTab project={project} isOwner={perms.role === "owner"} />
         </TabsContent>
         <TabsContent value="updates" className="mt-0">
           <ProjectUpdatesTimeline projectId={project.id} canPost={canCollaborate || canManage} />
@@ -326,11 +325,6 @@ function ProjectDetailPage() {
           />
         </TabsContent>
         {canManage ? (
-          <TabsContent value="activity" className="mt-0">
-            <ActivityTab projectId={project.id} />
-          </TabsContent>
-        ) : null}
-        {canManage ? (
           <TabsContent value="settings" className="mt-0">
             <SettingsTab project={project} canAdminister={canAdminister} onChanged={invalidate} />
           </TabsContent>
@@ -349,7 +343,21 @@ function ProjectDetailPage() {
 
 /* ---------------- overview ---------------- */
 
-function OverviewTab({ project }: { project: ProjectRow }) {
+function OverviewTab({ project, isOwner }: { project: ProjectRow; isOwner: boolean }) {
+  const hoursQuery = useProjectHours(project.workspaceId, project.id);
+  const costsQuery = useProjectCosts(project.workspaceId, isOwner);
+  const cells = (hoursQuery.data ?? []).filter((c) => c.projectId === project.id);
+  const totalSeconds = cells.reduce((a, c) => a + c.totalSeconds, 0);
+  const people = [...cells.reduce((m, c) => {
+    const cur = m.get(c.membershipId) ?? { name: c.memberName, seconds: 0 };
+    cur.seconds += c.totalSeconds;
+    return m.set(c.membershipId, cur);
+  }, new Map<string, { name: string; seconds: number }>()).values()].sort((a, b) => b.seconds - a.seconds);
+  const costRows = (costsQuery.data ?? []).filter((c) => c.projectId === project.id);
+  const currency = costRows[0]?.currency ?? "USD";
+  const yearCost = costRows.reduce((a, c) => a + c.totalCost, 0);
+  const monthCost = costRows.filter((c) => c.month.slice(0, 10) === currentMonthKey()).reduce((a, c) => a + c.totalCost, 0);
+
   const progress = project.taskCount
     ? Math.round((project.completedTaskCount / project.taskCount) * 100)
     : 0;
@@ -365,6 +373,42 @@ function OverviewTab({ project }: { project: ProjectRow }) {
     .slice(0, 5);
 
   return (
+    <div className="space-y-3">
+    <div className="grid gap-3 sm:grid-cols-3">
+      <Panel title="Total time">
+        <div className="text-[22px] font-semibold tabular-nums">{hoursQuery.isLoading ? "…" : formatHours(totalSeconds)}</div>
+        <p className="mt-1 text-[12px] text-muted-foreground">All time tracked on this project</p>
+      </Panel>
+      {isOwner ? (
+        <>
+          <Panel title="Cost this month">
+            <div className="text-[22px] font-semibold tabular-nums">{costsQuery.isLoading ? "…" : formatMoney(monthCost, currency)}</div>
+            <p className="mt-1 text-[12px] text-muted-foreground">Team time plus tech costs</p>
+          </Panel>
+          <Panel title={`Cost in ${new Date().getFullYear()}`}>
+            <div className="text-[22px] font-semibold tabular-nums">{costsQuery.isLoading ? "…" : formatMoney(yearCost, currency)}</div>
+            <p className="mt-1 text-[12px] text-muted-foreground">Total so far this year</p>
+          </Panel>
+        </>
+      ) : null}
+    </div>
+    <Panel title="Time by person">
+      {people.length === 0 ? (
+        <p className="text-[12px] text-muted-foreground">{hoursQuery.isLoading ? "Loading…" : "No time tracked yet."}</p>
+      ) : (
+        <ul className="space-y-1.5 text-[13px]">
+          {people.map((p) => (
+            <li key={p.name} className="flex items-center gap-3">
+              <span className="w-40 truncate">{p.name}</span>
+              <div className="h-1.5 flex-1 overflow-hidden rounded bg-muted">
+                <div className="h-full bg-primary" style={{ width: `${totalSeconds ? (p.seconds / totalSeconds) * 100 : 0}%` }} />
+              </div>
+              <span className="w-20 text-right tabular-nums text-muted-foreground">{formatHours(p.seconds)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Panel>
     <div className="grid gap-3 lg:grid-cols-3">
       <Panel title="About" className="lg:col-span-2">
         <p className="text-[13px] text-muted-foreground">
@@ -420,6 +464,7 @@ function OverviewTab({ project }: { project: ProjectRow }) {
           )}
         </Panel>
       </div>
+    </div>
     </div>
   );
 }
@@ -1461,41 +1506,6 @@ const ACTION_LABEL: Record<string, string> = {
   section_updated: "renamed a section",
   section_reordered: "reordered sections",
 };
-
-function ActivityTab({ projectId }: { projectId: string }) {
-  const query = useQuery({
-    queryKey: ["project-activity", projectId],
-    queryFn: () => fetchProjectActivity(projectId),
-  });
-
-  const rows = query.data ?? [];
-
-  return (
-    <Panel title="Activity">
-      {query.isLoading ? (
-        <div className="flex items-center justify-center py-6 text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
-        </div>
-      ) : rows.length === 0 ? (
-        <p className="text-[12px] text-muted-foreground">No activity recorded yet.</p>
-      ) : (
-        <ul className="space-y-2 text-[12px]">
-          {rows.map((a) => (
-            <li key={a.id} className="flex items-start justify-between gap-3">
-              <span>
-                <span className="font-medium">{a.actorName ?? "Someone"}</span>{" "}
-                {ACTION_LABEL[a.action ?? ""] ?? a.action}
-              </span>
-              <span className="shrink-0 text-muted-foreground">
-                {new Date(a.createdAt).toLocaleString()}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </Panel>
-  );
-}
 
 /* ---------------- settings ---------------- */
 

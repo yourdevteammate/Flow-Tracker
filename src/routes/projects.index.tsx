@@ -13,9 +13,9 @@ import {
   type ProjectGroupSort,
 } from "@/lib/projects/grouping";
 import { isStringArray, useUiPreference } from "@/lib/preferences/ui-preferences";
-import { ProjectHealthBadge } from "@/components/app/project-health-badge";
 import { useProjectHealth } from "@/lib/projects/use-project-health";
-import { HEALTH_LABEL, HEALTH_ORDER, isProjectHealth, type ProjectHealth, type ProjectHealthRow } from "@/lib/projects/health";
+import { useProjectHours, useProjectCosts, currentMonthKey, formatHours, formatMoney } from "@/lib/projects/project-totals";
+import { HEALTH_LABEL, HEALTH_ORDER, isProjectHealth, type ProjectHealth } from "@/lib/projects/health";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -215,6 +215,22 @@ function ProjectsPage() {
   }, [linkedHealth]);
   const healthQuery = useProjectHealth(workspaceId !== "all" ? workspaceId : activeWorkspace?.id);
   const health = healthQuery.data;
+  const totalsWorkspace = workspaceId !== "all" ? workspaceId : activeWorkspace?.id;
+  const isOwner = perms.role === "owner";
+  const hoursQuery = useProjectHours(totalsWorkspace);
+  const costsQuery = useProjectCosts(totalsWorkspace, isOwner);
+  const secondsByProject = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const c of hoursQuery.data ?? []) if (c.projectId) m.set(c.projectId, (m.get(c.projectId) ?? 0) + c.totalSeconds);
+    return m;
+  }, [hoursQuery.data]);
+  const monthCostByProject = useMemo(() => {
+    const m = new Map<string, { amount: number; currency: string }>();
+    const month = currentMonthKey();
+    for (const c of costsQuery.data ?? [])
+      if (c.projectId && c.month.slice(0, 10) === month) m.set(c.projectId, { amount: c.totalCost, currency: c.currency });
+    return m;
+  }, [costsQuery.data]);
   const rows = useMemo(() => {
     const sorted = sortProjects(query.data ?? [], sort);
     if (healthFilter === "all") return sorted;
@@ -486,7 +502,6 @@ function ProjectsPage() {
                             <th className="data-cell w-8" />
                             <th className="data-cell text-left font-medium">Project</th>
                             <th className="data-cell text-left font-medium">Status</th>
-                            <th className="data-cell text-left font-medium">Health</th>
                             <th className="data-cell text-left font-medium">Team</th>
                             <th className="data-cell text-left font-medium">Client</th>
                             <th className="data-cell text-left font-medium">Owner</th>
@@ -494,8 +509,8 @@ function ProjectsPage() {
                             <th className="data-cell text-left font-medium">Start</th>
                             <th className="data-cell text-left font-medium">Due</th>
                             <th className="data-cell text-left font-medium">Progress</th>
-                            <th className="data-cell text-left font-medium">Visibility</th>
-                            <th className="data-cell text-left font-medium">Source</th>
+                            <th className="data-cell text-right font-medium">Time</th>
+                            {isOwner ? <th className="data-cell text-right font-medium">Cost (this month)</th> : null}
                           </tr>
                         </thead>
                         {groupRows(section.rows).map((g) => (
@@ -514,7 +529,8 @@ function ProjectsPage() {
                               <ProjectRowView
                                 key={p.id}
                                 project={p}
-                                health={health?.get(p.id)}
+                                seconds={secondsByProject.get(p.id) ?? 0}
+                                monthCost={isOwner ? (monthCostByProject.get(p.id) ?? null) : undefined}
                                 onToggleFavorite={() =>
                                   favorite.mutate({ id: p.id, next: !p.favorite })
                                 }
@@ -557,11 +573,13 @@ function isOverdue(p: ProjectRow) {
 
 function ProjectRowView({
   project: p,
-  health,
+  seconds,
+  monthCost,
   onToggleFavorite,
 }: {
   project: ProjectRow;
-  health: ProjectHealthRow | undefined;
+  seconds: number;
+  monthCost: { amount: number; currency: string } | null | undefined;
   onToggleFavorite: () => void;
 }) {
   return (
@@ -606,9 +624,6 @@ function ProjectRowView({
       <td className="data-cell">
         <StatusBadge tone={statusTone(p.status)}>{PROJECT_STATUS_LABEL[p.status]}</StatusBadge>
       </td>
-      <td className="data-cell">
-        {health ? <ProjectHealthBadge row={health} /> : <span className="text-muted-foreground">—</span>}
-      </td>
       <td className="data-cell text-muted-foreground">{p.teamName ?? "—"}</td>
       <td className="data-cell text-muted-foreground">{p.clientName ?? "—"}</td>
       <td className="data-cell text-muted-foreground">{p.ownerName ?? "—"}</td>
@@ -627,12 +642,12 @@ function ProjectRowView({
           </span>
         </div>
       </td>
-      <td className="data-cell text-muted-foreground">
-        {p.visibility === "private" ? "Private" : "Workspace"}
-      </td>
-      <td className="data-cell text-muted-foreground">
-        {p.sourceType === "internal" ? "Internal" : `Synced from ${providerLabel(p.sourceType)}`}
-      </td>
+      <td className="data-cell text-right tabular-nums text-muted-foreground">{formatHours(seconds)}</td>
+      {monthCost !== undefined ? (
+        <td className="data-cell text-right tabular-nums text-muted-foreground">
+          {monthCost ? formatMoney(monthCost.amount, monthCost.currency) : "—"}
+        </td>
+      ) : null}
     </tr>
   );
 }
