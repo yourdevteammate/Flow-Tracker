@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { FiltersMenu } from "@/components/app/filters-menu";
 import { useOrganization } from "@/lib/auth/organization-context";
 import { addDays, weekOf } from "@/lib/time/export";
 import { toISODate } from "@/lib/time/api";
@@ -140,6 +141,14 @@ function MyTasksPage() {
               placeholder="Search"
               className="h-7 w-[150px] text-[12px]"
             />
+            <FiltersMenu
+              activeCount={Number(bucket !== "all") + Number(week !== "any") + Number(priority !== "all")}
+              onReset={() => {
+                setBucket("all");
+                setWeek("any");
+                setPriority("all");
+              }}
+            >
             <Select value={bucket} onValueChange={(v) => setBucket(v as Bucket)}>
               <SelectTrigger className="h-7 w-[130px] text-[12px]">
                 <SelectValue />
@@ -176,6 +185,7 @@ function MyTasksPage() {
                 ))}
               </SelectContent>
             </Select>
+            </FiltersMenu>
           </div>
         }
       />

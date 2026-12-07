@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { FiltersMenu } from "@/components/app/filters-menu";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -192,7 +193,16 @@ function RevenuePage() {
         }
       />
       <div className="space-y-4 p-6">
-        <div className="flex flex-wrap items-end gap-2">
+        <div className="flex justify-end">
+          <FiltersMenu
+            activeCount={Number(period !== "this_month") + Number(filterProject !== "all") + Number(filterClient !== "all") + Number(filterSource !== "all")}
+            onReset={() => {
+              setPeriod("this_month");
+              setFilterProject("all");
+              setFilterClient("all");
+              setFilterSource("all");
+            }}
+          >
           <Select value={period} onValueChange={(v) => setPeriod(v as Period)}>
             <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -231,6 +241,7 @@ function RevenuePage() {
               {SOURCES.map((s) => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
             </SelectContent>
           </Select>
+          </FiltersMenu>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-4">

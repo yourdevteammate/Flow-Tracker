@@ -1,4 +1,5 @@
 import { toISODate } from "@/lib/time/api";
+import { FiltersMenu } from "@/components/app/filters-menu";
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, getRouteApi, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -297,6 +298,13 @@ function ProjectsPage() {
                 className="h-8 pl-7 text-[13px]"
               />
             </div>
+            <FiltersMenu
+              activeCount={
+                Number(workspaceId !== "all") + Number(status !== "open") + Number(teamId !== "all") +
+                Number(clientId !== "all") + Number(visibility !== "all") + Number(source !== "all") +
+                Number(healthFilter !== "all") + Number(onlyFavorites) + Number(onlyMine)
+              }
+            >
             <Select value={workspaceId} onValueChange={setWorkspaceId}>
               <SelectTrigger className="h-8 w-[150px] text-[12px]">
                 <SelectValue />
@@ -428,6 +436,7 @@ function ProjectsPage() {
             >
               My projects
             </Button>
+            </FiltersMenu>
           </div>
 
           {query.isLoading ? (

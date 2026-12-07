@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
+import { FiltersMenu } from "@/components/app/filters-menu";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Download } from "lucide-react";
@@ -238,7 +239,10 @@ function ReportsPage() {
       />
 
       <div className="space-y-3 p-4">
-        <Panel bodyClassName="grid gap-3 p-3 md:grid-cols-3 xl:grid-cols-7">
+        <div className="flex justify-end">
+        <FiltersMenu
+          activeCount={Number(clientId !== "all") + Number(projectId !== "all") + Number(projectType !== "all") + Number(teamView && memberId !== "all") + Number(approvedOnly)}
+        >
           <div className="space-y-1.5">
             <Label className="text-[11px] text-muted-foreground">From</Label>
             <Input type="date" className="h-8" value={from} onChange={(e) => setFrom(e.target.value)} />
@@ -295,7 +299,8 @@ function ReportsPage() {
               <Switch id="approved-only" checked={approvedOnly} onCheckedChange={setApprovedOnly} />
             </div>
           </div>
-        </Panel>
+        </FiltersMenu>
+        </div>
 
         <Panel bodyClassName="flex flex-wrap items-center gap-6 p-3">
           <KeyValue label="Tracked" value={`${hours2(hoursTotal.totalSeconds)}h`} />
@@ -354,6 +359,7 @@ function ReportsPage() {
                 title={`Monthly hours · ${year}`}
                 actions={
                   <div className="flex items-center gap-2">
+                    <FiltersMenu>
                     <Select value={monthlyRows} onValueChange={(v) => setMonthlyRows(v as "client" | "member")}>
                       <SelectTrigger className="h-7 w-[130px] text-xs">
                         <SelectValue />
@@ -375,6 +381,7 @@ function ReportsPage() {
                         ))}
                       </SelectContent>
                     </Select>
+                    </FiltersMenu>
                     <ExportButton
                       disabled={!monthRows.length}
                       onClick={() =>

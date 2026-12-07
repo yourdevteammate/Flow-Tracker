@@ -1,4 +1,5 @@
 import { PendingApprovalsInbox } from "@/components/app/pending-approvals-inbox";
+import { FiltersMenu } from "@/components/app/filters-menu";
 import { MemberDayBreakdown, EntryCard } from "@/components/app/member-day-breakdown";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { createFileRoute, useRouterState } from "@tanstack/react-router";
@@ -334,6 +335,9 @@ function TeamTimePage() {
               Next
             </Button>
           </div>
+          <FiltersMenu
+            activeCount={Number(memberId !== "all") + Number(teamId !== "all") + Number(projectId !== "all") + Number(taskId !== "all") + Number(status !== "all")}
+          >
           <div>
             <Label className="text-[11px] text-muted-foreground">From</Label>
             <Input
@@ -389,6 +393,7 @@ function TeamTimePage() {
               ...STATUSES.map((s) => ({ id: s, name: APPROVAL_LABEL[s] })),
             ]}
           />
+          </FiltersMenu>
         </div>
       </Panel>
 

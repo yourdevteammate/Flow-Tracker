@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { FiltersMenu } from "@/components/app/filters-menu";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Sparkles, Trash2, Upload } from "lucide-react";
@@ -265,6 +266,7 @@ function ReviewPanel({ data, onChange }: { data: Data; onChange: () => void }) {
               <Sparkles className="mr-1 h-3.5 w-3.5" /> Accept {pendingSugg.length} suggestions
             </Button>
           )}
+          <FiltersMenu activeCount={Number(filter !== "pending")} onReset={() => setFilter("pending")}>
           <Select value={filter} onValueChange={(v) => setFilter(v as TxnStatus | "all")}>
             <SelectTrigger className="h-8 w-36"><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -275,6 +277,7 @@ function ReviewPanel({ data, onChange }: { data: Data; onChange: () => void }) {
               <SelectItem value="all">All</SelectItem>
             </SelectContent>
           </Select>
+          </FiltersMenu>
         </div>
       }
     >

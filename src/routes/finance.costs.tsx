@@ -1,4 +1,5 @@
 import { Fragment, useMemo, useState } from "react";
+import { FiltersMenu } from "@/components/app/filters-menu";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Download } from "lucide-react";
@@ -119,6 +120,7 @@ function CostsPage() {
         subtitle="Labor (each person's monthly rate split by their share of tracked hours) plus tech costs, per project and month."
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            <FiltersMenu>
             <Select value={by} onValueChange={(v) => setBy(v as "project" | "client")}>
               <SelectTrigger className="h-8 w-[130px] text-xs"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -142,6 +144,7 @@ function CostsPage() {
                 ))}
               </SelectContent>
             </Select>
+            </FiltersMenu>
             <Button size="sm" variant="outline" className="h-8 text-xs" disabled={!rows.length} onClick={exportCsv}>
               <Download className="mr-1 h-3.5 w-3.5" /> CSV
             </Button>

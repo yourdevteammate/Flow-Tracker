@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { FiltersMenu } from "@/components/app/filters-menu";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Archive, ArchiveRestore, Loader2, Plus, Search } from "lucide-react";
@@ -130,6 +131,13 @@ function ClientsPage() {
                 className="h-8 pl-7 text-[13px]"
               />
             </div>
+            <FiltersMenu
+              activeCount={Number(workspaceId !== "all") + Number(status !== "active")}
+              onReset={() => {
+                setWorkspaceId("all");
+                setStatus("active");
+              }}
+            >
             <Select value={workspaceId} onValueChange={setWorkspaceId}>
               <SelectTrigger className="h-8 w-[170px] text-[12px]">
                 <SelectValue />
@@ -153,6 +161,7 @@ function ClientsPage() {
                 <SelectItem value="all">All</SelectItem>
               </SelectContent>
             </Select>
+            </FiltersMenu>
           </div>
 
           {query.isLoading ? (
