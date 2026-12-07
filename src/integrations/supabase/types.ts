@@ -3966,6 +3966,7 @@ export type Database = {
           health: NonNullable<Json>
           organization_id: string
           team: NonNullable<Json>
+          timesheet_period: string
           tracking: NonNullable<Json>
           updated_at: string
           workspace_id: string
@@ -3978,6 +3979,7 @@ export type Database = {
           health?: NonNullable<Json>
           organization_id: string
           team?: NonNullable<Json>
+          timesheet_period?: string
           tracking?: NonNullable<Json>
           updated_at?: string
           workspace_id: string
@@ -3989,6 +3991,7 @@ export type Database = {
           health?: NonNullable<Json>
           organization_id?: string
           team?: NonNullable<Json>
+          timesheet_period?: string
           tracking?: NonNullable<Json>
           updated_at?: string
           workspace_id?: string
@@ -4386,6 +4389,21 @@ export type Database = {
           membership_id: string
           period_end: string
           period_start: string
+          submitted_at: string
+          total_seconds: number
+        }[]
+      }
+      list_timesheet_approvals: {
+        Args: { p_status?: string; p_workspace_id: string }
+        Returns: {
+          decided_at: string
+          id: string
+          member_name: string
+          membership_id: string
+          period_end: string
+          period_start: string
+          rejection_reason: string
+          status: string
           submitted_at: string
           total_seconds: number
         }[]
@@ -4890,6 +4908,10 @@ export type Database = {
         }
         Returns: Json
       }
+      set_workspace_timesheet_period: {
+        Args: { p_period: string; p_workspace_id: string }
+        Returns: undefined
+      }
       start_sync_job: {
         Args: { p_connection_id: string; p_direction: string }
         Returns: Json
@@ -4909,6 +4931,10 @@ export type Database = {
       }
       submit_timesheet: {
         Args: { p_period_start: string; p_workspace_id: string }
+        Returns: Json
+      }
+      submit_timesheet_period: {
+        Args: { p_date: string; p_workspace_id: string }
         Returns: Json
       }
       suggest_card_assignments: {

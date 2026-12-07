@@ -82,6 +82,7 @@ const PATHS = [
   "/time",
   "/team/progress",
   "/team/time",
+  "/team/approvals",
   "/team",
   "/teams",
   "/planner",
@@ -163,7 +164,7 @@ describe("the real shell's second sidebar", () => {
       ['a[href="/team/progress"]', "/team/progress"],
       ['a[href="/teams"]', "/teams"],
       ['a[href="/planner"]', "/planner"],
-      ['a[href="/team/time#approvals"]', "/team/time#approvals"],
+      ['a[href="/team/approvals"]', "/team/approvals"],
       ['a[href="/team/time"]', "/team/time"],
     ];
     for (const [selector, target] of expected) {

@@ -1,4 +1,6 @@
 import { shouldPersistSetting } from "@/lib/settings/form";
+import { fetchTimesheetPeriodKind, saveTimesheetPeriodKind } from "@/lib/timesheets/api";
+import { TIMESHEET_PERIOD_LABEL, isTimesheetPeriodKind, type TimesheetPeriodKind } from "@/lib/timesheets/period";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -181,6 +183,7 @@ function SettingsPage() {
           </TabsContent>
 
           <TabsContent value="tracking" className="mt-3 space-y-3">
+            <TimesheetPeriodPanel />
             <HealthThresholdsPanel />
             <Panel title="Time tracking rules" bodyClassName="space-y-3 p-3">
               <Toggle
@@ -336,6 +339,45 @@ const FEATURES: { key: AppKey; name: string; description: string; icon: typeof B
   { key: "timeoff", name: "Time off", description: "Manage leave requests and balances.", icon: CalendarRange },
   { key: "planner", name: "Planner", description: "Schedule work against team capacity.", icon: Blocks },
 ];
+
+function TimesheetPeriodPanel() {
+  const { activeRole, activeWorkspace } = useOrganization();
+  const queryClient = useQueryClient();
+  const workspaceId = activeWorkspace?.id ?? null;
+  const isOwner = activeRole === "owner";
+  const kind = useQuery({
+    queryKey: ["timesheet-period", workspaceId],
+    queryFn: () => fetchTimesheetPeriodKind(workspaceId!),
+    enabled: Boolean(workspaceId && isOwner),
+  });
+  const save = useMutation({
+    mutationFn: (next: TimesheetPeriodKind) => saveTimesheetPeriodKind(workspaceId!, next),
+    onSuccess: () => {
+      toast.success("Timesheet period saved");
+      void queryClient.invalidateQueries({ queryKey: ["timesheet-period", workspaceId] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  if (!isOwner || !workspaceId) return null;
+  return (
+    <Panel title="Timesheet submissions" bodyClassName="p-3">
+      <Field label="Members submit their timesheet">
+        <Select
+          value={kind.data ?? "weekly"}
+          disabled={!kind.data || save.isPending}
+          onValueChange={(v) => { if (isTimesheetPeriodKind(v)) save.mutate(v); }}
+        >
+          <SelectTrigger className="h-8"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            {(Object.keys(TIMESHEET_PERIOD_LABEL) as TimesheetPeriodKind[]).map((k) => (
+              <SelectItem key={k} value={k}>{TIMESHEET_PERIOD_LABEL[k]}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </Field>
+    </Panel>
+  );
+}
 
 function HealthThresholdsPanel() {
   const { activeRole, activeWorkspace } = useOrganization();

@@ -43,7 +43,8 @@ async function renderTeamPanel(initialUrl: string) {
   const rootRoute = createRootRoute({ component: Shell });
   const teamTime = createRoute({ getParentRoute: () => rootRoute, path: "/team/time", component: () => null });
   const people = createRoute({ getParentRoute: () => rootRoute, path: "/team", component: () => null });
-  const routeTree = rootRoute.addChildren([teamTime, people]);
+  const approvals = createRoute({ getParentRoute: () => rootRoute, path: "/team/approvals", component: () => null });
+  const routeTree = rootRoute.addChildren([teamTime, approvals, people]);
   const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: [initialUrl] }) });
   const container = document.createElement("div");
   document.body.append(container);
@@ -66,7 +67,7 @@ async function click(container: HTMLElement, selector: string) {
 
 describe("sidebar page links", () => {
   it("opens People from Team Time", async () => {
-    const { container, router } = await renderTeamPanel("/team/time#approvals");
+    const { container, router } = await renderTeamPanel("/team/approvals");
     await click(container, 'a[href="/team"]');
     expect(router.state.location.pathname).toBe("/team");
     expect(router.state.location.hash).toBe("");
@@ -74,13 +75,12 @@ describe("sidebar page links", () => {
 
   it("opens Timesheet Approvals from Team Time", async () => {
     const { container, router } = await renderTeamPanel("/team/time");
-    await click(container, 'a[href="/team/time#approvals"]');
-    expect(router.state.location.pathname).toBe("/team/time");
-    expect(router.state.location.hash).toBe("approvals");
+    await click(container, 'a[href="/team/approvals"]');
+    expect(router.state.location.pathname).toBe("/team/approvals");
   });
 
   it("returns from Timesheet Approvals to the main Team Time view", async () => {
-    const { container, router } = await renderTeamPanel("/team/time#approvals");
+    const { container, router } = await renderTeamPanel("/team/approvals");
     await click(container, 'a[href="/team/time"]');
     expect(router.state.location.pathname).toBe("/team/time");
     expect(router.state.location.hash).toBe("");

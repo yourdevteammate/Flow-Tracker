@@ -40,6 +40,7 @@ import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as ProjectsIndexRouteImport } from './routes/projects.index'
 import { Route as ProjectsIdRouteImport } from './routes/projects.$id'
 import { Route as TeamIndexRouteImport } from './routes/team.index'
+import { Route as TeamApprovalsRouteImport } from './routes/team.approvals'
 import { Route as TeamProgressRouteImport } from './routes/team.progress'
 import { Route as TeamTimeRouteImport } from './routes/team.time'
 import { Route as TeamsIndexRouteImport } from './routes/teams.index'
@@ -209,6 +210,11 @@ const TeamIndexRoute = TeamIndexRouteImport.update({
   path: '/team/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TeamApprovalsRoute = TeamApprovalsRouteImport.update({
+  id: '/team/approvals',
+  path: '/team/approvals',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TeamProgressRoute = TeamProgressRouteImport.update({
   id: '/team/progress',
   path: '/team/progress',
@@ -308,6 +314,7 @@ export interface FileRoutesByFullPath {
   '/finance/statements': typeof FinanceStatementsRoute
   '/invite/$token': typeof InviteTokenRoute
   '/projects/$id': typeof ProjectsIdRoute
+  '/team/approvals': typeof TeamApprovalsRoute
   '/team/progress': typeof TeamProgressRoute
   '/team/time': typeof TeamTimeRoute
   '/teams/$id': typeof TeamsIdRoute
@@ -353,6 +360,7 @@ export interface FileRoutesByTo {
   '/finance/statements': typeof FinanceStatementsRoute
   '/invite/$token': typeof InviteTokenRoute
   '/projects/$id': typeof ProjectsIdRoute
+  '/team/approvals': typeof TeamApprovalsRoute
   '/team/progress': typeof TeamProgressRoute
   '/team/time': typeof TeamTimeRoute
   '/teams/$id': typeof TeamsIdRoute
@@ -400,6 +408,7 @@ export interface FileRoutesById {
   '/finance/statements': typeof FinanceStatementsRoute
   '/invite/$token': typeof InviteTokenRoute
   '/projects/$id': typeof ProjectsIdRoute
+  '/team/approvals': typeof TeamApprovalsRoute
   '/team/progress': typeof TeamProgressRoute
   '/team/time': typeof TeamTimeRoute
   '/teams/$id': typeof TeamsIdRoute
@@ -448,6 +457,7 @@ export interface FileRouteTypes {
     | '/finance/statements'
     | '/invite/$token'
     | '/projects/$id'
+    | '/team/approvals'
     | '/team/progress'
     | '/team/time'
     | '/teams/$id'
@@ -493,6 +503,7 @@ export interface FileRouteTypes {
     | '/finance/statements'
     | '/invite/$token'
     | '/projects/$id'
+    | '/team/approvals'
     | '/team/progress'
     | '/team/time'
     | '/teams/$id'
@@ -539,6 +550,7 @@ export interface FileRouteTypes {
     | '/finance/statements'
     | '/invite/$token'
     | '/projects/$id'
+    | '/team/approvals'
     | '/team/progress'
     | '/team/time'
     | '/teams/$id'
@@ -583,6 +595,7 @@ export interface RootRouteChildren {
   FinanceStatementsRoute: typeof FinanceStatementsRoute
   InviteTokenRoute: typeof InviteTokenRoute
   ProjectsIdRoute: typeof ProjectsIdRoute
+  TeamApprovalsRoute: typeof TeamApprovalsRoute
   TeamProgressRoute: typeof TeamProgressRoute
   TeamTimeRoute: typeof TeamTimeRoute
   TeamsIdRoute: typeof TeamsIdRoute
@@ -818,6 +831,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TeamIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/team/approvals': {
+      id: '/team/approvals'
+      path: '/team/approvals'
+      fullPath: '/team/approvals'
+      preLoaderRoute: typeof TeamApprovalsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/team/progress': {
       id: '/team/progress'
       path: '/team/progress'
@@ -957,6 +977,7 @@ const rootRouteChildren: RootRouteChildren = {
   FinanceStatementsRoute: FinanceStatementsRoute,
   InviteTokenRoute: InviteTokenRoute,
   ProjectsIdRoute: ProjectsIdRoute,
+  TeamApprovalsRoute: TeamApprovalsRoute,
   TeamProgressRoute: TeamProgressRoute,
   TeamTimeRoute: TeamTimeRoute,
   TeamsIdRoute: TeamsIdRoute,

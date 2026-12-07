@@ -45,9 +45,9 @@ describe("sidebar page selection", () => {
     expect(isNavRowActive(row, "/team", "")).toBe(false);
   });
 
-  it("selects Timesheet Approvals only on its own tab", () => {
+  it("selects Timesheet Approvals only on its own page", () => {
     const row = teamRow("Timesheet Approvals");
-    expect(isNavRowActive(row, "/team/time", "approvals")).toBe(true);
+    expect(isNavRowActive(row, "/team/approvals", "")).toBe(true);
     expect(isNavRowActive(row, "/team/time", "")).toBe(false);
   });
 

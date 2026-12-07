@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Clock, Copy, Download, Pencil, Play, Plus, Square, Trash2 } from "lucide-react";
 import { TimesheetExportDialog } from "@/components/app/timesheet-export-dialog";
+import { periodFor } from "@/lib/timesheets/period";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -50,9 +51,10 @@ import {
 } from "@/lib/time/api";
 import {
   TIMESHEET_STATUS_LABEL,
-  fetchMyTimesheet,
+  fetchMyTimesheetCovering,
+  fetchTimesheetPeriodKind,
   isPeriodLocked,
-  submitTimesheet,
+  submitTimesheetPeriod,
   timesheetTone,
 } from "@/lib/timesheets/api";
 
@@ -142,15 +144,35 @@ function MyTimePage() {
     enabled: Boolean(membershipId),
   });
 
+  const periodKindQuery = useQuery({
+    queryKey: ["timesheet-period", workspaceId],
+    queryFn: () => fetchTimesheetPeriodKind(workspaceId!),
+    enabled: Boolean(workspaceId),
+  });
+  const periodKind = periodKindQuery.data ?? "weekly";
+  const period = useMemo(() => periodFor(anchor, periodKind, weekStart), [anchor, periodKind, weekStart]);
+
   const timesheetQuery = useQuery({
     queryKey: ["my-timesheet", membershipId, workspaceId, anchor],
     queryFn: () =>
-      fetchMyTimesheet({
+      fetchMyTimesheetCovering({
         membershipId: membershipId!,
         workspaceId: workspaceId!,
-        periodStart: anchor,
+        date: anchor,
       }),
     enabled: Boolean(membershipId && workspaceId),
+  });
+
+  const periodEntriesQuery = useQuery({
+    queryKey: ["my-time", membershipId, workspaceId, "period", period.start, period.end],
+    queryFn: () =>
+      fetchMyTimeEntries({
+        membershipId: membershipId!,
+        workspaceId: workspaceId!,
+        fromDate: period.start,
+        toDate: period.end,
+      }),
+    enabled: Boolean(membershipId && workspaceId) && periodKind !== "weekly",
   });
 
   const entries = entriesQuery.data ?? [];
@@ -199,8 +221,13 @@ function MyTimePage() {
     for (const queryKey of TIMER_QUERY_KEYS) void qc.invalidateQueries({ queryKey });
   };
 
+  const periodTotal =
+    periodKind === "weekly"
+      ? total
+      : (periodEntriesQuery.data ?? []).reduce((sum, e) => sum + e.durationSeconds, 0);
+
   const submit = useMutation({
-    mutationFn: () => submitTimesheet(workspaceId!, anchor),
+    mutationFn: () => submitTimesheetPeriod(workspaceId!, anchor),
     onSuccess: () => {
       toast.success("Timesheet submitted for approval");
       refresh();
@@ -416,8 +443,11 @@ function MyTimePage() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <div className="leading-tight">
-                <div className="text-[11px] text-muted-foreground">Week total</div>
-                <div className="font-mono text-sm tabular-nums">{formatDuration(total)}</div>
+                <div className="text-[11px] text-muted-foreground">
+                  Timesheet {fromISODate(period.start).toLocaleDateString(undefined, { month: "short", day: "numeric" })} –{" "}
+                  {fromISODate(period.end).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
+                </div>
+                <div className="font-mono text-sm tabular-nums">{formatDuration(periodTotal)}</div>
               </div>
               <StatusBadge tone={timesheetTone(timesheet?.status ?? "draft")}>
                 {TIMESHEET_STATUS_LABEL[timesheet?.status ?? "draft"]}
@@ -433,7 +463,7 @@ function MyTimePage() {
                 <Button
                   size="sm"
                   className="h-7 text-xs"
-                  disabled={submit.isPending || total === 0}
+                  disabled={submit.isPending || periodTotal === 0}
                   onClick={() => submit.mutate()}
                 >
                   {timesheet?.status === "rejected" ? "Resubmit timesheet" : "Submit timesheet"}

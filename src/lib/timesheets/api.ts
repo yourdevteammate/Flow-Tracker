@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import type { OrganizationRole } from "@/lib/permissions";
+import { isTimesheetPeriodKind, type TimesheetPeriodKind } from "./period";
 
 type Rpc = Database["public"]["Functions"];
 const args = <T,>(v: Record<string, unknown>) => v as T;
@@ -123,6 +124,70 @@ export async function fetchPendingTimesheetApprovals(workspaceId: string): Promi
   }
 }
 
+/** The workspace's submission period (weekly when never set). */
+export async function fetchTimesheetPeriodKind(workspaceId: string): Promise<TimesheetPeriodKind> {
+  const { data, error } = await supabase
+    .from("workspace_settings")
+    .select("timesheet_period")
+    .eq("workspace_id", workspaceId)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  const v = (data as { timesheet_period?: string } | null)?.timesheet_period;
+  return isTimesheetPeriodKind(v) ? v : "weekly";
+}
+
+export async function saveTimesheetPeriodKind(workspaceId: string, kind: TimesheetPeriodKind): Promise<void> {
+  const { error } = await supabase.rpc("set_workspace_timesheet_period", { p_workspace_id: workspaceId, p_period: kind });
+  rpcError(error);
+}
+
+/** The signed-in person's timesheet whose period contains a date. */
+export async function fetchMyTimesheetCovering(input: {
+  membershipId: string;
+  workspaceId: string;
+  date: string;
+}): Promise<TimesheetRecord | null> {
+  const { data, error } = await supabase
+    .from("timesheets")
+    .select(COLUMNS)
+    .eq("organization_membership_id", input.membershipId)
+    .eq("workspace_id", input.workspaceId)
+    .lte("period_start", input.date)
+    .gte("period_end", input.date)
+    .order("updated_at", { ascending: false })
+    .limit(1);
+  if (error) throw new Error(error.message);
+  const row = (data ?? [])[0];
+  return row ? map(row as RawTimesheet) : null;
+}
+
+export type ApprovalListStatus = "submitted" | "approved" | "rejected" | "all";
+
+export interface TimesheetApprovalRow extends PendingTimesheetApproval {
+  status: TimesheetStatus;
+  decidedAt: string | null;
+  rejectionReason: string | null;
+}
+
+/** Owner inbox across every period, newest first. */
+export async function fetchTimesheetApprovals(workspaceId: string, status: ApprovalListStatus): Promise<TimesheetApprovalRow[]> {
+  const rows: TimesheetApprovalRow[] = [];
+  const pageSize = 500;
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await supabase
+      .rpc("list_timesheet_approvals", { p_workspace_id: workspaceId, p_status: status })
+      .range(offset, offset + pageSize - 1);
+    if (error) throw new Error(error.message);
+    for (const row of data ?? []) rows.push({
+      id: row.id, membershipId: row.membership_id, memberName: row.member_name,
+      periodStart: row.period_start, periodEnd: row.period_end, submittedAt: row.submitted_at,
+      totalSeconds: Number(row.total_seconds), status: row.status as TimesheetStatus,
+      decidedAt: row.decided_at, rejectionReason: row.rejection_reason,
+    });
+    if ((data?.length ?? 0) < pageSize) return rows;
+  }
+}
+
 /* ------------------------------------------------------------------ *
  * Writes — the database re-checks every rule below
  * ------------------------------------------------------------------ */
@@ -135,6 +200,12 @@ export async function submitTimesheet(workspaceId: string, periodStart: string):
       p_period_start: periodStart,
     }),
   );
+  rpcError(error);
+}
+
+/** Submits the workspace period that contains `date`. */
+export async function submitTimesheetPeriod(workspaceId: string, date: string): Promise<void> {
+  const { error } = await supabase.rpc("submit_timesheet_period", { p_workspace_id: workspaceId, p_date: date });
   rpcError(error);
 }
 
@@ -172,11 +243,10 @@ export function canApproveTimesheetFor(
   isSelf: boolean,
 ): boolean {
   if (!actorRole) return false;
-  if (actorRole === "owner") return true;
-  if (actorRole === "admin") return ["manager", "member", "guest"].includes(targetRole);
-  if (actorRole === "manager")
-    return !isSelf && ["member", "guest"].includes(targetRole);
-  return false;
+  void targetRole;
+  void isSelf;
+  // Only owners approve (admin is a legacy owner-equivalent value).
+  return actorRole === "owner" || actorRole === "admin";
 }
 
 export const canReopenTimesheet = (actorRole: OrganizationRole | null) =>

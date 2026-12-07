@@ -1,8 +1,7 @@
-import { PendingApprovalsInbox } from "@/components/app/pending-approvals-inbox";
 import { FiltersMenu } from "@/components/app/filters-menu";
 import { MemberDayBreakdown, EntryCard } from "@/components/app/member-day-breakdown";
 import { Fragment, useEffect, useMemo, useState } from "react";
-import { createFileRoute, useRouterState } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
@@ -125,6 +124,11 @@ const statusTone = (s: ApprovalStatus) =>
   s === "approved" ? "success" : s === "rejected" ? "danger" : s === "submitted" ? "primary" : "neutral";
 
 function TeamTimePage() {
+  const navigate = useNavigate();
+  const approvalsHash = useRouterState({ select: (state) => state.location.hash }) === "approvals";
+  useEffect(() => {
+    if (approvalsHash) void navigate({ to: "/team/approvals", replace: true });
+  }, [approvalsHash, navigate]);
   const { settings } = useWorkspace();
   const { activeOrganization, activeWorkspace } = useOrganization();
   const orgId = activeOrganization?.id ?? null;
@@ -132,9 +136,7 @@ function TeamTimePage() {
   const weekStart = (activeWorkspace?.week_start ?? 1) as number;
   const hash = useRouterState({ select: (state) => state.location.hash });
   const initialTab =
-    hash === "approvals"
-      ? "approvals"
-      : hash === "time-off" && settings.apps.timeoff
+    hash === "time-off" && settings.apps.timeoff
         ? "timeoff"
         : "member";
 
@@ -407,7 +409,6 @@ function TeamTimePage() {
         <TabsList>
           <TabsTrigger value="member">By member</TabsTrigger>
           <TabsTrigger value="project">By project</TabsTrigger>
-          <TabsTrigger value="approvals">Approvals</TabsTrigger>
           {settings.apps.timeoff ? <TabsTrigger value="timeoff">Time off</TabsTrigger> : null}
         </TabsList>
 
@@ -606,21 +607,6 @@ function TeamTimePage() {
             )}
           </Panel>
         </TabsContent>
-        <TabsContent value="approvals" className="mt-3">
-          <ApprovalsTab
-            workspaceId={workspaceId}
-            onSelectPeriod={(sheet) => {
-              setRangeStart(sheet.periodStart);
-              setRangeEnd(sheet.periodEnd);
-              setMemberId("all"); setTeamId("all"); setProjectId("all"); setTaskId("all"); setStatus("all");
-            }}
-            periodStart={rangeStart}
-            weekStart={weekStart}
-            rows={rows}
-            entries={entries}
-            days={days}
-          />
-        </TabsContent>
         {settings.apps.timeoff ? (
           <TabsContent value="timeoff" className="mt-3">
             <TimeOffTab />
@@ -707,336 +693,5 @@ function MemberBreakdown({ entries }: { entries: TeamTimeEntry[] }) {
         </div>
       ))}
     </div>
-  );
-}
-
-/* ------------------------------------------------------------------ *
- * Approvals — weekly timesheets, reviewed read-only
- * ------------------------------------------------------------------ */
-
-function ApprovalsTab({
-  onSelectPeriod,
-  workspaceId,
-  periodStart,
-  weekStart,
-  rows,
-  entries,
-  days,
-}: {
-  onSelectPeriod: (sheet: PendingTimesheetApproval) => void;
-  workspaceId: string;
-  periodStart: string;
-  weekStart: number;
-  rows: MemberSummary[];
-  entries: TeamTimeEntry[];
-  days: string[];
-}) {
-  const qc = useQueryClient();
-  const perms = usePermissions();
-  const { membershipId } = useIdentity();
-  const [statusFilter, setStatusFilter] = useState<TimesheetStatus | "all">("all");
-  const [review, setReview] = useState<MemberSummary | null>(null);
-  const [rejecting, setRejecting] = useState<{ id: string; name: string } | null>(null);
-  const [reopening, setReopening] = useState<{ id: string; name: string } | null>(null);
-  const [reason, setReason] = useState("");
-
-  const isWeekStart = weekStartISO(periodStart, weekStart) === periodStart;
-
-  const timesheetsQuery = useQuery({
-    queryKey: ["team-timesheets", workspaceId, periodStart],
-    queryFn: () => fetchWorkspaceTimesheets({ workspaceId, periodStart }),
-    enabled: Boolean(workspaceId) && isWeekStart,
-  });
-
-  const byMember = useMemo(() => {
-    const m = new Map<string, TimesheetRecord>();
-    for (const t of timesheetsQuery.data ?? []) m.set(t.membershipId, t);
-    return m;
-  }, [timesheetsQuery.data]);
-
-  const refresh = () => {
-    void qc.invalidateQueries({ queryKey: ["team-timesheets"] });
-    void qc.invalidateQueries({ queryKey: ["team-time"] });
-  };
-
-  const approve = useMutation({
-    mutationFn: (id: string) => approveTimesheet(id),
-    onSuccess: () => {
-      toast.success("Timesheet approved");
-      refresh();
-    },
-    onError: (e: Error) => toast.error(e.message),
-  });
-  const reject = useMutation({
-    mutationFn: (v: { id: string; reason: string }) => rejectTimesheet(v.id, v.reason),
-    onSuccess: () => {
-      toast.success("Timesheet rejected");
-      setRejecting(null);
-      setReason("");
-      refresh();
-    },
-    onError: (e: Error) => toast.error(e.message),
-  });
-  const reopen = useMutation({
-    mutationFn: (v: { id: string; reason: string }) => reopenTimesheet(v.id, v.reason),
-    onSuccess: () => {
-      toast.success("Timesheet reopened");
-      setReopening(null);
-      setReason("");
-      refresh();
-    },
-    onError: (e: Error) => toast.error(e.message),
-  });
-
-  const visible = rows.filter((r) => {
-    const status = byMember.get(r.member.membershipId)?.status ?? "draft";
-    return statusFilter === "all" || status === statusFilter;
-  });
-
-  const inbox = <PendingApprovalsInbox workspaceId={workspaceId} onSelect={(sheet) => { setReview(null); setStatusFilter("all"); onSelectPeriod(sheet); }} />;
-
-  if (!isWeekStart) {
-    return (
-      <div className="space-y-3">{inbox}
-      <Panel>
-        <p className="text-[13px] text-muted-foreground">
-          Timesheets are weekly. Use the week controls above (or set the start date to the first day
-          of a week) to review submissions.
-        </p>
-      </Panel>
-      </div>
-    );
-  }
-
-  return (
-    <>
-      <div className="mb-3">{inbox}</div>
-      <Panel bodyClassName="p-0">
-        <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
-          <span className="text-[12px] text-muted-foreground">
-            Week of {fromISODate(periodStart).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
-          </span>
-          <FilterSelect
-            label=""
-            value={statusFilter}
-            onChange={(v) => setStatusFilter(v as TimesheetStatus | "all")}
-            options={[
-              { id: "all", name: "All" },
-              { id: "draft", name: "Draft" },
-              { id: "submitted", name: "Submitted" },
-              { id: "approved", name: "Approved" },
-              { id: "rejected", name: "Rejected" },
-            ]}
-          />
-        </div>
-        {visible.length === 0 ? (
-          <EmptyState title="Nothing to review" description="No timesheets match this filter." />
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px] text-[13px]">
-              <thead>
-                <tr className="border-b border-border text-[11px] uppercase text-muted-foreground">
-                  <th className="px-3 py-2 text-left font-medium">Member</th>
-                  <th className="px-3 py-2 text-right font-medium">Weekly total</th>
-                  <th className="px-3 py-2 text-left font-medium">Status</th>
-                  <th className="px-3 py-2 text-left font-medium">Submitted</th>
-                  <th className="px-3 py-2 text-right font-medium">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {visible.map((row) => {
-                  const ts = byMember.get(row.member.membershipId) ?? null;
-                  const status: TimesheetStatus = ts?.status ?? "draft";
-                  const mayReview = canApproveTimesheetFor(
-                    perms.role,
-                    row.member.role,
-                    row.member.membershipId === membershipId,
-                  );
-                  return (
-                    <tr key={row.member.membershipId} className="border-b border-border/60">
-                      <td className="px-3 py-2">
-                        <div className="flex items-center gap-2">
-                          <UserAvatar name={row.member.name} />
-                          <span>
-                            <span className="block font-medium">{row.member.name}</span>
-                            <span className="block text-[11px] text-muted-foreground">
-                              {ROLE_LABEL[row.member.role]}
-                            </span>
-                          </span>
-                        </div>
-                      </td>
-                      <td className="px-3 py-2 text-right tabular-nums">
-                        {formatDuration(row.total)}
-                      </td>
-                      <td className="px-3 py-2">
-                        <StatusBadge tone={timesheetTone(status)}>
-                          {TIMESHEET_STATUS_LABEL[status]}
-                        </StatusBadge>
-                        {status === "rejected" && ts?.rejectionReason ? (
-                          <span className="block text-[11px] text-muted-foreground">
-                            {ts.rejectionReason}
-                          </span>
-                        ) : null}
-                      </td>
-                      <td className="px-3 py-2 text-[12px] text-muted-foreground">
-                        {ts?.submittedAt
-                          ? new Date(ts.submittedAt).toLocaleString(undefined, {
-                              month: "short",
-                              day: "numeric",
-                              hour: "2-digit",
-                              minute: "2-digit",
-                            })
-                          : "—"}
-                      </td>
-                      <td className="px-3 py-2">
-                        <div className="flex flex-wrap items-center justify-end gap-1.5">
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="h-7 text-xs"
-                            onClick={() => setReview(row)}
-                          >
-                            Review
-                          </Button>
-                          {ts && status === "submitted" && mayReview ? (
-                            <>
-                              <Button
-                                size="sm"
-                                className="h-7 text-xs"
-                                disabled={approve.isPending}
-                                onClick={() => approve.mutate(ts.id)}
-                              >
-                                Approve
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="destructive"
-                                className="h-7 text-xs"
-                                onClick={() => {
-                                  setReason("");
-                                  setRejecting({ id: ts.id, name: row.member.name });
-                                }}
-                              >
-                                Reject
-                              </Button>
-                            </>
-                          ) : null}
-                          {ts && status === "approved" && canReopenTimesheet(perms.role) ? (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              className="h-7 text-xs"
-                              onClick={() => {
-                                setReason("");
-                                setReopening({ id: ts.id, name: row.member.name });
-                              }}
-                            >
-                              Reopen
-                            </Button>
-                          ) : null}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Panel>
-
-      {/* review drawer — read-only */}
-      <Sheet open={!!review} onOpenChange={(o) => !o && setReview(null)}>
-        <SheetContent className="w-full sm:max-w-lg overflow-y-auto">
-          {review && (
-            <>
-              <SheetHeader>
-                <SheetTitle>{review.member.name}</SheetTitle>
-                <SheetDescription>
-                  Week of{" "}
-                  {fromISODate(periodStart).toLocaleDateString(undefined, {
-                    month: "short",
-                    day: "numeric",
-                  })}{" "}
-                  · Total {formatDuration(review.total)}
-                  {review.member.capacityMinutes
-                    ? ` · Capacity ${formatDuration(review.member.capacityMinutes * 60)}`
-                    : ""}
-                </SheetDescription>
-              </SheetHeader>
-              <div className="mt-3 grid grid-cols-7 gap-1 text-center text-[11px]">
-                {days.slice(0, 7).map((d) => (
-                  <div key={d} className="rounded border border-border p-1">
-                    <div className="text-muted-foreground">
-                      {fromISODate(d).toLocaleDateString(undefined, { weekday: "short" })}
-                    </div>
-                    <div className="tabular-nums">{formatDuration(review.byDay[d] ?? 0)}</div>
-                  </div>
-                ))}
-              </div>
-              <div className="mt-4">
-                <MemberBreakdown
-                  entries={entries.filter((e) => e.membershipId === review.member.membershipId)}
-                />
-              </div>
-              <p className="mt-4 text-[11px] text-muted-foreground">
-                Read-only. Entries can't be changed from this screen.
-              </p>
-            </>
-          )}
-        </SheetContent>
-      </Sheet>
-
-      {/* reject */}
-      <Dialog open={!!rejecting} onOpenChange={(o) => !o && setRejecting(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Reject {rejecting?.name}'s timesheet</DialogTitle>
-            <DialogDescription>
-              A reason is required. The week unlocks so they can fix and resubmit it.
-            </DialogDescription>
-          </DialogHeader>
-          <Textarea
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            placeholder="What needs to change?"
-          />
-          <DialogFooter>
-            <Button
-              variant="destructive"
-              disabled={!reason.trim() || reject.isPending}
-              onClick={() => rejecting && reject.mutate({ id: rejecting.id, reason: reason.trim() })}
-            >
-              Reject timesheet
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* reopen */}
-      <Dialog open={!!reopening} onOpenChange={(o) => !o && setReopening(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Reopen {reopening?.name}'s timesheet</DialogTitle>
-            <DialogDescription>
-              This unlocks the whole week again and is recorded in the activity history.
-            </DialogDescription>
-          </DialogHeader>
-          <Textarea
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            placeholder="Why is this week being reopened?"
-          />
-          <DialogFooter>
-            <Button
-              disabled={!reason.trim() || reopen.isPending}
-              onClick={() => reopening && reopen.mutate({ id: reopening.id, reason: reason.trim() })}
-            >
-              Reopen timesheet
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </>
   );
 }
