@@ -1,6 +1,5 @@
 import { Link, getRouteApi } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { format, startOfMonth } from "date-fns";
 import { ArrowDownWideNarrow, RefreshCw } from "lucide-react";
 import { useIdentity } from "@/components/app/workspace";
 import { EmptyState, Panel, UserAvatar } from "@/components/app/common";
@@ -16,8 +15,8 @@ import { Progress } from "@/components/ui/progress";
 import { ProjectHealthBadge } from "@/components/app/project-health-badge";
 import { useProjectHealth } from "@/lib/projects/use-project-health";
 import { fetchCompanyOverview } from "@/lib/dashboard/api";
-import { fetchWorkspaceMembers } from "@/lib/team-time/api";
-import { fetchTeamProgress } from "@/lib/people/progress";
+import { fetchTeamTimeEntries, fetchWorkspaceMembers } from "@/lib/team-time/api";
+import { isDashboardPeriod, periodRange, PERIOD_LABEL, type DashboardPeriod } from "@/lib/dashboard/period";
 import { formatDuration } from "@/lib/format";
 import { toISODate } from "@/lib/time/api";
 import { timeAgo } from "@/components/app/project-updates";
@@ -45,6 +44,38 @@ function useOverview(weekStart: string) {
   });
 }
 
+export function useDashboardPeriod(): DashboardPeriod {
+  const { period } = route.useSearch();
+  return isDashboardPeriod(period) ? period : "this_week";
+}
+
+/** Time entries for the selected dashboard period, grouped for the company panels. */
+function usePeriodHours() {
+  const identity = useIdentity();
+  const period = useDashboardPeriod();
+  const { from, to } = periodRange(period);
+  const query = useQuery({
+    queryKey: ["dashboard-period-entries", identity.workspaceId, from, to],
+    queryFn: () => {
+      if (!identity.workspaceId) throw new Error("Choose a workspace");
+      return fetchTeamTimeEntries({ workspaceId: identity.workspaceId, fromDate: from, toDate: to });
+    },
+    enabled: Boolean(identity.workspaceId),
+    refetchInterval: 60_000,
+  });
+  const byProject = new Map<string, number>();
+  const byMember = new Map<string, number>();
+  let total = 0;
+  let billable = 0;
+  for (const e of query.data ?? []) {
+    total += e.durationSeconds;
+    if (e.billable) billable += e.durationSeconds;
+    if (e.projectId) byProject.set(e.projectId, (byProject.get(e.projectId) ?? 0) + e.durationSeconds);
+    byMember.set(e.membershipId, (byMember.get(e.membershipId) ?? 0) + e.durationSeconds);
+  }
+  return { query, label: PERIOD_LABEL[period], total, billable, byProject, byMember };
+}
+
 function useMembers() {
   const identity = useIdentity();
   return useQuery({
@@ -61,6 +92,7 @@ export function CompanyKpis({ weekStart }: { weekStart: string }) {
   const query = useOverview(weekStart);
   const identity = useIdentity();
   const health = useProjectHealth(identity.workspaceId);
+  const hours = usePeriodHours();
   if (query.isError)
     return (
       <div
@@ -82,8 +114,8 @@ export function CompanyKpis({ weekStart }: { weekStart: string }) {
     : null;
   const items = [
     ["Tracking now", data?.tracking_now],
-    ["Hours this week", data ? formatDuration(data.week_seconds) : undefined],
-    ["Hours this month", data ? formatDuration(data.month_seconds) : undefined],
+    [`Hours · ${hours.label}`, hours.query.data ? formatDuration(hours.total) : undefined],
+    [`Billable · ${hours.label}`, hours.query.data ? formatDuration(hours.billable) : undefined],
     ["Open tasks", data?.open_tasks],
     ["Overdue tasks", data?.overdue_tasks],
     ["Client projects at risk", risk],
@@ -109,6 +141,8 @@ export function ProjectsAtAGlance({ weekStart }: { weekStart: string }) {
   const members = useMembers();
   const identity = useIdentity();
   const health = useProjectHealth(identity.workspaceId);
+  const hours = usePeriodHours();
+  const secs = (id: string) => hours.byProject.get(id) ?? 0;
   const { projectSort: rawSort } = route.useSearch();
   const projectSort =
     rawSort && ["due", "name", "lead", "progress", "hours"].includes(rawSort) ? rawSort : "due";
@@ -120,7 +154,7 @@ export function ProjectsAtAGlance({ weekStart }: { weekStart: string }) {
         name(a.lead_membership_id).localeCompare(name(b.lead_membership_id)) ||
         a.name.localeCompare(b.name)
       );
-    if (projectSort === "hours") return b.month_seconds - a.month_seconds;
+    if (projectSort === "hours") return secs(b.id) - secs(a.id);
     if (projectSort === "progress")
       return (
         (b.total_tasks ? b.done_tasks / b.total_tasks : -1) -
@@ -152,7 +186,7 @@ export function ProjectsAtAGlance({ weekStart }: { weekStart: string }) {
               <SelectItem value="name">Name</SelectItem>
               <SelectItem value="lead">Project lead</SelectItem>
               <SelectItem value="progress">Progress</SelectItem>
-              <SelectItem value="hours">Monthly hours</SelectItem>
+              <SelectItem value="hours">Hours</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -173,7 +207,7 @@ export function ProjectsAtAGlance({ weekStart }: { weekStart: string }) {
                 "Lead",
                 "Status / health",
                 "Tasks completed",
-                "Hours this month",
+                `Hours · ${hours.label}`,
                 "Due date",
                 "Last update",
               ].map((label) => (
@@ -191,6 +225,7 @@ export function ProjectsAtAGlance({ weekStart }: { weekStart: string }) {
                 projects={projects.filter((p) => p.project_type === type)}
                 name={name}
                 health={health.data}
+                secs={hours.query.data ? secs : null}
               />
             ))}
           </tbody>
@@ -205,11 +240,13 @@ function ProjectGroup({
   projects,
   name,
   health,
+  secs,
 }: {
   type: "client" | "internal";
   projects: import("@/lib/dashboard/api").OverviewProject[];
   name: (id: string | null) => string;
   health: ReturnType<typeof useProjectHealth>["data"];
+  secs: ((id: string) => number) | null;
 }) {
   if (!projects.length) return null;
   return (
@@ -249,7 +286,7 @@ function ProjectGroup({
               value={p.total_tasks ? (p.done_tasks / p.total_tasks) * 100 : 0}
             />
           </td>
-          <td className="data-cell tabular-nums">{formatDuration(p.month_seconds)}</td>
+          <td className="data-cell tabular-nums">{secs ? formatDuration(secs(p.id)) : "—"}</td>
           <td className="data-cell whitespace-nowrap">{p.due_date ?? "—"}</td>
           <td className="data-cell whitespace-nowrap text-xs text-muted-foreground">
             {p.last_update ? timeAgo(p.last_update) : "No updates"}
@@ -312,20 +349,10 @@ export function CompanyDeadlines({ weekStart }: { weekStart: string }) {
 export function CompanyPeople({ weekStart }: { weekStart: string }) {
   const overview = useOverview(weekStart);
   const members = useMembers();
-  const identity = useIdentity();
-  const month = toISODate(startOfMonth(new Date()));
-  const progress = useQuery({
-    queryKey: ["dashboard-team-progress", identity.workspaceId, identity.membershipId, month],
-    queryFn: () => {
-      if (!identity.workspaceId) throw new Error("Choose a workspace");
-      return fetchTeamProgress(identity.workspaceId, month);
-    },
-    enabled: Boolean(identity.workspaceId),
-    refetchInterval: 60_000,
-  });
+  const progress = usePeriodHours();
   return (
     <Panel
-      title={`People · ${format(new Date(), "MMMM")}`}
+      title={`People · ${progress.label}`}
       bodyClassName="p-0 overflow-x-auto"
       actions={
         <Link to="/team/progress" className="text-xs text-primary hover:underline">
@@ -333,9 +360,9 @@ export function CompanyPeople({ weekStart }: { weekStart: string }) {
         </Link>
       }
     >
-      {members.isPending || overview.isPending || progress.isPending ? (
+      {members.isPending || overview.isPending || progress.query.isPending ? (
         <div className="p-5 text-sm text-muted-foreground">Loading people…</div>
-      ) : members.isError || overview.isError || progress.isError ? (
+      ) : members.isError || overview.isError || progress.query.isError ? (
         <EmptyState title="Couldn't load people" />
       ) : !members.data?.length ? (
         <EmptyState title="No team members yet" />
@@ -343,7 +370,7 @@ export function CompanyPeople({ weekStart }: { weekStart: string }) {
         <table className="w-full min-w-[430px] text-sm">
           <thead>
             <tr className="border-b border-border text-xs text-muted-foreground">
-              {["Person", "Month hours", "Open tasks", "Overdue"].map((label) => (
+              {["Person", "Hours", "Open tasks", "Overdue"].map((label) => (
                 <th key={label} className="data-cell text-left font-medium">
                   {label}
                 </th>
@@ -353,9 +380,7 @@ export function CompanyPeople({ weekStart }: { weekStart: string }) {
           <tbody>
             {members.data.map((m) => {
               const tasks = overview.data?.members.find((r) => r.membership_id === m.membershipId);
-              const hours = progress.data?.find(
-                (r) => r.membershipId === m.membershipId,
-              )?.trackedHours;
+              const hours = progress.byMember.get(m.membershipId) ?? 0;
               return (
                 <tr key={m.membershipId} className="border-b border-border last:border-0">
                   <td className="data-cell">
@@ -368,7 +393,7 @@ export function CompanyPeople({ weekStart }: { weekStart: string }) {
                     </Link>
                   </td>
                   <td className="data-cell tabular-nums">
-                    {hours === undefined ? "—" : formatDuration(hours * 3600)}
+                    {formatDuration(hours)}
                   </td>
                   <td className="data-cell tabular-nums">{tasks?.open_tasks ?? "—"}</td>
                   <td

@@ -4,7 +4,9 @@ import {
   ProjectsAtAGlance,
   CompanyDeadlines,
   CompanyPeople,
+  useDashboardPeriod,
 } from "@/components/app/dashboard/company-overview";
+import { DASHBOARD_PERIODS, PERIOD_LABEL } from "@/lib/dashboard/period";
 import { ViewToggle } from "@/components/app/dashboard/view-toggle";
 import { dashboardView, isDashboardView, type DashboardView } from "@/lib/dashboard/view";
 import { useUiPreference } from "@/lib/preferences/ui-preferences";
@@ -80,8 +82,9 @@ import { fetchExpenses, fetchExpenseCategories } from "@/lib/expenses/api";
 import { formatDuration, formatMoney, formatStopwatch, isoDate } from "@/lib/format";
 
 export const Route = createFileRoute("/dashboard")({
-  validateSearch: (search: Record<string, unknown>): { projectSort?: string } => ({
+  validateSearch: (search: Record<string, unknown>): { projectSort?: string; period?: string | undefined } => ({
     projectSort: typeof search["projectSort"] === "string" ? search["projectSort"] : "due",
+    period: typeof search["period"] === "string" ? search["period"] : undefined,
   }),
   head: () => ({
     meta: [
@@ -116,6 +119,8 @@ function HomePage() {
     isDashboardView,
   );
   const view = dashboardView(perms.role, preferredView);
+  const period = useDashboardPeriod();
+  const navigate = Route.useNavigate();
   const [addTimeOpen, setAddTimeOpen] = useState(false);
   const [timeDefaults, setTimeDefaults] = useState<{ date: string; memberId: string } | null>(null);
 
@@ -134,18 +139,39 @@ function HomePage() {
             {format(new Date(), "EEEE, MMMM d, yyyy")}
           </p>
         </div>
-        {perms.role === "owner" ? <ViewToggle value={view} onChange={setPreferredView} /> : null}
+        <div className="flex flex-wrap items-center gap-2">
+          {view === "company" ? (
+            <Select
+              value={period}
+              onValueChange={(value) => void navigate({ to: ".", search: (prev) => ({ ...prev, period: value }) })}
+            >
+              <SelectTrigger aria-label="Time period" className="h-9 w-36 text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {DASHBOARD_PERIODS.map((p) => (
+                  <SelectItem key={p} value={p}>
+                    {PERIOD_LABEL[p]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : null}
+          {perms.role === "owner" ? <ViewToggle value={view} onChange={setPreferredView} /> : null}
+        </div>
       </div>
 
       <div className="min-w-0 space-y-4 p-4">
         {view === "company" ? (
           <>
             <CompanyKpis weekStart={toISODate(week.start)} />
-            <div className="grid min-w-0 gap-4 xl:grid-cols-[1.6fr_1fr]">
-              <div className="min-w-0 overflow-x-auto">
+            <div className="flex min-w-0 flex-col gap-4 xl:flex-row xl:items-start">
+              <div className="min-w-0 overflow-x-auto xl:flex-[1.6]">
                 <LiveTimers />
               </div>
-              <ClientHealthSummary />
+              <div className="min-w-0 empty:hidden xl:flex-1">
+                <ClientHealthSummary />
+              </div>
             </div>
             <ProjectsAtAGlance weekStart={toISODate(week.start)} />
             <div className="grid gap-4 xl:grid-cols-[1.6fr_1fr]">
