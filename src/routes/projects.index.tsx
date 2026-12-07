@@ -480,7 +480,7 @@ function ProjectsPage() {
           ) : view === "board" ? (
             <ProjectBoard rows={rows} />
           ) : (
-            <div className="overflow-x-auto">
+            <div>
               {sections.map((section) => {
                 const open = !collapsed.includes(section.key);
                 return (
@@ -505,7 +505,8 @@ function ProjectsPage() {
                       </div>
                     ) : null}
                     {open && section.rows.length > 0 ? (
-                      <table className="w-full min-w-[1150px] text-[13px]">
+                      <div className="overflow-x-auto">
+                      <table className="w-full min-w-[1250px] whitespace-nowrap text-[13px]">
                         <thead>
                           <tr className="border-b border-border text-[11px] tracking-wide text-muted-foreground uppercase">
                             <th className="data-cell w-8" />
@@ -550,6 +551,7 @@ function ProjectsPage() {
                           </tbody>
                         ))}
                       </table>
+                      </div>
                     ) : null}
                   </div>
                 );
