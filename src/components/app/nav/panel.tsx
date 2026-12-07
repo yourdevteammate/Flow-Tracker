@@ -11,15 +11,16 @@ import { groupByType } from "@/lib/projects/grouping";
 import { ProjectHealthBadge } from "../project-health-badge";
 import { useProjectHealth } from "@/lib/projects/use-project-health";
 import type { ProjectHealthRow } from "@/lib/projects/health";
-import type { NavRow, NavSection } from "./nav-config";
+import { isNavRowActive, type NavRow, type NavSection } from "./nav-config";
 
 function RowLink({ row, pathname }: { row: NavRow; pathname: string }) {
-  const active = pathname === row.to || pathname.startsWith(`${row.to}/`);
+  const hash = useRouterState({ select: (state) => state.location.hash });
+  const active = isNavRowActive(row, pathname, hash);
   const Icon = row.icon;
   return (
     <Link
       to={row.to}
-      {...(row.hash ? { hash: row.hash } : {})}
+      hash={row.hash ?? ""}
       className={cn(
         "mb-1 flex min-h-9 items-center gap-2.5 rounded-md px-2.5 py-2 text-sm transition-colors",
         active

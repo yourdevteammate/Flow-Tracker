@@ -233,6 +233,12 @@ export function sectionForPath(sections: NavSection[], pathname: string): string
   return best?.key ?? null;
 }
 
+/** Only the exact page and tab is active; sibling Team pages must not highlight together. */
+export function isNavRowActive(row: NavRow, pathname: string, hash: string): boolean {
+  if (pathname !== row.to) return false;
+  return row.hash ? hash === row.hash : hash === "";
+}
+
 /** Home means the dashboard: the rail's Home icon goes straight there. */
 export const HOME_PATH = "/dashboard" as const;
 
