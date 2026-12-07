@@ -240,3 +240,16 @@ export function sectionForPath(sections: NavSection[], pathname: string): string
   }
   return best?.key ?? null;
 }
+
+/** Home means the dashboard: the rail's Home icon goes straight there. */
+export const HOME_PATH = "/dashboard" as const;
+
+/**
+ * The path a rail icon click should open, or null when the icon only selects
+ * its panel. Only Home navigates — every other section keeps opening its panel.
+ */
+export function railClickTarget(section: NavSection | undefined): typeof HOME_PATH | null {
+  if (!section || section.key !== "home") return null;
+  const [only] = section.rows;
+  return only && !only.hash && only.to === HOME_PATH ? HOME_PATH : null;
+}

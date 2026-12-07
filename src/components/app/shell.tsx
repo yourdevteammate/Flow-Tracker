@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useMemo, useState } from "react";
-import { Link, useRouterState } from "@tanstack/react-router";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   BarChart3,
   Clock,
@@ -34,6 +34,7 @@ import {
   DEFAULT_NAV_PREFERENCE,
   NAV_SECTIONS,
   readNavPreference,
+  railClickTarget,
   sectionForPath,
   writeNavPreference,
   type NavPreference,
@@ -58,6 +59,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const perms = usePermissions();
   const { activeOrganization, activeWorkspace, workspaces, switchWorkspace } = useOrganization();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const navigate = useNavigate();
   const [pref, setPref] = useNavPreference();
 
   // Due-date reminder check while the app is open (at most every 15 minutes per browser).
@@ -145,6 +147,12 @@ export function AppShell({ children }: { children: ReactNode }) {
           activeSection={activeSection}
           selected={panelVisible ? (currentKey ?? "") : ""}
            onSelect={(key) => {
+             const target = railClickTarget(sections.find((s) => s.key === key));
+             if (target) {
+               void navigate({ to: target });
+               if (!pref.pinned) setSelected(null);
+               return;
+             }
              if (panelVisible && currentKey === key) closePanel();
              else setSelected(key);
            }}
