@@ -145,15 +145,10 @@ export function ProjectsAtAGlance({ weekStart }: { weekStart: string }) {
   const secs = (id: string) => hours.byProject.get(id) ?? 0;
   const { projectSort: rawSort } = route.useSearch();
   const projectSort =
-    rawSort && ["due", "name", "lead", "progress", "hours"].includes(rawSort) ? rawSort : "due";
+    rawSort && ["due", "name", "progress", "hours"].includes(rawSort) ? rawSort : "due";
   const navigate = route.useNavigate();
   const name = (id: string | null) => members.data?.find((m) => m.membershipId === id)?.name ?? "—";
   const projects = [...(query.data?.projects ?? [])].sort((a, b) => {
-    if (projectSort === "lead")
-      return (
-        name(a.lead_membership_id).localeCompare(name(b.lead_membership_id)) ||
-        a.name.localeCompare(b.name)
-      );
     if (projectSort === "hours") return secs(b.id) - secs(a.id);
     if (projectSort === "progress")
       return (
@@ -184,7 +179,6 @@ export function ProjectsAtAGlance({ weekStart }: { weekStart: string }) {
             <SelectContent>
               <SelectItem value="due">Due date</SelectItem>
               <SelectItem value="name">Name</SelectItem>
-              <SelectItem value="lead">Project lead</SelectItem>
               <SelectItem value="progress">Progress</SelectItem>
               <SelectItem value="hours">Hours</SelectItem>
             </SelectContent>
@@ -204,7 +198,6 @@ export function ProjectsAtAGlance({ weekStart }: { weekStart: string }) {
             <tr className="border-b border-border text-left text-xs text-muted-foreground">
               {[
                 "Project / client",
-                "Lead",
                 "Status / health",
                 "Tasks completed",
                 `Hours · ${hours.label}`,
@@ -270,7 +263,6 @@ function ProjectGroup({
               {p.client_name ?? "Internal"}
             </div>
           </td>
-          <td className="data-cell">{name(p.lead_membership_id)}</td>
           <td className="data-cell">
             <div className="text-xs capitalize">{p.status.replaceAll("_", " ")}</div>
             <ProjectHealthBadge row={health?.get(p.id)} compact />

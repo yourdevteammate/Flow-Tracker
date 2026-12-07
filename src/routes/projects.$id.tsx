@@ -155,9 +155,7 @@ function ProjectDetailPage() {
   const canOverrideHealth = Boolean(
     project &&
       projectHealth &&
-      (perms.role === "owner" ||
-        perms.role === "manager" ||
-        (project.leadMembershipId && project.leadMembershipId === membershipId)),
+      (perms.role === "owner" || perms.role === "manager"),
   );
 
   // Opening a project that lives in another workspace switches you into it, so
@@ -270,7 +268,6 @@ function ProjectDetailPage() {
           {project.workspaceName}
           {project.clientName ? ` · ${project.clientName}` : ""}
           {project.teamName ? ` · ${project.teamName}` : ""}
-          {` · Lead: ${project.leadName ?? "No lead"}`}
         </div>
         <div className="mt-3">
           <TabsList>
@@ -380,7 +377,6 @@ function OverviewTab({ project }: { project: ProjectRow }) {
             value={project.visibility === "private" ? "Private" : "Workspace"}
           />
           <KeyValue label="Owner" value={project.ownerName ?? "—"} />
-          <KeyValue label="Lead" value={project.leadName ?? "No lead"} />
           <KeyValue label="Team" value={project.teamName ?? "—"} />
           <KeyValue label="Client" value={project.clientName ?? "—"} />
           <KeyValue label="Members" value={project.memberCount} />
@@ -1514,11 +1510,10 @@ function SettingsTab({
 }) {
   const { activeOrganization } = useOrganization();
   const perms = usePermissions();
-  const canEditLeadAndRepo = perms.role === "owner" || perms.role === "manager";
+  const canEditRepo = perms.role === "owner" || perms.role === "manager";
   const orgId = activeOrganization?.id ?? project.organizationId;
   const [name, setName] = useState(project.name);
   const [projectType, setProjectType] = useState(project.projectType);
-  const [leadId, setLeadId] = useState(project.leadMembershipId ?? "none");
   const [githubUrl, setGithubUrl] = useState(project.githubUrl ?? "");
   const [confirmInternal, setConfirmInternal] = useState(false);
   const [description, setDescription] = useState(project.description ?? "");
@@ -1529,9 +1524,8 @@ function SettingsTab({
   useEffect(() => {
     setProjectType(project.projectType);
     setClientId(project.clientId ?? "none");
-    setLeadId(project.leadMembershipId ?? "none");
     setGithubUrl(project.githubUrl ?? "");
-  }, [project.projectType, project.clientId, project.leadMembershipId, project.githubUrl]);
+  }, [project.projectType, project.clientId, project.githubUrl]);
   const typeError = projectTypeClientError(projectType, clientId === "none" ? null : clientId);
   const repoError = githubUrlError(githubUrl);
   const [startDate, setStartDate] = useState(project.startDate ?? "");
@@ -1586,11 +1580,6 @@ function SettingsTab({
     queryFn: () =>
       fetchClients({ organizationId: orgId, workspaceId: project.workspaceId, status: "active" }),
   });
-  const leadOptionsQuery = useQuery({
-    queryKey: ["eligible-project-members", project.organizationId, project.workspaceId],
-    queryFn: () => fetchEligibleProjectMembers(project.organizationId, project.workspaceId),
-    enabled: canEditLeadAndRepo,
-  });
   const sectionsQuery = useQuery({
     queryKey: ["project-sections", project.id],
     queryFn: () => fetchProjectSections(project.id),
@@ -1608,8 +1597,8 @@ function SettingsTab({
         teamId: teamId === "none" ? null : teamId,
         clientId: clientId === "none" ? null : clientId,
         projectType,
-        ...(canEditLeadAndRepo
-          ? { leadMembershipId: leadId === "none" ? null : leadId, githubUrl: githubUrl.trim() || null }
+        ...(canEditRepo
+          ? { githubUrl: githubUrl.trim() || null }
           : {}),
         startDate: startDate || null,
         dueDate: dueDate || null,
@@ -1756,34 +1745,8 @@ function SettingsTab({
               </Select>
               {typeError ? <p className="text-[11px] text-muted-foreground">{typeError}</p> : null}
             </div>
-            {canEditLeadAndRepo ? (
-              <div className="grid gap-1.5">
-                <Label className="text-[12px]">Project lead</Label>
-                <Select value={leadId} onValueChange={setLeadId}>
-                  <SelectTrigger className="h-8 text-[12px]" aria-label="Project lead">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">No lead</SelectItem>
-                    {project.leadMembershipId &&
-                    !(leadOptionsQuery.data ?? []).some(
-                      (m) => m.membershipId === project.leadMembershipId,
-                    ) ? (
-                      <SelectItem value={project.leadMembershipId}>
-                        {project.leadName ?? "Current lead"}
-                      </SelectItem>
-                    ) : null}
-                    {(leadOptionsQuery.data ?? []).map((m) => (
-                      <SelectItem key={m.membershipId} value={m.membershipId}>
-                        {m.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            ) : null}
           </div>
-          {canEditLeadAndRepo ? (
+          {canEditRepo ? (
             <div className="grid gap-1.5">
               <Label htmlFor="project-github-url" className="text-[12px]">
                 GitHub repository

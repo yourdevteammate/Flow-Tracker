@@ -1,9 +1,8 @@
 import type { ProjectStatus, ProjectType } from "./api";
 
-export type ProjectGroupSort = "lead" | "name" | "status" | "due";
+export type ProjectGroupSort = "name" | "status" | "due";
 
 export const PROJECT_GROUP_SORTS: { value: ProjectGroupSort; label: string }[] = [
-  { value: "lead", label: "Lead" },
   { value: "name", label: "Name" },
   { value: "status", label: "Status" },
   { value: "due", label: "Due date" },
@@ -21,21 +20,14 @@ interface Sortable {
   name: string;
   status: ProjectStatus;
   dueDate: string | null;
-  leadName: string | null;
 }
 
 const byName = (a: Sortable, b: Sortable) =>
   a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
 
-/** Lead A–Z with unassigned last; due date with empty last; ties broken by name. */
+/** Due date with empty last; ties broken by name. */
 export function sortProjects<T extends Sortable>(list: T[], sort: ProjectGroupSort): T[] {
   return [...list].sort((a, b) => {
-    if (sort === "lead") {
-      if (!a.leadName && b.leadName) return 1;
-      if (a.leadName && !b.leadName) return -1;
-      const c = (a.leadName ?? "").localeCompare(b.leadName ?? "", undefined, { sensitivity: "base" });
-      return c || byName(a, b);
-    }
     if (sort === "status") return STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || byName(a, b);
     if (sort === "due") {
       if (!a.dueDate && b.dueDate) return 1;
@@ -47,7 +39,7 @@ export function sortProjects<T extends Sortable>(list: T[], sort: ProjectGroupSo
 }
 
 export function isProjectGroupSort(v: unknown): v is ProjectGroupSort {
-  return v === "lead" || v === "name" || v === "status" || v === "due";
+  return v === "name" || v === "status" || v === "due";
 }
 
 /** Splits into Client and Internal, preserving input order. */

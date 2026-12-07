@@ -54,7 +54,7 @@ function ProjectLink({
     <Link
       to="/projects/$id"
       params={{ id: project.id }}
-      title={`${project.name}\nLead: ${project.leadName ?? "No lead"}`}
+      title={project.name}
       className={cn(
         "mb-1 flex min-h-8 items-center gap-2 rounded-md px-2.5 py-1.5 text-sm hover:bg-accent",
         active ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground" : "text-sidebar-foreground",

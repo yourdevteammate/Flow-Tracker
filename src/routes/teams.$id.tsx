@@ -37,7 +37,6 @@ import { useOrganization } from "@/lib/auth/organization-context";
 import { ROLE_LABEL, usePermissions } from "@/lib/permissions";
 import {
   addTeamMembers,
-  changeTeamRole,
   fetchEligibleMembers,
   fetchTeam,
   fetchTeamActivity,
@@ -55,12 +54,12 @@ export const Route = createFileRoute("/teams/$id")({
       {
         name: "description",
         content:
-          "Review a team's leads and members, the projects it owns, and everything that changed recently.",
+          "Review a team's members, the projects it owns, and everything that changed recently.",
       },
       { property: "og:title", content: "Team details — members, projects and activity" },
       {
         property: "og:description",
-        content: "Team leads, members, projects and recent activity in one place.",
+        content: "Team members, projects and recent activity in one place.",
       },
     ],
   }),
@@ -113,7 +112,6 @@ function TeamDetail({ team }: { team: TeamRow }) {
   const queryClient = useQueryClient();
   const canManage = perms.canManageTeam(team.id);
   const canArchive = perms.canArchiveTeam(team.id);
-  const canAssignLead = perms.canAssignTeamLead(team.id);
 
   const members = useQuery({
     queryKey: ["team-members", team.organizationId, team.id],
@@ -219,12 +217,6 @@ function TeamDetail({ team }: { team: TeamRow }) {
                   <KeyValue label="Name" value={team.name} />
                   <KeyValue label="Description" value={team.description ?? "—"} />
                   <KeyValue label="Workspace" value={team.workspaceName} />
-                  <KeyValue
-                    label="Team leads"
-                    value={
-                      team.leads.length ? team.leads.map((l) => l.name).join(", ") : "No lead yet"
-                    }
-                  />
                   <KeyValue label="Members" value={String(activeMembers.length)} />
                   <KeyValue label="Active projects" value={String(activeProjects.length)} />
                 </div>
@@ -260,7 +252,7 @@ function TeamDetail({ team }: { team: TeamRow }) {
               bodyClassName="p-0 overflow-x-auto"
               actions={
                 canManage ? (
-                  <AddMembersDialog team={team} onAdded={refreshAll} canAssignLead={canAssignLead} />
+                  <AddMembersDialog team={team} onAdded={refreshAll} />
                 ) : null
               }
             >
@@ -282,7 +274,6 @@ function TeamDetail({ team }: { team: TeamRow }) {
                       <th className="data-cell text-left font-medium">Member</th>
                       <th className="data-cell text-left font-medium">Organization role</th>
                       <th className="data-cell text-left font-medium">Employment</th>
-                      <th className="data-cell text-left font-medium">Team role</th>
                       <th className="data-cell text-left font-medium">Job title</th>
                       <th className="data-cell text-left font-medium">Status</th>
                       <th className="data-cell" />
@@ -306,33 +297,6 @@ function TeamDetail({ team }: { team: TeamRow }) {
                         <td className="data-cell capitalize text-muted-foreground">
                           {m.employmentType}
                         </td>
-                        <td className="data-cell">
-                          {canAssignLead ? (
-                            <Select
-                              value={m.teamRole}
-                              onValueChange={(v) => {
-                                changeTeamRole(team.id, m.membershipId, v as "lead" | "member")
-                                  .then(() => {
-                                    toast.success("Team role updated");
-                                    refreshAll();
-                                  })
-                                  .catch((e: Error) => toast.error(e.message));
-                              }}
-                            >
-                              <SelectTrigger className="h-7 w-[110px] text-[12px]">
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="lead">Lead</SelectItem>
-                                <SelectItem value="member">Member</SelectItem>
-                              </SelectContent>
-                            </Select>
-                          ) : (
-                            <StatusBadge tone={m.teamRole === "lead" ? "primary" : "neutral"}>
-                              {m.teamRole}
-                            </StatusBadge>
-                          )}
-                        </td>
                         <td className="data-cell text-muted-foreground">{m.jobTitle ?? "—"}</td>
                         <td className="data-cell">
                           <StatusBadge tone={m.status === "active" ? "success" : "warning"}>
@@ -340,7 +304,7 @@ function TeamDetail({ team }: { team: TeamRow }) {
                           </StatusBadge>
                         </td>
                         <td className="data-cell text-right">
-                          {canManage && (m.teamRole !== "lead" || canAssignLead) ? (
+                          {canManage ? (
                             <ConfirmButton
                               label="Remove"
                               small
@@ -436,16 +400,13 @@ function TeamDetail({ team }: { team: TeamRow }) {
 function AddMembersDialog({
   team,
   onAdded,
-  canAssignLead,
 }: {
   team: TeamRow;
   onAdded: () => void;
-  canAssignLead: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
-  const [teamRole, setTeamRole] = useState<"lead" | "member">("member");
 
   const eligible = useQuery({
     queryKey: ["team-eligible", team.organizationId, team.workspaceId],
@@ -454,7 +415,7 @@ function AddMembersDialog({
   });
 
   const mutation = useMutation({
-    mutationFn: () => addTeamMembers(team.id, selected, teamRole),
+    mutationFn: () => addTeamMembers(team.id, selected, "member"),
     onSuccess: (result) => {
       if (result.skipped.length) {
         toast.warning(
@@ -523,20 +484,6 @@ function AddMembersDialog({
               ))
             )}
           </div>
-          {canAssignLead ? (
-            <div className="space-y-1.5">
-              <Label className="text-xs">Add as</Label>
-              <Select value={teamRole} onValueChange={(v) => setTeamRole(v as "lead" | "member")}>
-                <SelectTrigger className="h-8 w-[160px] text-[12px]">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="member">Team member</SelectItem>
-                  <SelectItem value="lead">Team lead</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          ) : null}
         </div>
         <DialogFooter>
           <Button variant="outline" size="sm" onClick={() => setOpen(false)}>

@@ -2,18 +2,13 @@ import { describe, expect, it } from "vitest";
 import { parseGithubRepoUrl, githubUrlError } from "./github";
 import { groupByType, projectTypeClientError, sortProjects } from "./grouping";
 
-const p = (name: string, leadName: string | null, dueDate: string | null = null) => ({
+const p = (name: string, _unused: null, dueDate: string | null = null) => ({
   name,
-  leadName,
   status: "active" as const,
   dueDate,
 });
 
 describe("sortProjects", () => {
-  it("sorts leads A–Z and puts unassigned last", () => {
-    const out = sortProjects([p("A", null), p("B", "zoe"), p("C", "Adam"), p("D", null)], "lead");
-    expect(out.map((x) => x.name)).toEqual(["C", "B", "A", "D"]);
-  });
   it("puts projects without a due date last", () => {
     const out = sortProjects([p("A", null), p("B", null, "2026-12-10"), p("C", null, "2026-12-01")], "due");
     expect(out.map((x) => x.name)).toEqual(["C", "B", "A"]);

@@ -487,7 +487,6 @@ function ProjectsPage() {
                             <th className="data-cell text-left font-medium">Project</th>
                             <th className="data-cell text-left font-medium">Status</th>
                             <th className="data-cell text-left font-medium">Health</th>
-                            <th className="data-cell text-left font-medium">Lead</th>
                             <th className="data-cell text-left font-medium">Team</th>
                             <th className="data-cell text-left font-medium">Client</th>
                             <th className="data-cell text-left font-medium">Owner</th>
@@ -610,7 +609,6 @@ function ProjectRowView({
       <td className="data-cell">
         {health ? <ProjectHealthBadge row={health} /> : <span className="text-muted-foreground">—</span>}
       </td>
-      <td className="data-cell text-muted-foreground">{p.leadName ?? "No lead"}</td>
       <td className="data-cell text-muted-foreground">{p.teamName ?? "—"}</td>
       <td className="data-cell text-muted-foreground">{p.clientName ?? "—"}</td>
       <td className="data-cell text-muted-foreground">{p.ownerName ?? "—"}</td>

@@ -31,16 +31,16 @@ import { createTeam, fetchEligibleMembers, fetchTeams, type TeamStatus } from "@
 export const Route = createFileRoute("/teams/")({
   head: () => ({
     meta: [
-      { title: "Teams — departments, leads and projects" },
+      { title: "Teams — departments and projects" },
       {
         name: "description",
         content:
-          "Organize people into teams such as Engineering, Design and Sales, assign team leads, and see the projects each team owns.",
+          "Organize people into teams such as Engineering, Design and Sales, and see the projects each team owns.",
       },
-      { property: "og:title", content: "Teams — departments, leads and projects" },
+      { property: "og:title", content: "Teams — departments and projects" },
       {
         property: "og:description",
-        content: "Group members into teams, assign leads and track team projects.",
+        content: "Group members into teams and track team projects.",
       },
     ],
   }),
@@ -156,7 +156,6 @@ function TeamsPage() {
                     <th className="data-cell text-left font-medium">Team</th>
                     <th className="data-cell text-left font-medium">Description</th>
                     <th className="data-cell text-left font-medium">Workspace</th>
-                    <th className="data-cell text-left font-medium">Team lead(s)</th>
                     <th className="data-cell text-right font-medium">Members</th>
                     <th className="data-cell text-right font-medium">Projects</th>
                     <th className="data-cell text-left font-medium">Status</th>
@@ -185,22 +184,6 @@ function TeamsPage() {
                         {t.description ?? "—"}
                       </td>
                       <td className="data-cell text-muted-foreground">{t.workspaceName}</td>
-                      <td className="data-cell">
-                        {t.leads.length === 0 ? (
-                          <span className="text-[11px] text-muted-foreground">No lead</span>
-                        ) : (
-                          <div className="flex items-center -space-x-1.5">
-                            {t.leads.slice(0, 4).map((l) => (
-                              <UserAvatar key={l.membershipId} name={l.name} size={20} />
-                            ))}
-                            {t.leads.length > 4 ? (
-                              <span className="pl-3 text-[11px] text-muted-foreground">
-                                +{t.leads.length - 4}
-                              </span>
-                            ) : null}
-                          </div>
-                        )}
-                      </td>
                       <td className="data-cell num text-right">{t.memberCount}</td>
                       <td className="data-cell num text-right">{t.projectCount}</td>
                       <td className="data-cell">
@@ -235,7 +218,6 @@ function NewTeamDialog() {
   const [description, setDescription] = useState("");
   const [color, setColor] = useState("#6366f1");
   const [workspaceId, setWorkspaceId] = useState(activeWorkspace?.id ?? "");
-  const [leadIds, setLeadIds] = useState<string[]>([]);
   const [memberIds, setMemberIds] = useState<string[]>([]);
 
   const wsId = workspaceId || activeWorkspace?.id || workspaces[0]?.id || "";
@@ -256,8 +238,7 @@ function NewTeamDialog() {
         name,
         description,
         color,
-        leadIds,
-        memberIds: memberIds.filter((id) => !leadIds.includes(id)),
+        memberIds,
       }),
     onSuccess: () => {
       toast.success("Team created");
@@ -265,7 +246,6 @@ function NewTeamDialog() {
       setOpen(false);
       setName("");
       setDescription("");
-      setLeadIds([]);
       setMemberIds([]);
     },
     onError: (e: Error) => toast.error(e.message),
@@ -341,31 +321,11 @@ function NewTeamDialog() {
                   >
                     <input
                       type="checkbox"
-                      checked={memberIds.includes(p.membershipId) || leadIds.includes(p.membershipId)}
-                      onChange={() => {
-                        if (leadIds.includes(p.membershipId)) {
-                          setLeadIds(leadIds.filter((x) => x !== p.membershipId));
-                          return;
-                        }
-                        toggle(memberIds, setMemberIds, p.membershipId);
-                      }}
+                      checked={memberIds.includes(p.membershipId)}
+                      onChange={() => toggle(memberIds, setMemberIds, p.membershipId)}
                     />
                     <UserAvatar name={p.name} size={20} />
                     <span className="flex-1 truncate text-[12px]">{p.name}</span>
-                    <button
-                      type="button"
-                      className={`rounded px-1.5 py-0.5 text-[11px] ${
-                        leadIds.includes(p.membershipId)
-                          ? "bg-primary text-primary-foreground"
-                          : "text-muted-foreground hover:bg-accent"
-                      }`}
-                      onClick={() => {
-                        setMemberIds(memberIds.filter((x) => x !== p.membershipId));
-                        toggle(leadIds, setLeadIds, p.membershipId);
-                      }}
-                    >
-                      Lead
-                    </button>
                   </div>
                 ))
               )}
