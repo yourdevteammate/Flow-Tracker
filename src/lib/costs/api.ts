@@ -65,7 +65,7 @@ export async function deleteMemberRate(id: string): Promise<void> {
 export interface ProjectCostCell {
   projectId: string | null;
   projectName: string;
-  projectType: "client" | "internal" | null;
+  projectType: "client" | "internal" | "radar" | null;
   projectArchived: boolean;
   clientId: string | null;
   clientName: string | null;

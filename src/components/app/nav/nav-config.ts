@@ -1,7 +1,6 @@
 import {
   BarChart3,
   Blocks,
-  Building2,
   CalendarRange,
   Clock,
   CreditCard,
@@ -74,13 +73,6 @@ export const NAV_SECTIONS: NavSection[] = [
     anyOf: ["projects.view"],
     rows: [
       { to: "/projects", label: "All Projects", icon: FolderKanban, capability: "projects.view" },
-      {
-        to: "/clients",
-        label: "Clients",
-        icon: Building2,
-        app: "clients",
-        capability: "clients.manage",
-      },
     ],
     extra: "recentProjects",
   },

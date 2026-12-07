@@ -24,10 +24,19 @@ describe("project type rule", () => {
     expect(projectTypeClientError("internal", "c1")).not.toBeNull();
     expect(projectTypeClientError("internal", null)).toBeNull();
   });
-  it("groups non-client projects as internal", () => {
-    const g = groupByType([{ projectType: "client" as const }, { projectType: "internal" as const }]);
+  it("allows radar projects with or without a client", () => {
+    expect(projectTypeClientError("radar", null)).toBeNull();
+    expect(projectTypeClientError("radar", "c1")).toBeNull();
+  });
+  it("groups projects into client, internal and radar", () => {
+    const g = groupByType([
+      { projectType: "client" as const },
+      { projectType: "internal" as const },
+      { projectType: "radar" as const },
+    ]);
     expect(g.client).toHaveLength(1);
     expect(g.internal).toHaveLength(1);
+    expect(g.radar).toHaveLength(1);
   });
 });
 

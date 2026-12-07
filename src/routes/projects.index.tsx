@@ -9,6 +9,7 @@ import {
   groupByType,
   isProjectGroupSort,
   projectTypeClientError,
+  PROJECT_CATEGORIES,
   sortProjects,
   type ProjectGroupSort,
 } from "@/lib/projects/grouping";
@@ -41,6 +42,7 @@ import { providerLabel } from "@/lib/integrations/registry";
 import { useOrganization } from "@/lib/auth/organization-context";
 import { useIdentity } from "@/components/app/workspace";
 import { usePermissions } from "@/lib/permissions";
+import { ProjectCategoryPicker } from "@/components/app/project-category-picker";
 import { fetchClients } from "@/lib/clients/api";
 import { fetchTeams } from "@/lib/teams/api";
 import {
@@ -50,6 +52,7 @@ import {
   PROJECT_STATUS_LABEL,
   type ProjectRow,
   type ProjectStatus,
+  type ProjectType,
   type ProjectVisibility,
 } from "@/lib/projects/api";
 import {
@@ -237,10 +240,11 @@ function ProjectsPage() {
     return sorted.filter((p) => health?.get(p.id)?.health === healthFilter);
   }, [query.data, sort, healthFilter, health]);
   const sections = useMemo(() => {
-    const { client, internal } = groupByType(rows);
+    const { client, internal, radar } = groupByType(rows);
     return [
       { key: "client", label: "Client", rows: client },
       { key: "internal", label: "Internal", rows: internal },
+      { key: "radar", label: "Radar", rows: radar },
     ];
   }, [rows]);
   const toggleSection = (key: string) =>
@@ -501,6 +505,7 @@ function ProjectsPage() {
                           <tr className="border-b border-border text-[11px] tracking-wide text-muted-foreground uppercase">
                             <th className="data-cell w-8" />
                             <th className="data-cell text-left font-medium">Project</th>
+                            <th className="data-cell text-left font-medium">Category</th>
                             <th className="data-cell text-left font-medium">Status</th>
                             <th className="data-cell text-left font-medium">Team</th>
                             <th className="data-cell text-left font-medium">Client</th>
@@ -531,6 +536,7 @@ function ProjectsPage() {
                                 project={p}
                                 seconds={secondsByProject.get(p.id) ?? 0}
                                 monthCost={isOwner ? (monthCostByProject.get(p.id) ?? null) : undefined}
+                                canEditCategory={perms.has("projects.manage")}
                                 onToggleFavorite={() =>
                                   favorite.mutate({ id: p.id, next: !p.favorite })
                                 }
@@ -575,11 +581,13 @@ function ProjectRowView({
   project: p,
   seconds,
   monthCost,
+  canEditCategory,
   onToggleFavorite,
 }: {
   project: ProjectRow;
   seconds: number;
   monthCost: { amount: number; currency: string } | null | undefined;
+  canEditCategory: boolean;
   onToggleFavorite: () => void;
 }) {
   return (
@@ -620,6 +628,9 @@ function ProjectRowView({
             </a>
           ) : null}
         </div>
+      </td>
+      <td className="data-cell">
+        <ProjectCategoryPicker project={p} disabled={!canEditCategory} />
       </td>
       <td className="data-cell">
         <StatusBadge tone={statusTone(p.status)}>{PROJECT_STATUS_LABEL[p.status]}</StatusBadge>
@@ -721,7 +732,7 @@ function NewProjectDialog({
   const [workspaceId, setWorkspaceId] = useState(defaultWorkspaceId ?? "");
   const [teamId, setTeamId] = useState<string>("none");
   const [clientId, setClientId] = useState<string>("none");
-  const [projectType, setProjectType] = useState<"client" | "internal">("internal");
+  const [projectType, setProjectType] = useState<ProjectType>("internal");
   const typeError = projectTypeClientError(projectType, clientId === "none" ? null : clientId);
   const [ownerId, setOwnerId] = useState<string>(defaultOwnerMembershipId ?? "");
   const [visibility, setVisibility] = useState<ProjectVisibility>("workspace");
@@ -952,21 +963,24 @@ function NewProjectDialog({
               </Select>
             </div>
             <div className="grid gap-1.5">
-              <Label className="text-[12px]">Type</Label>
+              <Label className="text-[12px]">Category</Label>
               <Select
                 value={projectType}
                 onValueChange={(v) => {
-                  const next = v === "client" ? "client" : "internal";
+                  const next = v as ProjectType;
                   setProjectType(next);
                   if (next === "internal") setClientId("none");
                 }}
               >
-                <SelectTrigger className="h-8 text-[12px]" aria-label="Project type">
+                <SelectTrigger className="h-8 text-[12px]" aria-label="Project category">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="internal">Internal</SelectItem>
-                  <SelectItem value="client">Client</SelectItem>
+                  {PROJECT_CATEGORIES.map((c) => (
+                    <SelectItem key={c.value} value={c.value}>
+                      {c.label}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>

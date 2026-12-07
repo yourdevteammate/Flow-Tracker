@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { FiltersMenu } from "@/components/app/filters-menu";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Archive, ArchiveRestore, Loader2, Plus, Search } from "lucide-react";
 import { toast } from "sonner";
@@ -36,7 +36,7 @@ import {
   type ClientStatus,
 } from "@/lib/clients/api";
 
-export const Route = createFileRoute("/clients")({
+export const Route = createFileRoute("/clients/")({
   head: () => ({
     meta: [
       { title: "Clients — companies, contacts and projects" },
@@ -190,7 +190,11 @@ function ClientsPage() {
                 <tbody>
                   {rows.map((c) => (
                     <tr key={c.id} className="border-b border-border last:border-0">
-                      <td className="data-cell font-medium">{c.name}</td>
+                      <td className="data-cell font-medium">
+                        <Link to="/clients/$id" params={{ id: c.id }} className="hover:underline">
+                          {c.name}
+                        </Link>
+                      </td>
                       <td className="data-cell text-muted-foreground">{c.companyName ?? "—"}</td>
                       <td className="data-cell text-muted-foreground">{c.email ?? "—"}</td>
                       <td className="data-cell text-muted-foreground">{c.phone ?? "—"}</td>

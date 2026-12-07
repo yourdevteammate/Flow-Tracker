@@ -43,7 +43,7 @@ interface Row {
   name: string;
   projectId: string | null;
   archived: boolean;
-  type: "client" | "internal" | null;
+  type: "client" | "internal" | "radar" | null;
   months: number[];
   total: number;
 }

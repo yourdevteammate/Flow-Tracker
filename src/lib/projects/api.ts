@@ -597,6 +597,20 @@ export async function updateProject(
   rpcError(error);
 }
 
+/** Changes a project's category; internal projects drop their client. */
+export async function setProjectCategory(
+  projectId: string,
+  projectType: ProjectType,
+  clientId: string | null,
+): Promise<void> {
+  const { error } = await supabase.rpc("set_project_category", {
+    p_project_id: projectId,
+    p_project_type: projectType,
+    p_client_id: (projectType === "internal" ? null : clientId) as string,
+  });
+  if (error) throw new Error(error.message);
+}
+
 export async function setProjectArchived(projectId: string, archived: boolean): Promise<void> {
   const { error } = await supabase.rpc("set_project_archived", {
     p_project_id: projectId,

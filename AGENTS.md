@@ -23,7 +23,7 @@
 - All regression tests use Vitest with a standalone configuration so app server plugins do not run during unit tests.
 - People are named only via `personName()` in src/lib/people/display-name.ts (profile full_name, email fallback); display_name is legacy and never read, so one name shows everywhere.
 - Ownership changes only through `transfer_organization_ownership` (promote then demote in one transaction); a deferred trigger forbids any organization without an active owner.
-- Projects: `project_type` (client/internal) is enforced by the `projects_validate_fields` trigger (client ⇔ client_id); legacy inserts with a client derive 'client', so templates and Asana sync need no type argument.
+- Projects: `project_type` is the category (client/internal/radar), enforced by `projects_validate_fields` (client needs client_id, internal has none, radar optional); list/client-page category edits go through `set_project_category`. Legacy inserts with a client derive 'client'.
 - Project GitHub links are validated and parsed into github_owner/github_repo by the same trigger; `src/lib/projects/github.ts` mirrors the rule for form feedback only.
 - Project lead and GitHub link are editable only by org owners/managers (checked in create/update_project RPCs); other edits keep can_manage_project.
 - Per-user UI choices (sort, collapsed sections) persist in `user_ui_preferences` via `useUiPreference`, never browser storage.

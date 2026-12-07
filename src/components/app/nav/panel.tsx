@@ -1,6 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown, ChevronRight, Star, X } from "lucide-react";
+import { Building2, ChevronDown, ChevronRight, Star, X } from "lucide-react";
+import { usePermissions } from "@/lib/permissions";
+import { fetchClients } from "@/lib/clients/api";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useIdentity } from "../workspace";
@@ -100,11 +102,19 @@ function ProjectNavLinks({ pathname }: { pathname: string }) {
   const health = healthQuery.data;
   const all = data ?? [];
   const favorites = all.filter((p) => p.favorite);
-  const { client, internal } = groupByType(all);
+  const { client, internal, radar } = groupByType(all);
   const groups = [
     { key: "client", label: "Client", rows: client },
     { key: "internal", label: "Internal", rows: internal },
+    { key: "radar", label: "Radar", rows: radar },
   ];
+  const perms = usePermissions();
+  const canSeeClients = perms.has("clients.manage");
+  const clientsQuery = useQuery({
+    queryKey: ["nav-clients", orgId, workspaceId],
+    queryFn: () => fetchClients({ organizationId: orgId ?? "", workspaceId: workspaceId ?? "all", status: "active" }),
+    enabled: Boolean(orgId && workspaceId && canSeeClients),
+  });
 
   return (
     <>
@@ -143,12 +153,28 @@ function ProjectNavLinks({ pathname }: { pathname: string }) {
           </div>
         );
       })}
-      <Link
-        to="/projects"
-        className="mt-1 block rounded-md px-2.5 py-2 text-sm font-medium text-primary hover:bg-accent"
-      >
-        View all projects
-      </Link>
+      {canSeeClients ? (
+        <div className="mt-3 border-t border-sidebar-border pt-3">
+          <RowLink row={{ to: "/clients", label: "All Clients", icon: Building2 }} pathname={pathname === "/clients" ? pathname : ""} />
+          {(clientsQuery.data ?? []).map((c) => {
+            const active = pathname === `/clients/${c.id}`;
+            return (
+              <Link
+                key={c.id}
+                to="/clients/$id"
+                params={{ id: c.id }}
+                title={c.name}
+                className={cn(
+                  "mb-1 flex min-h-8 items-center gap-2 rounded-md px-2.5 py-1.5 text-sm hover:bg-accent",
+                  active ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground" : "text-sidebar-foreground",
+                )}
+              >
+                <span className="min-w-0 flex-1 truncate">{c.name}</span>
+              </Link>
+            );
+          })}
+        </div>
+      ) : null}
     </>
   );
 }

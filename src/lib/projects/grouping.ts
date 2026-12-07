@@ -42,11 +42,24 @@ export function isProjectGroupSort(v: unknown): v is ProjectGroupSort {
   return v === "name" || v === "status" || v === "due";
 }
 
-/** Splits into Client and Internal, preserving input order. */
+export const PROJECT_CATEGORIES: { value: ProjectType; label: string }[] = [
+  { value: "client", label: "Client" },
+  { value: "internal", label: "Internal" },
+  { value: "radar", label: "Radar" },
+];
+
+export const PROJECT_CATEGORY_LABEL: Record<ProjectType, string> = {
+  client: "Client",
+  internal: "Internal",
+  radar: "Radar",
+};
+
+/** Splits into Client, Internal and Radar, preserving input order. */
 export function groupByType<T extends { projectType: ProjectType }>(list: T[]) {
   return {
     client: list.filter((p) => p.projectType === "client"),
-    internal: list.filter((p) => p.projectType !== "client"),
+    internal: list.filter((p) => p.projectType === "internal"),
+    radar: list.filter((p) => p.projectType === "radar"),
   };
 }
 

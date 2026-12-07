@@ -4844,6 +4844,14 @@ export type Database = {
         Args: { p_archived: boolean; p_project_id: string }
         Returns: Json
       }
+      set_project_category: {
+        Args: {
+          p_client_id: string
+          p_project_id: string
+          p_project_type: Database["public"]["Enums"]["project_type"]
+        }
+        Returns: undefined
+      }
       set_project_health_override: {
         Args: {
           p_project_id: string
@@ -5093,7 +5101,7 @@ export type Database = {
         | "on_hold"
         | "completed"
         | "archived"
-      project_type: "client" | "internal"
+      project_type: "client" | "internal" | "radar"
       project_visibility: "workspace" | "private"
       source_type:
         | "internal"
@@ -5288,7 +5296,7 @@ export const Constants = {
       ],
       project_member_role: ["owner", "manager", "member"],
       project_status: ["planned", "active", "on_hold", "completed", "archived"],
-      project_type: ["client", "internal"],
+      project_type: ["client", "internal", "radar"],
       project_visibility: ["workspace", "private"],
       source_type: [
         "internal",

@@ -12,7 +12,6 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as BillingRouteImport } from './routes/billing'
-import { Route as ClientsRouteImport } from './routes/clients'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as ExpensesRouteImport } from './routes/expenses'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
@@ -33,6 +32,8 @@ import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminCustomersRouteImport } from './routes/admin.customers'
 import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
 import { Route as AdminSubscriptionsRouteImport } from './routes/admin.subscriptions'
+import { Route as ClientsIndexRouteImport } from './routes/clients.index'
+import { Route as ClientsIdRouteImport } from './routes/clients.$id'
 import { Route as FinanceCostsRouteImport } from './routes/finance.costs'
 import { Route as FinanceStatementsRouteImport } from './routes/finance.statements'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
@@ -66,11 +67,6 @@ const AdminRoute = AdminRouteImport.update({
 const BillingRoute = BillingRouteImport.update({
   id: '/billing',
   path: '/billing',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ClientsRoute = ClientsRouteImport.update({
-  id: '/clients',
-  path: '/clients',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardRoute = DashboardRouteImport.update({
@@ -172,6 +168,16 @@ const AdminSubscriptionsRoute = AdminSubscriptionsRouteImport.update({
   id: '/subscriptions',
   path: '/subscriptions',
   getParentRoute: () => AdminRoute,
+} as any)
+const ClientsIndexRoute = ClientsIndexRouteImport.update({
+  id: '/clients/',
+  path: '/clients/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ClientsIdRoute = ClientsIdRouteImport.update({
+  id: '/clients/$id',
+  path: '/clients/$id',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const FinanceCostsRoute = FinanceCostsRouteImport.update({
   id: '/finance/costs',
@@ -278,7 +284,6 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRouteWithChildren
   '/billing': typeof BillingRoute
-  '/clients': typeof ClientsRoute
   '/dashboard': typeof DashboardRoute
   '/expenses': typeof ExpensesRoute
   '/forgot-password': typeof ForgotPasswordRoute
@@ -298,6 +303,7 @@ export interface FileRoutesByFullPath {
   '/admin/customers': typeof AdminCustomersRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/subscriptions': typeof AdminSubscriptionsRoute
+  '/clients/$id': typeof ClientsIdRoute
   '/finance/costs': typeof FinanceCostsRoute
   '/finance/statements': typeof FinanceStatementsRoute
   '/invite/$token': typeof InviteTokenRoute
@@ -307,6 +313,7 @@ export interface FileRoutesByFullPath {
   '/teams/$id': typeof TeamsIdRoute
   '/updates/unmatched': typeof UpdatesUnmatchedRoute
   '/admin/': typeof AdminIndexRoute
+  '/clients/': typeof ClientsIndexRoute
   '/projects/': typeof ProjectsIndexRoute
   '/team/': typeof TeamIndexRoute
   '/teams/': typeof TeamsIndexRoute
@@ -322,7 +329,6 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/billing': typeof BillingRoute
-  '/clients': typeof ClientsRoute
   '/dashboard': typeof DashboardRoute
   '/expenses': typeof ExpensesRoute
   '/forgot-password': typeof ForgotPasswordRoute
@@ -342,6 +348,7 @@ export interface FileRoutesByTo {
   '/admin/customers': typeof AdminCustomersRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/subscriptions': typeof AdminSubscriptionsRoute
+  '/clients/$id': typeof ClientsIdRoute
   '/finance/costs': typeof FinanceCostsRoute
   '/finance/statements': typeof FinanceStatementsRoute
   '/invite/$token': typeof InviteTokenRoute
@@ -351,6 +358,7 @@ export interface FileRoutesByTo {
   '/teams/$id': typeof TeamsIdRoute
   '/updates/unmatched': typeof UpdatesUnmatchedRoute
   '/admin': typeof AdminIndexRoute
+  '/clients': typeof ClientsIndexRoute
   '/projects': typeof ProjectsIndexRoute
   '/team': typeof TeamIndexRoute
   '/teams': typeof TeamsIndexRoute
@@ -368,7 +376,6 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/admin': typeof AdminRouteWithChildren
   '/billing': typeof BillingRoute
-  '/clients': typeof ClientsRoute
   '/dashboard': typeof DashboardRoute
   '/expenses': typeof ExpensesRoute
   '/forgot-password': typeof ForgotPasswordRoute
@@ -388,6 +395,7 @@ export interface FileRoutesById {
   '/admin/customers': typeof AdminCustomersRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/subscriptions': typeof AdminSubscriptionsRoute
+  '/clients/$id': typeof ClientsIdRoute
   '/finance/costs': typeof FinanceCostsRoute
   '/finance/statements': typeof FinanceStatementsRoute
   '/invite/$token': typeof InviteTokenRoute
@@ -397,6 +405,7 @@ export interface FileRoutesById {
   '/teams/$id': typeof TeamsIdRoute
   '/updates/unmatched': typeof UpdatesUnmatchedRoute
   '/admin/': typeof AdminIndexRoute
+  '/clients/': typeof ClientsIndexRoute
   '/projects/': typeof ProjectsIndexRoute
   '/team/': typeof TeamIndexRoute
   '/teams/': typeof TeamsIndexRoute
@@ -415,7 +424,6 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/billing'
-    | '/clients'
     | '/dashboard'
     | '/expenses'
     | '/forgot-password'
@@ -435,6 +443,7 @@ export interface FileRouteTypes {
     | '/admin/customers'
     | '/admin/settings'
     | '/admin/subscriptions'
+    | '/clients/$id'
     | '/finance/costs'
     | '/finance/statements'
     | '/invite/$token'
@@ -444,6 +453,7 @@ export interface FileRouteTypes {
     | '/teams/$id'
     | '/updates/unmatched'
     | '/admin/'
+    | '/clients/'
     | '/projects/'
     | '/team/'
     | '/teams/'
@@ -459,7 +469,6 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/billing'
-    | '/clients'
     | '/dashboard'
     | '/expenses'
     | '/forgot-password'
@@ -479,6 +488,7 @@ export interface FileRouteTypes {
     | '/admin/customers'
     | '/admin/settings'
     | '/admin/subscriptions'
+    | '/clients/$id'
     | '/finance/costs'
     | '/finance/statements'
     | '/invite/$token'
@@ -488,6 +498,7 @@ export interface FileRouteTypes {
     | '/teams/$id'
     | '/updates/unmatched'
     | '/admin'
+    | '/clients'
     | '/projects'
     | '/team'
     | '/teams'
@@ -504,7 +515,6 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/billing'
-    | '/clients'
     | '/dashboard'
     | '/expenses'
     | '/forgot-password'
@@ -524,6 +534,7 @@ export interface FileRouteTypes {
     | '/admin/customers'
     | '/admin/settings'
     | '/admin/subscriptions'
+    | '/clients/$id'
     | '/finance/costs'
     | '/finance/statements'
     | '/invite/$token'
@@ -533,6 +544,7 @@ export interface FileRouteTypes {
     | '/teams/$id'
     | '/updates/unmatched'
     | '/admin/'
+    | '/clients/'
     | '/projects/'
     | '/team/'
     | '/teams/'
@@ -550,7 +562,6 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRouteWithChildren
   BillingRoute: typeof BillingRoute
-  ClientsRoute: typeof ClientsRoute
   DashboardRoute: typeof DashboardRoute
   ExpensesRoute: typeof ExpensesRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
@@ -567,6 +578,7 @@ export interface RootRouteChildren {
   SignupRoute: typeof SignupRoute
   SplitwiseRoute: typeof SplitwiseRoute
   TimeRoute: typeof TimeRoute
+  ClientsIdRoute: typeof ClientsIdRoute
   FinanceCostsRoute: typeof FinanceCostsRoute
   FinanceStatementsRoute: typeof FinanceStatementsRoute
   InviteTokenRoute: typeof InviteTokenRoute
@@ -575,6 +587,7 @@ export interface RootRouteChildren {
   TeamTimeRoute: typeof TeamTimeRoute
   TeamsIdRoute: typeof TeamsIdRoute
   UpdatesUnmatchedRoute: typeof UpdatesUnmatchedRoute
+  ClientsIndexRoute: typeof ClientsIndexRoute
   ProjectsIndexRoute: typeof ProjectsIndexRoute
   TeamIndexRoute: typeof TeamIndexRoute
   TeamsIndexRoute: typeof TeamsIndexRoute
@@ -607,13 +620,6 @@ declare module '@tanstack/react-router' {
       path: '/billing'
       fullPath: '/billing'
       preLoaderRoute: typeof BillingRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/clients': {
-      id: '/clients'
-      path: '/clients'
-      fullPath: '/clients'
-      preLoaderRoute: typeof ClientsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dashboard': {
@@ -755,6 +761,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/subscriptions'
       preLoaderRoute: typeof AdminSubscriptionsRouteImport
       parentRoute: typeof AdminRoute
+    }
+    '/clients/': {
+      id: '/clients/'
+      path: '/clients'
+      fullPath: '/clients/'
+      preLoaderRoute: typeof ClientsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/clients/$id': {
+      id: '/clients/$id'
+      path: '/clients/$id'
+      fullPath: '/clients/$id'
+      preLoaderRoute: typeof ClientsIdRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/finance/costs': {
       id: '/finance/costs'
@@ -916,7 +936,6 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRouteWithChildren,
   BillingRoute: BillingRoute,
-  ClientsRoute: ClientsRoute,
   DashboardRoute: DashboardRoute,
   ExpensesRoute: ExpensesRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
@@ -933,6 +952,7 @@ const rootRouteChildren: RootRouteChildren = {
   SignupRoute: SignupRoute,
   SplitwiseRoute: SplitwiseRoute,
   TimeRoute: TimeRoute,
+  ClientsIdRoute: ClientsIdRoute,
   FinanceCostsRoute: FinanceCostsRoute,
   FinanceStatementsRoute: FinanceStatementsRoute,
   InviteTokenRoute: InviteTokenRoute,
@@ -941,6 +961,7 @@ const rootRouteChildren: RootRouteChildren = {
   TeamTimeRoute: TeamTimeRoute,
   TeamsIdRoute: TeamsIdRoute,
   UpdatesUnmatchedRoute: UpdatesUnmatchedRoute,
+  ClientsIndexRoute: ClientsIndexRoute,
   ProjectsIndexRoute: ProjectsIndexRoute,
   TeamIndexRoute: TeamIndexRoute,
   TeamsIndexRoute: TeamsIndexRoute,

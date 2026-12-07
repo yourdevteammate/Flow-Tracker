@@ -12,7 +12,7 @@ export interface HoursCell {
   clientDeleted: boolean;
   projectId: string | null;
   projectName: string | null;
-  projectType: "client" | "internal" | null;
+  projectType: "client" | "internal" | "radar" | null;
   projectArchived: boolean;
   membershipId: string;
   memberName: string;

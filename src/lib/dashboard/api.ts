@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 export interface OverviewProject {
   id: string;
   name: string;
-  project_type: "client" | "internal";
+  project_type: "client" | "internal" | "radar";
   status: string;
   client_name: string | null;
   lead_membership_id: string | null;

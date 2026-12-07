@@ -104,7 +104,7 @@ export async function saveHealthThresholds(workspaceId: string, t: HealthThresho
  * The app always shows what the project_health RPC returns.
  */
 export function computeHealth(input: {
-  projectType: "client" | "internal";
+  projectType: "client" | "internal" | "radar";
   status: string;
   dueDate: string | null;
   today: string;

@@ -72,7 +72,7 @@ import { ProjectHealthBadge } from "@/components/app/project-health-badge";
 import { ProjectHealthOverrideDialog } from "@/components/app/project-health-override-dialog";
 import { useProjectHealth } from "@/lib/projects/use-project-health";
 import { useProjectHours, useProjectCosts, currentMonthKey, formatHours, formatMoney } from "@/lib/projects/project-totals";
-import { projectTypeClientError } from "@/lib/projects/grouping";
+import { PROJECT_CATEGORIES, PROJECT_CATEGORY_LABEL, projectTypeClientError } from "@/lib/projects/grouping";
 import type { ProjectRole } from "@/lib/permissions";
 import { saveProjectAsTemplate } from "@/lib/projects/templates";
 import { fetchClients } from "@/lib/clients/api";
@@ -231,7 +231,7 @@ function ProjectDetailPage() {
               {project.visibility === "private" ? "Private" : "Workspace"}
             </StatusBadge>
             <StatusBadge className="shrink-0">
-              {project.projectType === "client" ? "Client" : "Internal"}
+              {PROJECT_CATEGORY_LABEL[project.projectType]}
             </StatusBadge>
             <ProjectHealthBadge row={projectHealth} />
             {canOverrideHealth ? (
@@ -1735,22 +1735,25 @@ function SettingsTab({
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="grid gap-1.5">
-              <Label className="text-[12px]">Type</Label>
+              <Label className="text-[12px]">Category</Label>
               <Select
                 value={projectType}
                 onValueChange={(v) => {
                   if (v === "internal") {
                     if (clientId !== "none") setConfirmInternal(true);
                     else setProjectType("internal");
-                  } else setProjectType("client");
+                  } else setProjectType(v as typeof projectType);
                 }}
               >
-                <SelectTrigger className="h-8 text-[12px]" aria-label="Project type">
+                <SelectTrigger className="h-8 text-[12px]" aria-label="Project category">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="internal">Internal</SelectItem>
-                  <SelectItem value="client">Client</SelectItem>
+                  {PROJECT_CATEGORIES.map((c) => (
+                    <SelectItem key={c.value} value={c.value}>
+                      {c.label}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
               {typeError ? <p className="text-[11px] text-muted-foreground">{typeError}</p> : null}
