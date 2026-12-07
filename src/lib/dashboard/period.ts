@@ -47,3 +47,11 @@ export function periodRange(period: DashboardPeriod, now: Date = new Date()) {
   })();
   return { from: toISODate(from), to: toISODate(to) };
 }
+
+/** Range for a period moved back/forward by `offset` of its own unit (day, week or month). */
+export function shiftedPeriodRange(period: DashboardPeriod, offset: number, now: Date = new Date()) {
+  const unit = period === "today" || period === "yesterday" ? "day" : period.endsWith("week") ? "week" : "month";
+  const moved =
+    unit === "day" ? addDays(now, offset) : unit === "week" ? addDays(now, offset * 7) : subMonths(now, -offset);
+  return periodRange(period, moved);
+}

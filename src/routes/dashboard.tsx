@@ -6,7 +6,7 @@ import {
   CompanyPeople,
   useDashboardPeriod,
 } from "@/components/app/dashboard/company-overview";
-import { DASHBOARD_PERIODS, PERIOD_LABEL } from "@/lib/dashboard/period";
+import { DASHBOARD_PERIODS, PERIOD_LABEL, shiftedPeriodRange, type DashboardPeriod } from "@/lib/dashboard/period";
 import { ViewToggle } from "@/components/app/dashboard/view-toggle";
 import { dashboardView, isDashboardView, type DashboardView } from "@/lib/dashboard/view";
 import { useUiPreference } from "@/lib/preferences/ui-preferences";
@@ -14,9 +14,9 @@ import { RecentUpdatesFeed } from "@/components/app/project-updates";
 import { MemberDayBreakdown } from "@/components/app/member-day-breakdown";
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { addDays, format } from "date-fns";
-import { CalendarPlus, Square, TimerOff } from "lucide-react";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { addDays, format, parseISO } from "date-fns";
+import { CalendarPlus, ChevronLeft, ChevronRight, Square, TimerOff } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -42,7 +42,6 @@ import {
   Panel,
   StatusBadge,
   UserAvatar,
-  WeekNavigator,
   useWeek,
 } from "@/components/app/common";
 import { useIdentity, useTick } from "@/components/app/workspace";
@@ -111,6 +110,7 @@ function HomePage() {
   const perms = usePermissions();
   const { activeOrganization, activeWorkspace } = useOrganization();
   const week = useWeek();
+  const currentWeekStart = toISODate(week.start);
   const [preferredView, setPreferredView] = useUiPreference<DashboardView>(
     identity.organizationId,
     identity.userId,
@@ -164,7 +164,7 @@ function HomePage() {
       <div className="min-w-0 space-y-4 p-4">
         {view === "company" ? (
           <>
-            <CompanyKpis weekStart={toISODate(week.start)} />
+            <CompanyKpis weekStart={currentWeekStart} />
             <div className="flex min-w-0 flex-col gap-4 xl:flex-row xl:items-start">
               <div className="min-w-0 overflow-x-auto xl:flex-[1.6]">
                 <LiveTimers />
@@ -173,18 +173,18 @@ function HomePage() {
                 <ClientHealthSummary />
               </div>
             </div>
-            <ProjectsAtAGlance weekStart={toISODate(week.start)} />
+            <ProjectsAtAGlance weekStart={currentWeekStart} />
             <div className="grid gap-4 xl:grid-cols-[1.6fr_1fr]">
               <TeamSnapshot
-                week={week}
+                period={period}
                 onCell={(memberId, date) => {
                   setTimeDefaults({ memberId, date });
                   setAddTimeOpen(true);
                 }}
               />
-              <CompanyPeople weekStart={toISODate(week.start)} />
+              <CompanyPeople weekStart={currentWeekStart} />
             </div>
-            <CompanyDeadlines weekStart={toISODate(week.start)} />
+            <CompanyDeadlines weekStart={currentWeekStart} />
             <div className="grid gap-4 xl:grid-cols-[1.6fr_1fr]">
               <RecentUpdatesFeed />
               <UpcomingTimeOff />
@@ -412,20 +412,35 @@ function LiveTimers() {
  * ------------------------------------------------------------------ */
 
 function TeamSnapshot({
-  week,
+  period: pagePeriod,
   onCell,
 }: {
-  week: ReturnType<typeof useWeek>;
+  period: DashboardPeriod;
   onCell: (memberId: string, date: string) => void;
 }) {
   const identity = useIdentity();
   const [drill, setDrill] = useState<{ row: MemberSummary; day: string } | null>(null);
+  const [period, setPeriod] = useState<DashboardPeriod>(pagePeriod);
+  const [offset, setOffset] = useState(0);
+  useEffect(() => {
+    setPeriod(pagePeriod);
+    setOffset(0);
+  }, [pagePeriod]);
   const workspaceId = identity.workspaceId;
   const organizationId = identity.organizationId;
-  useEffect(() => setDrill(null), [workspaceId, organizationId, identity.membershipId, week.start]);
-  const days = Array.from({ length: 7 }, (_, i) => addDays(week.start, i));
-  const fromDate = isoDate(week.start);
-  const toDate = isoDate(days[6]!);
+  const { from: fromDate, to: toDate } = shiftedPeriodRange(period, offset);
+  useEffect(() => setDrill(null), [workspaceId, organizationId, identity.membershipId, fromDate]);
+  const days: Date[] = [];
+  for (let d = parseISO(fromDate); isoDate(d) <= toDate; d = addDays(d, 1)) days.push(d);
+  const byWeek = days.length > 7;
+  const columns: { key: string; label: string; days: string[] }[] = byWeek
+    ? days.reduce<{ key: string; label: string; days: string[] }[]>((acc, d) => {
+        const iso = isoDate(d);
+        if (!acc.length || d.getDay() === 1) acc.push({ key: iso, label: format(d, "MMM d"), days: [] });
+        acc[acc.length - 1]!.days.push(iso);
+        return acc;
+      }, [])
+    : days.map((d) => ({ key: isoDate(d), label: format(d, "EEE d"), days: [isoDate(d)] }));
 
   const membersQuery = useQuery({
     queryKey: ["workspace-members", workspaceId, organizationId],
@@ -436,6 +451,7 @@ function TeamSnapshot({
     queryKey: ["dashboard-week-entries", workspaceId, fromDate, toDate],
     queryFn: () => fetchTeamTimeEntries({ workspaceId: workspaceId!, fromDate, toDate }),
     enabled: !!workspaceId,
+    placeholderData: keepPreviousData,
   });
 
   const isLoading = membersQuery.isLoading || entriesQuery.isLoading;
@@ -450,10 +466,42 @@ function TeamSnapshot({
       title="Team timesheet snapshot"
       bodyClassName="p-0 overflow-x-auto"
       actions={
-        <WeekNavigator start={week.start} onPrev={week.prev} onNext={week.next} onToday={week.today} />
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center rounded-md border border-border bg-surface">
+            <Button type="button" variant="ghost" size="sm" aria-label="Previous period" className="h-7 w-7 rounded-r-none p-0" onClick={() => setOffset((o) => o - 1)}>
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+            <Select
+              value={period}
+              onValueChange={(v) => {
+                setPeriod(v as DashboardPeriod);
+                setOffset(0);
+              }}
+            >
+              <SelectTrigger aria-label="Timesheet period" className="h-7 w-32 rounded-none border-y-0 text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {DASHBOARD_PERIODS.map((p) => (
+                  <SelectItem key={p} value={p}>
+                    {PERIOD_LABEL[p]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button type="button" variant="ghost" size="sm" aria-label="Next period" className="h-7 w-7 rounded-l-none p-0" onClick={() => setOffset((o) => o + 1)}>
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+          </div>
+          <span className="text-xs text-muted-foreground">
+            {fromDate === toDate
+              ? format(parseISO(fromDate), "EEE, MMM d, yyyy")
+              : `${format(parseISO(fromDate), "MMM d")} – ${format(parseISO(toDate), "MMM d, yyyy")}`}
+          </span>
+        </div>
       }
     >
-      {isLoading ? (
+      {isLoading && !entriesQuery.data ? (
         <div className="p-6 text-center text-[13px] text-muted-foreground">Loading timesheet…</div>
       ) : isError ? (
         <EmptyState title="Couldn't load the team timesheet" description="Try refreshing the page." />
@@ -464,9 +512,9 @@ function TeamSnapshot({
           <thead>
             <tr className="border-b border-border text-[11px] tracking-wide text-muted-foreground uppercase">
               <th className="data-cell text-left font-medium">Member</th>
-              {days.map((d) => (
-                <th key={d.toISOString()} className="data-cell text-right font-medium">
-                  {format(d, "EEE")}
+              {columns.map((c) => (
+                <th key={c.key} className="data-cell text-right font-medium">
+                  {byWeek ? `Wk ${c.label}` : c.label}
                 </th>
               ))}
               <th className="data-cell text-right font-medium">Total</th>
@@ -481,9 +529,15 @@ function TeamSnapshot({
                     <span className="truncate">{s.member.name}</span>
                   </div>
                 </td>
-                {days.map((d) => {
-                  const iso = isoDate(d);
-                  const secs = s.byDay[iso] ?? 0;
+                {columns.map((c) => {
+                  const iso = c.key;
+                  const secs = c.days.reduce((a, day) => a + (s.byDay[day] ?? 0), 0);
+                  if (byWeek)
+                    return (
+                      <td key={iso} className={`data-cell num text-right text-xs ${!secs ? "text-muted-foreground" : ""}`}>
+                        {secs ? formatDuration(secs) : "—"}
+                      </td>
+                    );
                   return (
                     <td key={iso} className="data-cell text-right">
                       <button

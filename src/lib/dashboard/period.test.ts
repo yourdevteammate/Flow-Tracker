@@ -17,3 +17,12 @@ describe("periodRange", () => {
     expect(periodRange("last_month", now)).toEqual({ from: "2026-11-01", to: "2026-11-30" });
   });
 });
+
+import { shiftedPeriodRange } from "./period";
+describe("shiftedPeriodRange", () => {
+  it("moves by the period's own unit", () => {
+    expect(shiftedPeriodRange("today", -1, now)).toEqual({ from: "2026-12-08", to: "2026-12-08" });
+    expect(shiftedPeriodRange("this_week", 1, now)).toEqual({ from: "2026-12-14", to: "2026-12-20" });
+    expect(shiftedPeriodRange("this_month", -2, now)).toEqual({ from: "2026-10-01", to: "2026-10-31" });
+  });
+});
