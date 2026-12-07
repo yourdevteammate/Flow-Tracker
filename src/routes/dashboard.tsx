@@ -280,7 +280,7 @@ function LiveTimers() {
 
   return (
     <Panel
-      title={`Live timers · ${rows.filter((r) => r.status === "working").length} working now`}
+      title={`Real Timer projects · ${rows.filter((r) => r.status === "working").length} working now`}
       bodyClassName="p-0"
       actions={
         <Link to="/team" className="text-[11px] font-medium text-primary hover:underline">
