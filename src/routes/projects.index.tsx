@@ -162,6 +162,22 @@ function ProjectsPage() {
   const [onlyFavorites, setOnlyFavorites] = useState(false);
   const [onlyMine, setOnlyMine] = useState(false);
   const [creating, setCreating] = useState(false);
+  const activeFilterCount =
+    Number(workspaceId !== "all") + Number(status !== "open") + Number(teamId !== "all") +
+    Number(clientId !== "all") + Number(visibility !== "all") + Number(source !== "all") +
+    Number(healthFilter !== "all") + Number(onlyFavorites) + Number(onlyMine);
+  const resetFilters = () => {
+    setSearch("");
+    setWorkspaceId("all");
+    setStatus("open");
+    setTeamId("all");
+    setClientId("all");
+    setVisibility("all");
+    setSource("all");
+    setHealthFilter("all");
+    setOnlyFavorites(false);
+    setOnlyMine(false);
+  };
 
   const query = useQuery({
     // Tenant-scoped key: switching organization never shows the previous one's projects.
@@ -323,13 +339,7 @@ function ProjectsPage() {
                 className="h-8 pl-7 text-[13px]"
               />
             </div>
-            <FiltersMenu
-              activeCount={
-                Number(workspaceId !== "all") + Number(status !== "open") + Number(teamId !== "all") +
-                Number(clientId !== "all") + Number(visibility !== "all") + Number(source !== "all") +
-                Number(healthFilter !== "all") + Number(onlyFavorites) + Number(onlyMine)
-              }
-            >
+            <FiltersMenu activeCount={activeFilterCount} onReset={resetFilters}>
             <Select value={workspaceId} onValueChange={setWorkspaceId}>
               <SelectTrigger className="h-8 w-[150px] text-[12px]">
                 <SelectValue />
@@ -472,9 +482,18 @@ function ProjectsPage() {
             <EmptyState
               title="No projects match these filters"
               description={
-                perms.canCreateProject
-                  ? "Create a project to start planning work and tracking time against it."
-                  : "Ask a manager to add you to a project."
+                activeFilterCount > 0 || search.trim()
+                  ? "Clear the filters to see your existing projects."
+                  : perms.canCreateProject
+                    ? "Create a project to start planning work and tracking time against it."
+                    : "Ask a manager to add you to a project."
+              }
+              action={
+                activeFilterCount > 0 || search.trim() ? (
+                  <Button size="sm" variant="outline" onClick={resetFilters}>
+                    Clear filters
+                  </Button>
+                ) : null
               }
             />
           ) : view === "board" ? (
