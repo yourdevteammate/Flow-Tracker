@@ -531,6 +531,7 @@ export type Database = {
         Row: {
           cadence: string
           created_at: string
+          last_ai_check_at: string | null
           project_id: string
           updated_at: string
           weekdays: number[]
@@ -539,6 +540,7 @@ export type Database = {
         Insert: {
           cadence?: string
           created_at?: string
+          last_ai_check_at?: string | null
           project_id: string
           updated_at?: string
           weekdays?: number[]
@@ -546,6 +548,7 @@ export type Database = {
         Update: {
           cadence?: string
           created_at?: string
+          last_ai_check_at?: string | null
           project_id?: string
           updated_at?: string
           weekdays?: number[]
@@ -570,6 +573,7 @@ export type Database = {
           period_end: string | null
           period_start: string | null
           project_id: string
+          reason: string | null
           recipients: string[]
           sent_at: string | null
           sent_by: string | null
@@ -590,6 +594,7 @@ export type Database = {
           period_end?: string | null
           period_start?: string | null
           project_id: string
+          reason?: string | null
           recipients?: string[]
           sent_at?: string | null
           sent_by?: string | null
@@ -609,6 +614,7 @@ export type Database = {
           period_end?: string | null
           period_start?: string | null
           project_id?: string
+          reason?: string | null
           recipients?: string[]
           sent_at?: string | null
           sent_by?: string | null

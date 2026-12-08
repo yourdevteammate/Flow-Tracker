@@ -66,7 +66,34 @@ async function writeEmail(project: { name: string; clientName: string | null }, 
   return { subject: parsed.subject.trim(), body: parsed.body.trim() };
 }
 
-export async function generateStatusDraft(projectId: string, trigger: "manual" | "feature" | "schedule", userId: string | null) {
+async function worthSending(projectName: string, a: Activity): Promise<{ worth: boolean; reason: string }> {
+  const { streamResponse } = await import("@lovable.dev/ai-gateway");
+  const lines = [
+    ...a.tasks.map((t) => `- Completed: ${t.title}${t.description ? ` — ${t.description.slice(0, 300)}` : ""}`),
+    ...a.updates.map((u) => `- Team update: ${u.body.slice(0, 500)}`),
+  ].join("\n");
+  const stream = await streamResponse({
+    model: "openai/gpt-6.1-sol",
+    reasoning: { effort: "low" },
+    instructions:
+      "You decide whether a software agency has enough news to send its client a status email today. " +
+      "Say yes when a client-visible feature or milestone is finished, or a meaningful amount of work is done. " +
+      "Say no for small internal chores, minor fixes alone, or work still in progress with nothing to show. " +
+      "reason: one short plain-language sentence for the project owner (e.g. 'Login and dashboard features finished').",
+    input: `Project: ${projectName}\n\nActivity since the last client email:\n${lines}`,
+    text: { format: { type: "json_schema", name: "send_decision", strict: true, schema: {
+      type: "object", additionalProperties: false, required: ["worth_sending", "reason"],
+      properties: { worth_sending: { type: "boolean" }, reason: { type: "string" } } } } },
+  });
+  let out = "";
+  for await (const ev of stream) {
+    if (ev.type === "response.output_text.delta") out += ev.delta;
+  }
+  const parsed = JSON.parse(out) as { worth_sending: boolean; reason: string };
+  return { worth: parsed.worth_sending, reason: parsed.reason.trim().slice(0, 300) };
+}
+
+export async function generateStatusDraft(projectId: string, trigger: "manual" | "daily_ai" | "schedule", userId: string | null) {
   const db = await admin();
   const { data: p, error } = await db.from("projects").select("name, client_id").eq("id", projectId).single();
   if (error) throw error;
@@ -79,6 +106,13 @@ export async function generateStatusDraft(projectId: string, trigger: "manual" |
   const since = periodStart(await lastSentAt(projectId), now);
   const activity = await activitySince(projectId, since);
   if (trigger !== "manual" && !activity.tasks.length && !activity.updates.length) return null;
+  let reason: string | null = null;
+  if (trigger === "daily_ai") {
+    const decision = await worthSending(p.name, activity);
+    await db.from("client_status_email_settings").upsert({ project_id: projectId, last_ai_check_at: now.toISOString() }, { onConflict: "project_id" });
+    if (!decision.worth) return null;
+    reason = decision.reason;
+  }
   const { subject, body } = await writeEmail({ name: p.name, clientName }, activity);
   const { data: emails } = await db.from("project_client_emails").select("email").eq("project_id", projectId);
   const row = {
@@ -86,7 +120,7 @@ export async function generateStatusDraft(projectId: string, trigger: "manual" |
     recipients: (emails ?? []).map((e) => e.email),
     period_start: since.toISOString(), period_end: now.toISOString(),
     source_task_ids: activity.tasks.map((t) => t.id), source_update_ids: activity.updates.map((u) => u.id),
-    generated_by: userId,
+    generated_by: userId, reason,
   };
   // Automatic drafts refresh the open automatic draft instead of stacking.
   if (trigger !== "manual") {
@@ -106,17 +140,17 @@ export async function generateStatusDraft(projectId: string, trigger: "manual" |
 /** Hourly: create automatic drafts that are due. Never sends anything. */
 export async function runScheduledStatusDrafts(): Promise<{ created: number; failed: number }> {
   const db = await admin();
-  const { data: settings, error } = await db.from("client_status_email_settings").select("project_id, cadence, weekdays");
+  const { data: settings, error } = await db.from("client_status_email_settings").select("project_id, cadence, weekdays, last_ai_check_at");
   if (error) throw error;
   const configured = new Map((settings ?? []).map((s) => [s.project_id, s]));
-  // Projects with client emails but no settings row use the default (when work is completed).
+  // Projects with client emails but no settings row use the default (daily AI check).
   const { data: withEmails } = await db.from("project_client_emails").select("project_id");
   const ids = new Set([...(withEmails ?? []).map((r) => r.project_id), ...configured.keys()]);
   const now = new Date();
   let created = 0, failed = 0;
   for (const projectId of ids) {
     const s = configured.get(projectId);
-    const cadence: StatusEmailCadence = s && isCadence(s.cadence) ? s.cadence : "feature";
+    const cadence: StatusEmailCadence = s && isCadence(s.cadence) ? s.cadence : "daily_ai";
     if (cadence === "off") continue;
     try {
       const { data: last } = await db.from("client_status_emails").select("created_at, sent_at").eq("project_id", projectId)
@@ -128,10 +162,11 @@ export async function runScheduledStatusDrafts(): Promise<{ created: number; fai
         cadence, weekdays: s?.weekdays ?? [1], now,
         lastGeneratedAt: last ? new Date(last.created_at) : null,
         latestCompletedAt: latest(a.tasks.map((t) => t.completed_at)),
+        lastAiCheckAt: s?.last_ai_check_at ? new Date(s.last_ai_check_at) : null,
         latestActivityAt: latest([...a.tasks.map((t) => t.completed_at), ...a.updates.map((u) => u.occurred_at)]),
       });
       if (!due) continue;
-      if (await generateStatusDraft(projectId, cadence === "feature" ? "feature" : "schedule", null)) created += 1;
+      if (await generateStatusDraft(projectId, cadence === "daily_ai" ? "daily_ai" : "schedule", null)) created += 1;
     } catch (err) {
       failed += 1;
       console.error("Status draft failed", projectId, err);

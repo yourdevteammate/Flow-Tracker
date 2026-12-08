@@ -4,7 +4,7 @@ import { isCadence, type StatusEmailCadence, type StatusEmailStatus } from "./lo
 export interface StatusEmailRow {
   id: string; status: StatusEmailStatus; trigger: string; subject: string; body: string; recipients: string[];
   periodStart: string | null; periodEnd: string | null; taskCount: number; updateCount: number;
-  createdAt: string; sentAt: string | null; sentBy: string | null;
+  reason: string | null; createdAt: string; sentAt: string | null; sentBy: string | null;
 }
 
 export async function fetchStatusEmails(projectId: string): Promise<StatusEmailRow[]> {
@@ -15,14 +15,14 @@ export async function fetchStatusEmails(projectId: string): Promise<StatusEmailR
     id: r.id, status: r.status as StatusEmailStatus, trigger: r.trigger, subject: r.subject, body: r.body_text,
     recipients: r.recipients, periodStart: r.period_start, periodEnd: r.period_end,
     taskCount: r.source_task_ids.length, updateCount: r.source_update_ids.length,
-    createdAt: r.created_at, sentAt: r.sent_at, sentBy: r.sent_by,
+    reason: r.reason, createdAt: r.created_at, sentAt: r.sent_at, sentBy: r.sent_by,
   }));
 }
 
 export async function fetchStatusEmailSettings(projectId: string): Promise<{ cadence: StatusEmailCadence; weekdays: number[] }> {
   const { data, error } = await supabase.from("client_status_email_settings").select("cadence, weekdays").eq("project_id", projectId).maybeSingle();
   if (error) throw error;
-  return { cadence: data && isCadence(data.cadence) ? data.cadence : "feature", weekdays: data?.weekdays ?? [1] };
+  return { cadence: data && isCadence(data.cadence) ? data.cadence : "daily_ai", weekdays: data?.weekdays ?? [1] };
 }
 
 export async function fetchDraftCount(projectId: string): Promise<number> {

@@ -20,7 +20,7 @@ import {
 } from "@/lib/status-emails/status-emails.functions";
 
 const fmt = (s: string | null) => (s ? new Date(s).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "");
-const TRIGGER_LABEL: Record<string, string> = { manual: "On demand", feature: "Work completed", schedule: "Scheduled" };
+const TRIGGER_LABEL: Record<string, string> = { manual: "On demand", daily_ai: "Daily AI check", schedule: "Scheduled" };
 
 export function ClientUpdatesTab({ projectId }: { projectId: string }) {
   const qc = useQueryClient();
@@ -58,7 +58,7 @@ export function ClientUpdatesTab({ projectId }: { projectId: string }) {
         }
       >
         <p className="text-xs text-muted-foreground">
-          Drafts summarize finished tasks and posted updates since the last email you sent, in plain language for the client.
+          Every day the AI checks for finished work worth sharing and drafts an email when there is. Drafts summarize finished tasks and posted updates since the last email you sent, in plain language for the client.
           Nothing is sent until you press Send.
         </p>
         <CadenceSettings projectId={projectId} />
@@ -94,7 +94,7 @@ export function ClientUpdatesTab({ projectId }: { projectId: string }) {
 function CadenceSettings({ projectId }: { projectId: string }) {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["status-email-settings", projectId], queryFn: () => fetchStatusEmailSettings(projectId) });
-  const [cadence, setCadence] = useState<StatusEmailCadence>("feature");
+  const [cadence, setCadence] = useState<StatusEmailCadence>("daily_ai");
   const [days, setDays] = useState<number[]>([1]);
   useEffect(() => { if (q.data) { setCadence(q.data.cadence); setDays(q.data.weekdays); } }, [q.data]);
   const save = useServerFn(saveStatusEmailSettings);
@@ -169,6 +169,7 @@ function DraftEditor({ draft, onChanged }: { draft: StatusEmailRow; onChanged: (
       actions={<span className="text-xs text-muted-foreground">Covers {fmt(draft.periodStart)} – {fmt(draft.periodEnd)} · {draft.taskCount} finished task{draft.taskCount === 1 ? "" : "s"}, {draft.updateCount} update{draft.updateCount === 1 ? "" : "s"}</span>}
     >
       <div className="space-y-3">
+        {draft.reason ? <p className="rounded-md bg-muted/40 px-3 py-2 text-xs"><span className="font-medium">Why now:</span> {draft.reason}</p> : null}
         <div className="space-y-1">
           <Label htmlFor={`to-${draft.id}`} className="text-xs">To</Label>
           <Input id={`to-${draft.id}`} value={to} onChange={(e) => setTo(e.target.value)} placeholder="client@company.com" />

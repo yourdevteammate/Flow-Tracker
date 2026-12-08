@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { automaticDraftDue, normalizeRecipients, normalizeWeekdays, periodStart } from "./logic";
+import { CADENCE_LABEL, automaticDraftDue, normalizeRecipients, normalizeWeekdays, periodStart } from "./logic";
 
 const d = (s: string) => new Date(s);
 const base = { weekdays: [1], latestActivityAt: null, latestCompletedAt: null, lastGeneratedAt: null };
@@ -8,10 +8,13 @@ describe("automaticDraftDue", () => {
   it("never drafts when off", () => {
     expect(automaticDraftDue({ ...base, cadence: "off", now: d("2026-12-07T10:00:00Z"), latestCompletedAt: d("2026-12-07T09:00:00Z") })).toBe(false);
   });
-  it("feature cadence drafts only for work completed after the last draft", () => {
+  it("daily AI check runs once a day and only when there is new activity", () => {
     const now = d("2026-12-08T10:00:00Z");
-    expect(automaticDraftDue({ ...base, cadence: "feature", now, latestCompletedAt: d("2026-12-08T09:00:00Z"), lastGeneratedAt: d("2026-12-08T08:00:00Z") })).toBe(true);
-    expect(automaticDraftDue({ ...base, cadence: "feature", now, latestCompletedAt: d("2026-12-08T07:00:00Z"), lastGeneratedAt: d("2026-12-08T08:00:00Z") })).toBe(false);
+    const fresh = { latestActivityAt: d("2026-12-08T09:00:00Z"), lastGeneratedAt: d("2026-12-07T08:00:00Z") };
+    expect(automaticDraftDue({ ...base, ...fresh, cadence: "daily_ai", now })).toBe(true);
+    expect(automaticDraftDue({ ...base, ...fresh, cadence: "daily_ai", now, lastAiCheckAt: d("2026-12-08T01:00:00Z") })).toBe(false);
+    expect(automaticDraftDue({ ...base, ...fresh, cadence: "daily_ai", now, lastAiCheckAt: d("2026-12-07T23:00:00Z") })).toBe(true);
+    expect(automaticDraftDue({ ...base, cadence: "daily_ai", now, latestActivityAt: d("2026-12-07T07:00:00Z"), lastGeneratedAt: d("2026-12-07T08:00:00Z") })).toBe(false);
   });
   it("weekly drafts once on the chosen day and skips when nothing happened", () => {
     const monday = d("2026-12-07T10:00:00Z");
@@ -42,3 +45,5 @@ describe("normalizeWeekdays / normalizeRecipients", () => {
     expect(normalizeRecipients(["nope"]).error).not.toBeNull();
   });
 });
+
+it("labels the daily AI cadence", () => { expect(CADENCE_LABEL.daily_ai).toBe("Daily AI check"); });

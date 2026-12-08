@@ -1,7 +1,7 @@
-export const STATUS_EMAIL_CADENCES = ["feature", "weekly", "twice_weekly", "off"] as const;
+export const STATUS_EMAIL_CADENCES = ["daily_ai", "weekly", "twice_weekly", "off"] as const;
 export type StatusEmailCadence = (typeof STATUS_EMAIL_CADENCES)[number];
 export const CADENCE_LABEL: Record<StatusEmailCadence, string> = {
-  feature: "When work is completed",
+  daily_ai: "Daily AI check",
   weekly: "Weekly",
   twice_weekly: "Twice a week",
   off: "Off (only on demand)",
@@ -30,7 +30,7 @@ export function periodStart(lastSentAt: Date | null, now: Date): Date {
 
 /**
  * Should the hourly run draft an automatic email now?
- * - feature: there is completed work newer than the last generated draft/sent email.
+ * - daily_ai: new activity since the last draft and no AI check yet today (UTC); the AI then decides if it is worth an email.
  * - weekly / twice a week: today (UTC) is a chosen day, nothing was generated today, and there is new activity.
  * - off: never.
  */
@@ -41,11 +41,14 @@ export function automaticDraftDue(input: {
   lastGeneratedAt: Date | null;
   latestCompletedAt: Date | null;
   latestActivityAt: Date | null;
+  lastAiCheckAt?: Date | null;
 }): boolean {
-  const { cadence, weekdays, now, lastGeneratedAt, latestCompletedAt, latestActivityAt } = input;
+  const { cadence, weekdays, now, lastGeneratedAt, latestActivityAt } = input;
   if (cadence === "off") return false;
-  if (cadence === "feature") {
-    return Boolean(latestCompletedAt && (!lastGeneratedAt || latestCompletedAt > lastGeneratedAt));
+  const sameDay = (a: Date) => a.toISOString().slice(0, 10) === now.toISOString().slice(0, 10);
+  if (cadence === "daily_ai") {
+    if (input.lastAiCheckAt && sameDay(input.lastAiCheckAt)) return false;
+    return Boolean(latestActivityAt && (!lastGeneratedAt || latestActivityAt > lastGeneratedAt));
   }
   if (!weekdays.includes(now.getUTCDay())) return false;
   if (lastGeneratedAt && lastGeneratedAt.toISOString().slice(0, 10) === now.toISOString().slice(0, 10)) return false;
