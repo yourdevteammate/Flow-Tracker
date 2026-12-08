@@ -43,7 +43,7 @@ Client Requirements tab (status: New) ──► alert to project owner
 ## Technical details
 - Per-user Gmail via the Gmail App User Connector (each member authorizes their own account, scope gmail.readonly); encrypted connection keys in a server-only table.
 - Tables: project_client_emails (project, email, max 3), client_requirement_sources (gmail message id, thread, sender, subject, received_at, excerpt; unique per project+message), client_requirements (type, title, summary, quote, status new/accepted/merged/dismissed, task_id, reviewed_by/at). Writes via RPCs; reads via can_view_project RLS.
-- Sync: server function queries Gmail with `from:(a OR b OR c) after:<last checked>`, scheduled every 15 minutes plus a "Check now" button.
+- Sync: server function queries Gmail with `from:(a OR b OR c) after:<last checked>`, runs every hour (24 checks a day) plus a "Check now" button; the hourly trigger comes from an external scheduler calling a signed endpoint, since this backend has no managed scheduled callbacks.
 - AI extraction: Lovable AI Gateway, default model, strict JSON schema output.
 - Accept uses the existing task-create API so tasks behave the same as manual ones.
 
