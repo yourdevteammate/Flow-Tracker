@@ -13,6 +13,11 @@ import {
   sortProjects,
   type ProjectGroupSort,
 } from "@/lib/projects/grouping";
+import {
+  countActiveProjectFilters,
+  defaultProjectFilters,
+  type ProjectFilterState,
+} from "@/lib/projects/filters";
 import { isStringArray, useUiPreference } from "@/lib/preferences/ui-preferences";
 import { useProjectHealth } from "@/lib/projects/use-project-health";
 import { useProjectHours, useProjectCosts, currentMonthKey, formatHours, formatMoney } from "@/lib/projects/project-totals";
@@ -145,13 +150,9 @@ function ProjectsPage() {
     "name",
     isProjectGroupSort,
   );
-  const [healthFilter, setHealthFilter] = useUiPreference<ProjectHealth | "all">(
-    orgId,
-    identity.userId,
-    "projects.healthFilter",
-    "all",
-    (v): v is ProjectHealth | "all" => v === "all" || isProjectHealth(v),
-  );
+  // Filters never carry over between visits: the list opens unfiltered, and a
+  // health filter applies only when it arrives in the address from a dashboard link.
+  const [healthFilter, setHealthFilter] = useState<ProjectHealth | "all">("all");
   const [collapsed, setCollapsed] = useUiPreference<string[]>(
     orgId,
     identity.userId,
@@ -162,21 +163,30 @@ function ProjectsPage() {
   const [onlyFavorites, setOnlyFavorites] = useState(false);
   const [onlyMine, setOnlyMine] = useState(false);
   const [creating, setCreating] = useState(false);
-  const activeFilterCount =
-    Number(workspaceId !== "all") + Number(status !== "open") + Number(teamId !== "all") +
-    Number(clientId !== "all") + Number(visibility !== "all") + Number(source !== "all") +
-    Number(healthFilter !== "all") + Number(onlyFavorites) + Number(onlyMine);
+  const filters: ProjectFilterState = {
+    workspaceId,
+    status,
+    teamId,
+    clientId,
+    visibility,
+    source,
+    health: healthFilter,
+    favorites: onlyFavorites,
+    mine: onlyMine,
+  };
+  const activeFilterCount = countActiveProjectFilters(filters, activeWorkspace?.id ?? null);
   const resetFilters = () => {
+    const d = defaultProjectFilters(activeWorkspace?.id ?? null);
     setSearch("");
-    setWorkspaceId("all");
-    setStatus("open");
-    setTeamId("all");
-    setClientId("all");
-    setVisibility("all");
-    setSource("all");
-    setHealthFilter("all");
-    setOnlyFavorites(false);
-    setOnlyMine(false);
+    setWorkspaceId(d.workspaceId);
+    setStatus(d.status);
+    setTeamId(d.teamId);
+    setClientId(d.clientId);
+    setVisibility(d.visibility);
+    setSource(d.source);
+    setHealthFilter(d.health);
+    setOnlyFavorites(d.favorites);
+    setOnlyMine(d.mine);
   };
 
   const query = useQuery({
@@ -232,9 +242,8 @@ function ProjectsPage() {
 
   const linkedHealth = projectsRouteApi.useSearch().health;
   useEffect(() => {
-    if (linkedHealth && linkedHealth !== healthFilter) setHealthFilter(linkedHealth);
-    // Apply a dashboard link once; afterwards the saved choice rules.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // A dashboard link brings its own health filter; it never outlives the visit.
+    if (linkedHealth) setHealthFilter(linkedHealth);
   }, [linkedHealth]);
   const healthQuery = useProjectHealth(workspaceId !== "all" ? workspaceId : activeWorkspace?.id);
   const health = healthQuery.data;

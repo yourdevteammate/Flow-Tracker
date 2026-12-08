@@ -1,5 +1,11 @@
 # End-to-end reliability pass
 
+## Current request: no filters by default
+- [x] Projects list opens unfiltered; the saved health filter is no longer restored.
+- [x] Current workspace is the default, not counted as an active filter; Reset returns to it.
+- [x] Regression test for the default filter state and the active-filter count.
+- [ ] Signed-in confirmation that the list opens with an empty filter count — blocked: user-managed Supabase cannot provide an automated preview sign-in session.
+
 ## Current request: deletion controls
 - [x] Add permission-checked, confirmed deletion for projects, sections, and tasks.
 - [x] Soft-delete project content while preserving tracked time for historical reports.
