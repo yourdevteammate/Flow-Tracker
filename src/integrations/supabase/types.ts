@@ -4326,6 +4326,7 @@ export type Database = {
         Args: { p_color?: string; p_name: string; p_workspace_id: string }
         Returns: Json
       }
+      delete_project: { Args: { p_project_id: string }; Returns: Json }
       delete_project_section: {
         Args: { p_move_to_section_id?: string; p_section_id: string }
         Returns: Json

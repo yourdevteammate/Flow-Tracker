@@ -619,6 +619,12 @@ export async function setProjectArchived(projectId: string, archived: boolean): 
   rpcError(error);
 }
 
+/** Soft-deletes the project and its work while retaining tracked time. */
+export async function deleteProject(projectId: string): Promise<void> {
+  const { error } = await supabase.rpc("delete_project", { p_project_id: projectId });
+  rpcError(error);
+}
+
 export async function addProjectMembers(
   projectId: string,
   membershipIds: string[],

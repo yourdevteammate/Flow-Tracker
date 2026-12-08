@@ -1,5 +1,11 @@
 # End-to-end reliability pass
 
+## Current request: deletion controls
+- [x] Add permission-checked, confirmed deletion for projects, sections, and tasks.
+- [x] Soft-delete project content while preserving tracked time for historical reports.
+- [x] Run focused and full regression checks; document signed-in verification limits.
+- [ ] Signed-in deletion walkthrough — blocked: user-managed Supabase cannot provide an automated preview sign-in session.
+
 ## Current request: fixes 13–18
 - [x] Explain platform-independent two-way sync; no platform chosen or implementation requested
 - [x] 13. Working integrations only and workspace-scoped integration requests

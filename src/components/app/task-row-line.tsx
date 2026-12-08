@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Pencil } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -62,6 +62,7 @@ export function TaskRowLine({
   onOpen,
   onToggle,
   onChanged,
+  onDelete,
 }: {
   task: TaskRow;
   projectId?: string;
@@ -77,6 +78,7 @@ export function TaskRowLine({
   onOpen: () => void;
   onToggle: (next: TaskStatus) => void | Promise<void>;
   onChanged: () => void;
+  onDelete?: () => void;
 }) {
   const [editingTitle, setEditingTitle] = useState(false);
   const [title, setTitle] = useState(task.title);
@@ -159,6 +161,17 @@ export function TaskRowLine({
             aria-label={`Rename ${task.title}`}
           >
             <Pencil className="h-3.5 w-3.5" />
+          </Button>
+        ) : null}
+        {onDelete && !editingTitle ? (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7 shrink-0 text-destructive opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+            onClick={onDelete}
+            aria-label={`Delete ${task.title}`}
+          >
+            <Trash2 className="h-3.5 w-3.5" />
           </Button>
         ) : null}
         {task.blocked ? (

@@ -1,6 +1,6 @@
 import { ProjectTechCosts } from "@/components/app/project-tech-costs";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
@@ -82,6 +82,7 @@ import {
   changeProjectMemberRole,
   changeProjectOwner,
   createProjectSection,
+  deleteProject,
   fetchEligibleProjectMembers,
   fetchProject,
   fetchProjectMembers,
@@ -103,6 +104,8 @@ import {
   TASK_STATUSES,
   TASK_STATUS_LABEL,
   createTask,
+  deleteProjectSection,
+  deleteTask,
   fetchTasks,
   moveTask,
   setTaskStatus,
@@ -493,6 +496,9 @@ function TasksTab({
   const [collapsedSections, setCollapsedSections] = useState<Set<string>>(new Set());
   const [newSectionName, setNewSectionName] = useState("");
   const [addingSection, setAddingSection] = useState(false);
+  const [taskToDelete, setTaskToDelete] = useState<TaskRow | null>(null);
+  const [sectionToDelete, setSectionToDelete] = useState<{ id: string; name: string } | null>(null);
+  const [sectionDestination, setSectionDestination] = useState("none");
 
   // Own tracked time per task — personal only, never other members' time.
   const { data: taskTotals = {} } = useQuery({
@@ -600,6 +606,29 @@ function TasksTab({
       void queryClient.invalidateQueries({ queryKey: ["project-sections", project.id] });
       onChanged();
       toast.success("Section renamed");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const removeTask = useMutation({
+    mutationFn: (taskId: string) => deleteTask(taskId),
+    onSuccess: (_data, taskId) => {
+      if (openTaskId === taskId) setOpenTaskId(null);
+      setTaskToDelete(null);
+      refresh();
+      toast.success("Task deleted; tracked time preserved");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const removeSection = useMutation({
+    mutationFn: ({ sectionId, destination }: { sectionId: string; destination: string }) =>
+      deleteProjectSection(sectionId, destination === "none" ? null : destination),
+    onSuccess: () => {
+      setSectionToDelete(null);
+      void queryClient.invalidateQueries({ queryKey: ["project-sections", project.id] });
+      refresh();
+      toast.success("Section deleted; its tasks were moved");
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -899,6 +928,7 @@ function TasksTab({
                       draggable={canEdit}
                       onDragStart={() => setDragId(t.id)}
                       onOpen={() => setOpenTaskId(t.id)}
+                      {...(canManage ? { onDelete: () => setTaskToDelete(t) } : {})}
                     />
                   ))}
               </div>
@@ -929,6 +959,10 @@ function TasksTab({
                     if (group.id) return renameSection.mutateAsync({ id: group.id, name });
                     return Promise.resolve();
                   }}
+                  {...(canManage && group.id ? { onDelete: () => {
+                    setSectionToDelete({ id: group.id!, name: group.name });
+                    setSectionDestination("none");
+                  } } : {})}
                 />
                 {!collapsedSections.has(group.id ?? "none") ? (
                   <div className="divide-y divide-border/60 border-t border-border/60">
@@ -949,6 +983,7 @@ function TasksTab({
                         onOpen={() => setOpenTaskId(t.id)}
                         onToggle={(next) => changeStatus.mutate({ id: t.id, next })}
                         onChanged={refresh}
+                        {...(canManage ? { onDelete: () => setTaskToDelete(t) } : {})}
                       />
                     ))}
                     {canEdit ? (
@@ -980,6 +1015,58 @@ function TasksTab({
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(taskToDelete)}
+        onOpenChange={(open) => { if (!open) setTaskToDelete(null); }}
+        title={`Delete ${taskToDelete?.title ?? "this task"}?`}
+        description="Its subtasks will be deleted too. Tracked time and history are preserved. This won't affect the item in a connected app."
+        confirmLabel="Delete task"
+        destructive
+        pending={removeTask.isPending}
+        onConfirm={() => { if (taskToDelete) removeTask.mutate(taskToDelete.id); }}
+      />
+
+      <Dialog
+        open={Boolean(sectionToDelete)}
+        onOpenChange={(open) => { if (!open) setSectionToDelete(null); }}
+      >
+        <DialogContent className="sm:max-w-[420px]">
+          <DialogHeader>
+            <DialogTitle>Delete {sectionToDelete?.name}?</DialogTitle>
+          </DialogHeader>
+          <p className="text-[13px] text-muted-foreground">
+            Choose where to move its tasks. Their tracked time stays unchanged.
+          </p>
+          <div className="grid gap-1.5">
+            <Label htmlFor="section-delete-destination">Move tasks to</Label>
+            <Select value={sectionDestination} onValueChange={setSectionDestination}>
+              <SelectTrigger id="section-delete-destination" aria-label="Move tasks to">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">No section</SelectItem>
+                {sections.filter((s) => s.id !== sectionToDelete?.id).map((s) => (
+                  <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setSectionToDelete(null)}>Cancel</Button>
+            <Button
+              variant="destructive"
+              disabled={removeSection.isPending}
+              onClick={() => {
+                if (sectionToDelete) removeSection.mutate({ sectionId: sectionToDelete.id, destination: sectionDestination });
+              }}
+            >
+              {removeSection.isPending ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : null}
+              Delete section
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <TaskDetailDrawer
         taskId={openTaskId}
@@ -1075,6 +1162,7 @@ function SectionHeader({
   pending,
   onToggle,
   onRename,
+  onDelete,
 }: {
   id: string | null;
   name: string;
@@ -1085,6 +1173,7 @@ function SectionHeader({
   pending: boolean;
   onToggle: () => void;
   onRename: (name: string) => Promise<unknown>;
+  onDelete?: () => void;
 }) {
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(name);
@@ -1143,6 +1232,17 @@ function SectionHeader({
           aria-label={`Rename ${name} section`}
         >
           <Pencil className="h-3.5 w-3.5" />
+        </Button>
+      ) : null}
+      {!editing && onDelete ? (
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-7 w-7 text-destructive opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+          onClick={onDelete}
+          aria-label={`Delete ${name} section`}
+        >
+          <Trash2 className="h-3.5 w-3.5" />
         </Button>
       ) : null}
       <span className="text-[12px] font-normal text-muted-foreground">{taskCount}</span>
@@ -1227,6 +1327,7 @@ function TaskCard({
   draggable,
   onDragStart,
   onOpen,
+  onDelete,
 }: {
   task: TaskRow;
   projectId: string;
@@ -1237,6 +1338,7 @@ function TaskCard({
   draggable: boolean;
   onDragStart: () => void;
   onOpen: () => void;
+  onDelete?: () => void;
 }) {
   return (
     <div
@@ -1244,9 +1346,22 @@ function TaskCard({
       onDragStart={onDragStart}
       className="w-full rounded border border-border bg-surface p-2.5 text-left hover:border-primary"
     >
-      <button type="button" onClick={onOpen} className="block w-full text-left text-[13px]">
-        {task.title}
-      </button>
+      <div className="flex items-start gap-1">
+        <button type="button" onClick={onOpen} className="min-w-0 flex-1 text-left text-[13px]">
+          {task.title}
+        </button>
+        {onDelete ? (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-6 w-6 shrink-0 text-destructive"
+            onClick={onDelete}
+            aria-label={`Delete ${task.title}`}
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+          </Button>
+        ) : null}
+      </div>
       <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
         <StatusBadge tone={PRIORITY_TONE[task.priority]}>
           {TASK_PRIORITY_LABEL[task.priority]}
@@ -1501,6 +1616,7 @@ const ACTION_LABEL: Record<string, string> = {
   project_member_removed: "removed a member",
   project_member_role_changed: "changed a project role",
   project_archived: "archived the project",
+  project_deleted: "deleted the project",
   project_restored: "restored the project",
   section_created: "created a section",
   section_updated: "renamed a section",
@@ -1519,6 +1635,7 @@ function SettingsTab({
   onChanged: () => void;
 }) {
   const { activeOrganization } = useOrganization();
+  const navigate = useNavigate();
   const perms = usePermissions();
   const canEditRepo = perms.role === "owner" || perms.role === "manager";
   const orgId = activeOrganization?.id ?? project.organizationId;
@@ -1572,6 +1689,7 @@ function SettingsTab({
   );
   const [sectionName, setSectionName] = useState("");
   const [confirmArchive, setConfirmArchive] = useState(false);
+  const [confirmDeleteProject, setConfirmDeleteProject] = useState(false);
 
   useEffect(() => {
     setName(project.name);
@@ -1631,6 +1749,16 @@ function SettingsTab({
     onSuccess: (_d, archived) => {
       toast.success(archived ? "Project archived" : "Project restored");
       onChanged();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const removeProject = useMutation({
+    mutationFn: () => deleteProject(project.id),
+    onSuccess: () => {
+      toast.success("Project deleted; tracked time preserved");
+      onChanged();
+      void navigate({ to: "/projects" });
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -1845,6 +1973,16 @@ function SettingsTab({
             <Button size="sm" variant="outline" onClick={() => setTemplateOpen(true)}>
               Save as template
             </Button>
+            {canAdminister ? (
+              <Button
+                size="sm"
+                variant="outline"
+                className="text-destructive"
+                onClick={() => setConfirmDeleteProject(true)}
+              >
+                <Trash2 className="mr-1 h-3.5 w-3.5" /> Delete project
+              </Button>
+            ) : null}
           </div>
         </div>
       </Panel>
@@ -1993,6 +2131,17 @@ function SettingsTab({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <ConfirmDialog
+        open={confirmDeleteProject}
+        onOpenChange={setConfirmDeleteProject}
+        title={`Delete ${project.name}?`}
+        description="Its tasks and sections will be removed from active views. Tracked time remains available in historical reports. This cannot be undone and won't affect the connected app."
+        confirmLabel="Delete project"
+        destructive
+        pending={removeProject.isPending}
+        onConfirm={() => removeProject.mutate()}
+      />
 
       <ConfirmDialog
         open={confirmArchive}

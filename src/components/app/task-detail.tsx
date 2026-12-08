@@ -410,7 +410,9 @@ function TaskDetailBody({
             ? "Subtasks are deleted too. Tracked time and history are kept. This won't affect the item in the connected app."
             : "Subtasks are deleted too. Tracked time and history are kept."
         }
-        confirmLabel="Delete"
+        confirmLabel="Delete task"
+        destructive
+        pending={remove.isPending}
         onConfirm={() => {
           setConfirmDelete(false);
           remove.mutate();

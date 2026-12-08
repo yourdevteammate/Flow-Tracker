@@ -14,13 +14,13 @@ vi.mock("@/components/app/common", () => ({ StatusBadge: () => null }));
 
 const task = { id: "task", projectId: "project", title: "Original", status: "completed", blocked: false, assignees: [], description: "Keep", sectionId: "section", startDate: "2026-12-01", dueDate: "2026-12-03", estimatedMinutes: 60 } as unknown as TaskRow;
 
-async function renderRow(allowTimerOnCompleted: boolean) {
+async function renderRow(allowTimerOnCompleted: boolean, onDelete?: () => void) {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const container = document.createElement("div");
   document.body.append(container);
   const root = createRoot(container);
   const onChanged = vi.fn();
-  await act(async () => root.render(<TaskRowLine task={task} organizationId="org" workspaceId="workspace" trackedSeconds={0} canEdit canManageMembers={false} allowTimerOnCompleted={allowTimerOnCompleted} onOpen={vi.fn()} onToggle={vi.fn()} onChanged={onChanged} />));
+  await act(async () => root.render(<TaskRowLine task={task} organizationId="org" workspaceId="workspace" trackedSeconds={0} canEdit canManageMembers={false} allowTimerOnCompleted={allowTimerOnCompleted} onOpen={vi.fn()} onToggle={vi.fn()} onChanged={onChanged} {...(onDelete ? { onDelete } : {})} />));
   return { container, onChanged, close: async () => { await act(async () => root.unmount()); container.remove(); vi.unstubAllGlobals(); } };
 }
 
@@ -34,6 +34,21 @@ describe("shared task row", () => {
     const row = await renderRow(false);
     try { expect(row.container.querySelector('button[aria-label="Test timer"]')?.hasAttribute("disabled")).toBe(true); }
     finally { await row.close(); }
+  });
+  it("opens task deletion only for viewers given the delete action", async () => {
+    const onDelete = vi.fn();
+    const row = await renderRow(true, onDelete);
+    try {
+      const button = row.container.querySelector('button[aria-label="Delete Original"]');
+      if (!button) throw new Error("Missing delete control");
+      await act(async () => button.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+      expect(onDelete).toHaveBeenCalledTimes(1);
+    } finally { await row.close(); }
+
+    const readOnlyRow = await renderRow(true);
+    try {
+      expect(readOnlyRow.container.querySelector('button[aria-label="Delete Original"]')).toBeNull();
+    } finally { await readOnlyRow.close(); }
   });
   it("renames through the existing partial-update API without clearing metadata", async () => {
     updateTask.mockClear();
