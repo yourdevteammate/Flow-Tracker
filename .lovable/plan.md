@@ -1,7 +1,7 @@
 # Client email feedback intake and handoff
 
 ## How it works
-1. Each workspace member connects their own Gmail once (Settings → Connected email). Only read access is requested.
+1. Each workspace member connects their own Gmail once (Settings → Connected email). Full Gmail access is requested up front (read, drafts, send, labels/archive) so later features can write drafts and send emails without everyone reconnecting. This feature itself only reads.
 2. The project owner (the person who created the project, or the assigned project owner) adds 1–3 client email addresses in the project's Settings.
 3. Flowtracker checks the owner's Gmail for new messages **from those addresses only**. Every other email is never read or stored.
 4. AI reads each matching email and pulls out separate items, each labelled Feature request, Bug, Feedback, Change request or Question, with a short title, a summary and the original quote.
@@ -41,7 +41,7 @@ Client Requirements tab (status: New) ──► alert to project owner
 - If a client address is linked to several projects, AI picks the project from the email content; when unclear, the items go to every linked project marked "Needs sorting", and accepting in one removes them from the others.
 
 ## Technical details
-- Per-user Gmail via the Gmail App User Connector (each member authorizes their own account, scope gmail.readonly); encrypted connection keys in a server-only table.
+- Per-user Gmail via the Gmail App User Connector (each member authorizes their own account, scopes gmail.readonly, gmail.compose, gmail.send, gmail.modify, gmail.labels; permanent delete is not available, trash is); encrypted connection keys in a server-only table.
 - Tables: project_client_emails (project, email, max 3), client_requirement_sources (gmail message id, thread, sender, subject, received_at, excerpt; unique per project+message), client_requirements (type, title, summary, quote, status new/accepted/merged/dismissed, task_id, reviewed_by/at). Writes via RPCs; reads via can_view_project RLS.
 - Sync: server function queries Gmail with `from:(a OR b OR c) after:<last checked>`, runs every hour (24 checks a day) plus a "Check now" button; the hourly trigger comes from an external scheduler calling a signed endpoint, since this backend has no managed scheduled callbacks.
 - AI extraction: Lovable AI Gateway, default model, strict JSON schema output.
