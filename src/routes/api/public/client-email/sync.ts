@@ -22,7 +22,12 @@ export const Route = createFileRoute("/api/public/client-email/sync")({
           created += r.created;
           if (r.status === "error") failed += 1;
         }
-        return Response.json({ users: users.length, created, failed });
+        const { runScheduledStatusDrafts } = await import("@/lib/status-emails/status-emails.server");
+        const drafts = await runScheduledStatusDrafts().catch((err: unknown) => {
+          console.error("Status drafts failed", err);
+          return { created: 0, failed: 1 };
+        });
+        return Response.json({ users: users.length, created, failed, statusDrafts: drafts });
       },
     },
   },

@@ -1,6 +1,8 @@
 import { ProjectTechCosts } from "@/components/app/project-tech-costs";
 import { SectionHeader } from "@/components/app/section-header";
 import { ClientRequirementsTab } from "@/components/app/client-requirements-tab";
+import { ClientUpdatesTab } from "@/components/app/client-updates-tab";
+import { fetchDraftCount } from "@/lib/status-emails/api";
 import { fetchNewRequirementCount } from "@/lib/client-requirements/api";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -163,6 +165,8 @@ function ProjectDetailPage() {
     queryFn: () => fetchNewRequirementCount(id),
   });
   const newRequirementCount = requirementCountQuery.data ?? 0;
+  const draftCountQuery = useQuery({ queryKey: ["status-draft-count", id], queryFn: () => fetchDraftCount(id) });
+  const draftCount = draftCountQuery.data ?? 0;
   const canOverrideHealth = Boolean(
     project &&
       projectHealth &&
@@ -293,6 +297,12 @@ function ProjectDetailPage() {
                 <span className="rounded-full bg-primary px-1.5 text-[10px] leading-4 text-primary-foreground">{newRequirementCount}</span>
               ) : null}
             </TabsTrigger>
+            <TabsTrigger value="client-updates" className="gap-1.5">
+              Client Updates
+              {draftCount ? (
+                <span className="rounded-full bg-primary px-1.5 text-[10px] leading-4 text-primary-foreground">{draftCount}</span>
+              ) : null}
+            </TabsTrigger>
             {canManage ? <TabsTrigger value="settings">Settings</TabsTrigger> : null}
             {canSeeCosts ? <TabsTrigger value="costs">Costs</TabsTrigger> : null}
           </TabsList>
@@ -338,6 +348,9 @@ function ProjectDetailPage() {
             project={{ id: project.id, organizationId: project.organizationId, workspaceId: project.workspaceId }}
             canManageMembers={canManage}
           />
+        </TabsContent>
+        <TabsContent value="client-updates" className="mt-0">
+          <ClientUpdatesTab projectId={project.id} />
         </TabsContent>
         <TabsContent value="members" className="mt-0">
           <MembersTab

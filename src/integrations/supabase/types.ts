@@ -527,6 +527,108 @@ export type Database = {
           },
         ]
       }
+      client_status_email_settings: {
+        Row: {
+          cadence: string
+          created_at: string
+          project_id: string
+          updated_at: string
+          weekdays: number[]
+        }
+        ComputedFields: never
+        Insert: {
+          cadence?: string
+          created_at?: string
+          project_id: string
+          updated_at?: string
+          weekdays?: number[]
+        }
+        Update: {
+          cadence?: string
+          created_at?: string
+          project_id?: string
+          updated_at?: string
+          weekdays?: number[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_status_email_settings_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: true
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      client_status_emails: {
+        Row: {
+          body_text: string
+          created_at: string
+          generated_by: string | null
+          gmail_message_id: string | null
+          id: string
+          period_end: string | null
+          period_start: string | null
+          project_id: string
+          recipients: string[]
+          sent_at: string | null
+          sent_by: string | null
+          source_task_ids: string[]
+          source_update_ids: string[]
+          status: string
+          subject: string
+          trigger: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          body_text?: string
+          created_at?: string
+          generated_by?: string | null
+          gmail_message_id?: string | null
+          id?: string
+          period_end?: string | null
+          period_start?: string | null
+          project_id: string
+          recipients?: string[]
+          sent_at?: string | null
+          sent_by?: string | null
+          source_task_ids?: string[]
+          source_update_ids?: string[]
+          status?: string
+          subject?: string
+          trigger?: string
+          updated_at?: string
+        }
+        Update: {
+          body_text?: string
+          created_at?: string
+          generated_by?: string | null
+          gmail_message_id?: string | null
+          id?: string
+          period_end?: string | null
+          period_start?: string | null
+          project_id?: string
+          recipients?: string[]
+          sent_at?: string | null
+          sent_by?: string | null
+          source_task_ids?: string[]
+          source_update_ids?: string[]
+          status?: string
+          subject?: string
+          trigger?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_status_emails_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       clients: {
         Row: {
           address: string | null
