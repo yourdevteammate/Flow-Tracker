@@ -38,6 +38,7 @@ Client Requirements tab (status: New) ──► alert to project owner
 - The same email is never processed twice; replies in a thread only add new items.
 - Only the project owner (and workspace owners) can accept, merge or dismiss; project members can view.
 - Nothing becomes a task without a human accepting it.
+- If a client address is linked to several projects, AI picks the project from the email content; when unclear, the items go to every linked project marked "Needs sorting", and accepting in one removes them from the others.
 
 ## Technical details
 - Per-user Gmail via the Gmail App User Connector (each member authorizes their own account, scope gmail.readonly); encrypted connection keys in a server-only table.
