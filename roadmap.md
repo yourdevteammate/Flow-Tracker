@@ -55,3 +55,11 @@
 - [x] Company dashboard, personal-only dashboard and saved owner toggle.
 - [x] Verify unit tests and compilation; prepare changes for commit.
 - [ ] Signed-in owner/member dashboard walkthrough — blocked: user-managed Supabase cannot provide an automated sign-in session. See .lovable/reviews/dashboard-verification.md.
+
+## Current request: client email feedback intake
+- [x] Per-person Gmail connection (full access) in Settings
+- [x] Client emails per project, hourly + Check now reading, AI extraction
+- [x] Client Requirements tab with Accept / Merge / Dismiss, bell alerts
+- [ ] Hourly schedule — waits on the owner setting up an outside scheduler to call the sync address
+- [ ] Google sign-in app redirect address and publishing — waits on the workspace admin in Google Cloud
+- [ ] Signed-in walkthrough — blocked: user-managed backend gives no preview sign-in

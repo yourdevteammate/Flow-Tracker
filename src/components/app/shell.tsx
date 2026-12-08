@@ -1,3 +1,4 @@
+import { ClientRequirementsBell } from "@/components/app/client-requirements-bell";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
@@ -204,6 +205,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </DropdownMenu>
           ) : null}
           <GlobalTimer className="min-w-0 max-w-[620px] flex-1" />
+          <ClientRequirementsBell />
           <div className="md:hidden">
             <ThemeToggle />
           </div>

@@ -83,6 +83,40 @@ export type Database = {
           },
         ]
       }
+      app_user_connections: {
+        Row: {
+          account_email: string | null
+          connection_key_ciphertext: string
+          connector_id: string
+          created_at: string
+          id: string
+          reconnect_required: boolean
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_email?: string | null
+          connection_key_ciphertext: string
+          connector_id: string
+          created_at?: string
+          id?: string
+          reconnect_required?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          account_email?: string | null
+          connection_key_ciphertext?: string
+          connector_id?: string
+          created_at?: string
+          id?: string
+          reconnect_required?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       audit_logs: {
         Row: {
           action: string | null
@@ -337,6 +371,158 @@ export type Database = {
             columns: ["workspace_id"]
             isOneToOne: false
             referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      client_email_watch: {
+        Row: {
+          last_checked_at: string | null
+          last_error: string | null
+          project_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          last_checked_at?: string | null
+          last_error?: string | null
+          project_id: string
+          updated_at?: string
+        }
+        Update: {
+          last_checked_at?: string | null
+          last_error?: string | null
+          project_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_email_watch_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: true
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      client_requirement_sources: {
+        Row: {
+          created_at: string
+          excerpt: string | null
+          from_email: string
+          gmail_message_id: string
+          gmail_thread_id: string | null
+          id: string
+          project_id: string
+          received_at: string
+          subject: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          excerpt?: string | null
+          from_email: string
+          gmail_message_id: string
+          gmail_thread_id?: string | null
+          id?: string
+          project_id: string
+          received_at: string
+          subject?: string | null
+        }
+        Update: {
+          created_at?: string
+          excerpt?: string | null
+          from_email?: string
+          gmail_message_id?: string
+          gmail_thread_id?: string | null
+          id?: string
+          project_id?: string
+          received_at?: string
+          subject?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_requirement_sources_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      client_requirements: {
+        Row: {
+          created_at: string
+          group_key: string
+          id: string
+          kind: string
+          needs_sorting: boolean
+          project_id: string
+          quote: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          source_id: string
+          status: string
+          summary: string
+          task_id: string | null
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          group_key?: string
+          id?: string
+          kind: string
+          needs_sorting?: boolean
+          project_id: string
+          quote?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          source_id: string
+          status?: string
+          summary?: string
+          task_id?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          group_key?: string
+          id?: string
+          kind?: string
+          needs_sorting?: boolean
+          project_id?: string
+          quote?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          source_id?: string
+          status?: string
+          summary?: string
+          task_id?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_requirements_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_requirements_source_id_fkey"
+            columns: ["source_id"]
+            isOneToOne: false
+            referencedRelation: "client_requirement_sources"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_requirements_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
             referencedColumns: ["id"]
           },
         ]
@@ -1709,6 +1895,39 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      project_client_emails: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          email: string
+          id: string
+          project_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          email: string
+          id?: string
+          project_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          email?: string
+          id?: string
+          project_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_client_emails_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       project_favorites: {
         Row: {
@@ -4142,6 +4361,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      can_review_client_requirements: {
+        Args: { p_project_id: string }
+        Returns: boolean
+      }
       change_organization_member_role: {
         Args: {
           membership_id: string
@@ -4438,6 +4661,15 @@ export type Database = {
         Args: { p_position?: number; p_section_id?: string; p_task_id: string }
         Returns: Json
       }
+      my_new_client_requirements: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          latest_at: string
+          new_count: number
+          project_id: string
+          project_name: string
+        }[]
+      }
       my_platform_admin: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -4679,6 +4911,10 @@ export type Database = {
         Args: { p_invitation_id: string }
         Returns: Json
       }
+      resolve_client_requirement: {
+        Args: { p_id: string; p_status: string; p_task_id?: string }
+        Returns: undefined
+      }
       resolve_sync_conflict: {
         Args: { p_conflict_id: string; p_resolution: string }
         Returns: Json
@@ -4869,6 +5105,10 @@ export type Database = {
           p_project_id: string
           p_project_type: Database["public"]["Enums"]["project_type"]
         }
+        Returns: undefined
+      }
+      set_project_client_emails: {
+        Args: { p_emails: string[]; p_project_id: string }
         Returns: undefined
       }
       set_project_health_override: {

@@ -49,6 +49,8 @@ import { Route as UpdatesUnmatchedRouteImport } from './routes/updates.unmatched
 import { Route as AdminOrganizationsIndexRouteImport } from './routes/admin.organizations.index'
 import { Route as AdminOrganizationsIdRouteImport } from './routes/admin.organizations.$id'
 import { Route as ApiPublicProjectUpdatesRouteImport } from './routes/api/public/project-updates'
+import { Route as ApiOauthGoogleReturnRouteImport } from './routes/api/oauth/google/return'
+import { Route as ApiPublicClientEmailSyncRouteImport } from './routes/api/public/client-email/sync'
 import { Route as ApiPublicNotificationsDueRemindersRouteImport } from './routes/api/public/notifications/due-reminders'
 import { Route as ApiPublicIntegrationsAsanaCallbackRouteImport } from './routes/api/public/integrations/asana/callback'
 import { Route as ApiPublicIntegrationsAsanaCronRouteImport } from './routes/api/public/integrations/asana/cron'
@@ -255,6 +257,17 @@ const ApiPublicProjectUpdatesRoute = ApiPublicProjectUpdatesRouteImport.update({
   path: '/api/public/project-updates',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiOauthGoogleReturnRoute = ApiOauthGoogleReturnRouteImport.update({
+  id: '/api/oauth/google/return',
+  path: '/api/oauth/google/return',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicClientEmailSyncRoute =
+  ApiPublicClientEmailSyncRouteImport.update({
+    id: '/api/public/client-email/sync',
+    path: '/api/public/client-email/sync',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicNotificationsDueRemindersRoute =
   ApiPublicNotificationsDueRemindersRouteImport.update({
     id: '/api/public/notifications/due-reminders',
@@ -327,6 +340,8 @@ export interface FileRoutesByFullPath {
   '/admin/organizations/$id': typeof AdminOrganizationsIdRoute
   '/api/public/project-updates': typeof ApiPublicProjectUpdatesRoute
   '/admin/organizations/': typeof AdminOrganizationsIndexRoute
+  '/api/oauth/google/return': typeof ApiOauthGoogleReturnRoute
+  '/api/public/client-email/sync': typeof ApiPublicClientEmailSyncRoute
   '/api/public/notifications/due-reminders': typeof ApiPublicNotificationsDueRemindersRoute
   '/api/public/integrations/asana/callback': typeof ApiPublicIntegrationsAsanaCallbackRoute
   '/api/public/integrations/asana/cron': typeof ApiPublicIntegrationsAsanaCronRoute
@@ -373,6 +388,8 @@ export interface FileRoutesByTo {
   '/admin/organizations/$id': typeof AdminOrganizationsIdRoute
   '/api/public/project-updates': typeof ApiPublicProjectUpdatesRoute
   '/admin/organizations': typeof AdminOrganizationsIndexRoute
+  '/api/oauth/google/return': typeof ApiOauthGoogleReturnRoute
+  '/api/public/client-email/sync': typeof ApiPublicClientEmailSyncRoute
   '/api/public/notifications/due-reminders': typeof ApiPublicNotificationsDueRemindersRoute
   '/api/public/integrations/asana/callback': typeof ApiPublicIntegrationsAsanaCallbackRoute
   '/api/public/integrations/asana/cron': typeof ApiPublicIntegrationsAsanaCronRoute
@@ -421,6 +438,8 @@ export interface FileRoutesById {
   '/admin/organizations/$id': typeof AdminOrganizationsIdRoute
   '/api/public/project-updates': typeof ApiPublicProjectUpdatesRoute
   '/admin/organizations/': typeof AdminOrganizationsIndexRoute
+  '/api/oauth/google/return': typeof ApiOauthGoogleReturnRoute
+  '/api/public/client-email/sync': typeof ApiPublicClientEmailSyncRoute
   '/api/public/notifications/due-reminders': typeof ApiPublicNotificationsDueRemindersRoute
   '/api/public/integrations/asana/callback': typeof ApiPublicIntegrationsAsanaCallbackRoute
   '/api/public/integrations/asana/cron': typeof ApiPublicIntegrationsAsanaCronRoute
@@ -470,6 +489,8 @@ export interface FileRouteTypes {
     | '/admin/organizations/$id'
     | '/api/public/project-updates'
     | '/admin/organizations/'
+    | '/api/oauth/google/return'
+    | '/api/public/client-email/sync'
     | '/api/public/notifications/due-reminders'
     | '/api/public/integrations/asana/callback'
     | '/api/public/integrations/asana/cron'
@@ -516,6 +537,8 @@ export interface FileRouteTypes {
     | '/admin/organizations/$id'
     | '/api/public/project-updates'
     | '/admin/organizations'
+    | '/api/oauth/google/return'
+    | '/api/public/client-email/sync'
     | '/api/public/notifications/due-reminders'
     | '/api/public/integrations/asana/callback'
     | '/api/public/integrations/asana/cron'
@@ -563,6 +586,8 @@ export interface FileRouteTypes {
     | '/admin/organizations/$id'
     | '/api/public/project-updates'
     | '/admin/organizations/'
+    | '/api/oauth/google/return'
+    | '/api/public/client-email/sync'
     | '/api/public/notifications/due-reminders'
     | '/api/public/integrations/asana/callback'
     | '/api/public/integrations/asana/cron'
@@ -605,6 +630,8 @@ export interface RootRouteChildren {
   TeamIndexRoute: typeof TeamIndexRoute
   TeamsIndexRoute: typeof TeamsIndexRoute
   ApiPublicProjectUpdatesRoute: typeof ApiPublicProjectUpdatesRoute
+  ApiOauthGoogleReturnRoute: typeof ApiOauthGoogleReturnRoute
+  ApiPublicClientEmailSyncRoute: typeof ApiPublicClientEmailSyncRoute
   ApiPublicNotificationsDueRemindersRoute: typeof ApiPublicNotificationsDueRemindersRoute
   ApiPublicIntegrationsAsanaCallbackRoute: typeof ApiPublicIntegrationsAsanaCallbackRoute
   ApiPublicIntegrationsAsanaCronRoute: typeof ApiPublicIntegrationsAsanaCronRoute
@@ -894,6 +921,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicProjectUpdatesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/oauth/google/return': {
+      id: '/api/oauth/google/return'
+      path: '/api/oauth/google/return'
+      fullPath: '/api/oauth/google/return'
+      preLoaderRoute: typeof ApiOauthGoogleReturnRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/client-email/sync': {
+      id: '/api/public/client-email/sync'
+      path: '/api/public/client-email/sync'
+      fullPath: '/api/public/client-email/sync'
+      preLoaderRoute: typeof ApiPublicClientEmailSyncRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/notifications/due-reminders': {
       id: '/api/public/notifications/due-reminders'
       path: '/api/public/notifications/due-reminders'
@@ -987,6 +1028,8 @@ const rootRouteChildren: RootRouteChildren = {
   TeamIndexRoute: TeamIndexRoute,
   TeamsIndexRoute: TeamsIndexRoute,
   ApiPublicProjectUpdatesRoute: ApiPublicProjectUpdatesRoute,
+  ApiOauthGoogleReturnRoute: ApiOauthGoogleReturnRoute,
+  ApiPublicClientEmailSyncRoute: ApiPublicClientEmailSyncRoute,
   ApiPublicNotificationsDueRemindersRoute:
     ApiPublicNotificationsDueRemindersRoute,
   ApiPublicIntegrationsAsanaCallbackRoute:

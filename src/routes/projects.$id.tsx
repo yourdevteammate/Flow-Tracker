@@ -1,5 +1,7 @@
 import { ProjectTechCosts } from "@/components/app/project-tech-costs";
 import { SectionHeader } from "@/components/app/section-header";
+import { ClientRequirementsTab } from "@/components/app/client-requirements-tab";
+import { fetchNewRequirementCount } from "@/lib/client-requirements/api";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -117,6 +119,8 @@ import { TaskRowLine } from "@/components/app/task-row-line";
 import { TaskDetailDrawer } from "@/components/app/task-detail";
 
 export const Route = createFileRoute("/projects/$id")({
+  validateSearch: (search: Record<string, unknown>): { tab?: string } =>
+    typeof search["tab"] === "string" ? { tab: search["tab"] } : {},
   head: () => ({
     meta: [
       { title: "Project — tasks, members and progress" },
@@ -139,6 +143,7 @@ export const Route = createFileRoute("/projects/$id")({
 
 function ProjectDetailPage() {
   const { id } = Route.useParams();
+  const { tab } = Route.useSearch();
   const identity = useIdentity();
   const perms = usePermissions();
   const queryClient = useQueryClient();
@@ -153,6 +158,11 @@ function ProjectDetailPage() {
   const healthQuery = useProjectHealth(project?.workspaceId);
   const projectHealth = project ? healthQuery.data?.get(project.id) : undefined;
   const [healthOpen, setHealthOpen] = useState(false);
+  const requirementCountQuery = useQuery({
+    queryKey: ["client-req-count", id],
+    queryFn: () => fetchNewRequirementCount(id),
+  });
+  const newRequirementCount = requirementCountQuery.data ?? 0;
   const canOverrideHealth = Boolean(
     project &&
       projectHealth &&
@@ -203,7 +213,7 @@ function ProjectDetailPage() {
   }
 
   return (
-    <Tabs defaultValue="list" className="min-w-0 max-w-full overflow-x-hidden">
+    <Tabs defaultValue={tab === "requirements" ? "requirements" : "list"} className="min-w-0 max-w-full overflow-x-hidden">
       <div className="border-b border-border bg-surface px-5 pt-4">
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
           <div className="flex min-w-0 items-center gap-2">
@@ -277,6 +287,12 @@ function ProjectDetailPage() {
             <TabsTrigger value="list">List</TabsTrigger>
             <TabsTrigger value="board">Board</TabsTrigger>
             <TabsTrigger value="members">Members</TabsTrigger>
+            <TabsTrigger value="requirements" className="gap-1.5">
+              Client Requirements
+              {newRequirementCount ? (
+                <span className="rounded-full bg-primary px-1.5 text-[10px] leading-4 text-primary-foreground">{newRequirementCount}</span>
+              ) : null}
+            </TabsTrigger>
             {canManage ? <TabsTrigger value="settings">Settings</TabsTrigger> : null}
             {canSeeCosts ? <TabsTrigger value="costs">Costs</TabsTrigger> : null}
           </TabsList>
@@ -315,6 +331,12 @@ function ProjectDetailPage() {
             canEdit={canCollaborate}
             canManage={canManage}
             onChanged={invalidate}
+          />
+        </TabsContent>
+        <TabsContent value="requirements" className="mt-0">
+          <ClientRequirementsTab
+            project={{ id: project.id, organizationId: project.organizationId, workspaceId: project.workspaceId }}
+            canManageMembers={canManage}
           />
         </TabsContent>
         <TabsContent value="members" className="mt-0">
