@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as BillingRouteImport } from './routes/billing'
 import { Route as DashboardRouteImport } from './routes/dashboard'
+import { Route as DownloadRouteImport } from './routes/download'
 import { Route as ExpensesRouteImport } from './routes/expenses'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as IntegrationsRouteImport } from './routes/integrations'
@@ -51,7 +52,9 @@ import { Route as AdminOrganizationsIdRouteImport } from './routes/admin.organiz
 import { Route as ApiPublicProjectUpdatesRouteImport } from './routes/api/public/project-updates'
 import { Route as ApiOauthGoogleReturnRouteImport } from './routes/api/oauth/google/return'
 import { Route as ApiPublicClientEmailSyncRouteImport } from './routes/api/public/client-email/sync'
+import { Route as ApiPublicDesktopLatestRouteImport } from './routes/api/public/desktop/latest'
 import { Route as ApiPublicNotificationsDueRemindersRouteImport } from './routes/api/public/notifications/due-reminders'
+import { Route as ApiPublicDesktopDownloadPlatformRouteImport } from './routes/api/public/desktop/download/$platform'
 import { Route as ApiPublicIntegrationsAsanaCallbackRouteImport } from './routes/api/public/integrations/asana/callback'
 import { Route as ApiPublicIntegrationsAsanaCronRouteImport } from './routes/api/public/integrations/asana/cron'
 import { Route as ApiPublicIntegrationsAsanaProcessRouteImport } from './routes/api/public/integrations/asana/process'
@@ -75,6 +78,11 @@ const BillingRoute = BillingRouteImport.update({
 const DashboardRoute = DashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DownloadRoute = DownloadRouteImport.update({
+  id: '/download',
+  path: '/download',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ExpensesRoute = ExpensesRouteImport.update({
@@ -268,10 +276,21 @@ const ApiPublicClientEmailSyncRoute =
     path: '/api/public/client-email/sync',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicDesktopLatestRoute = ApiPublicDesktopLatestRouteImport.update({
+  id: '/api/public/desktop/latest',
+  path: '/api/public/desktop/latest',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicNotificationsDueRemindersRoute =
   ApiPublicNotificationsDueRemindersRouteImport.update({
     id: '/api/public/notifications/due-reminders',
     path: '/api/public/notifications/due-reminders',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicDesktopDownloadPlatformRoute =
+  ApiPublicDesktopDownloadPlatformRouteImport.update({
+    id: '/api/public/desktop/download/$platform',
+    path: '/api/public/desktop/download/$platform',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ApiPublicIntegrationsAsanaCallbackRoute =
@@ -304,6 +323,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRouteWithChildren
   '/billing': typeof BillingRoute
   '/dashboard': typeof DashboardRoute
+  '/download': typeof DownloadRoute
   '/expenses': typeof ExpensesRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/integrations': typeof IntegrationsRoute
@@ -342,7 +362,9 @@ export interface FileRoutesByFullPath {
   '/admin/organizations/': typeof AdminOrganizationsIndexRoute
   '/api/oauth/google/return': typeof ApiOauthGoogleReturnRoute
   '/api/public/client-email/sync': typeof ApiPublicClientEmailSyncRoute
+  '/api/public/desktop/latest': typeof ApiPublicDesktopLatestRoute
   '/api/public/notifications/due-reminders': typeof ApiPublicNotificationsDueRemindersRoute
+  '/api/public/desktop/download/$platform': typeof ApiPublicDesktopDownloadPlatformRoute
   '/api/public/integrations/asana/callback': typeof ApiPublicIntegrationsAsanaCallbackRoute
   '/api/public/integrations/asana/cron': typeof ApiPublicIntegrationsAsanaCronRoute
   '/api/public/integrations/asana/process': typeof ApiPublicIntegrationsAsanaProcessRoute
@@ -352,6 +374,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/billing': typeof BillingRoute
   '/dashboard': typeof DashboardRoute
+  '/download': typeof DownloadRoute
   '/expenses': typeof ExpensesRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/integrations': typeof IntegrationsRoute
@@ -390,7 +413,9 @@ export interface FileRoutesByTo {
   '/admin/organizations': typeof AdminOrganizationsIndexRoute
   '/api/oauth/google/return': typeof ApiOauthGoogleReturnRoute
   '/api/public/client-email/sync': typeof ApiPublicClientEmailSyncRoute
+  '/api/public/desktop/latest': typeof ApiPublicDesktopLatestRoute
   '/api/public/notifications/due-reminders': typeof ApiPublicNotificationsDueRemindersRoute
+  '/api/public/desktop/download/$platform': typeof ApiPublicDesktopDownloadPlatformRoute
   '/api/public/integrations/asana/callback': typeof ApiPublicIntegrationsAsanaCallbackRoute
   '/api/public/integrations/asana/cron': typeof ApiPublicIntegrationsAsanaCronRoute
   '/api/public/integrations/asana/process': typeof ApiPublicIntegrationsAsanaProcessRoute
@@ -402,6 +427,7 @@ export interface FileRoutesById {
   '/admin': typeof AdminRouteWithChildren
   '/billing': typeof BillingRoute
   '/dashboard': typeof DashboardRoute
+  '/download': typeof DownloadRoute
   '/expenses': typeof ExpensesRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/integrations': typeof IntegrationsRoute
@@ -440,7 +466,9 @@ export interface FileRoutesById {
   '/admin/organizations/': typeof AdminOrganizationsIndexRoute
   '/api/oauth/google/return': typeof ApiOauthGoogleReturnRoute
   '/api/public/client-email/sync': typeof ApiPublicClientEmailSyncRoute
+  '/api/public/desktop/latest': typeof ApiPublicDesktopLatestRoute
   '/api/public/notifications/due-reminders': typeof ApiPublicNotificationsDueRemindersRoute
+  '/api/public/desktop/download/$platform': typeof ApiPublicDesktopDownloadPlatformRoute
   '/api/public/integrations/asana/callback': typeof ApiPublicIntegrationsAsanaCallbackRoute
   '/api/public/integrations/asana/cron': typeof ApiPublicIntegrationsAsanaCronRoute
   '/api/public/integrations/asana/process': typeof ApiPublicIntegrationsAsanaProcessRoute
@@ -453,6 +481,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/billing'
     | '/dashboard'
+    | '/download'
     | '/expenses'
     | '/forgot-password'
     | '/integrations'
@@ -491,7 +520,9 @@ export interface FileRouteTypes {
     | '/admin/organizations/'
     | '/api/oauth/google/return'
     | '/api/public/client-email/sync'
+    | '/api/public/desktop/latest'
     | '/api/public/notifications/due-reminders'
+    | '/api/public/desktop/download/$platform'
     | '/api/public/integrations/asana/callback'
     | '/api/public/integrations/asana/cron'
     | '/api/public/integrations/asana/process'
@@ -501,6 +532,7 @@ export interface FileRouteTypes {
     | '/'
     | '/billing'
     | '/dashboard'
+    | '/download'
     | '/expenses'
     | '/forgot-password'
     | '/integrations'
@@ -539,7 +571,9 @@ export interface FileRouteTypes {
     | '/admin/organizations'
     | '/api/oauth/google/return'
     | '/api/public/client-email/sync'
+    | '/api/public/desktop/latest'
     | '/api/public/notifications/due-reminders'
+    | '/api/public/desktop/download/$platform'
     | '/api/public/integrations/asana/callback'
     | '/api/public/integrations/asana/cron'
     | '/api/public/integrations/asana/process'
@@ -550,6 +584,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/billing'
     | '/dashboard'
+    | '/download'
     | '/expenses'
     | '/forgot-password'
     | '/integrations'
@@ -588,7 +623,9 @@ export interface FileRouteTypes {
     | '/admin/organizations/'
     | '/api/oauth/google/return'
     | '/api/public/client-email/sync'
+    | '/api/public/desktop/latest'
     | '/api/public/notifications/due-reminders'
+    | '/api/public/desktop/download/$platform'
     | '/api/public/integrations/asana/callback'
     | '/api/public/integrations/asana/cron'
     | '/api/public/integrations/asana/process'
@@ -600,6 +637,7 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRouteWithChildren
   BillingRoute: typeof BillingRoute
   DashboardRoute: typeof DashboardRoute
+  DownloadRoute: typeof DownloadRoute
   ExpensesRoute: typeof ExpensesRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   IntegrationsRoute: typeof IntegrationsRoute
@@ -632,7 +670,9 @@ export interface RootRouteChildren {
   ApiPublicProjectUpdatesRoute: typeof ApiPublicProjectUpdatesRoute
   ApiOauthGoogleReturnRoute: typeof ApiOauthGoogleReturnRoute
   ApiPublicClientEmailSyncRoute: typeof ApiPublicClientEmailSyncRoute
+  ApiPublicDesktopLatestRoute: typeof ApiPublicDesktopLatestRoute
   ApiPublicNotificationsDueRemindersRoute: typeof ApiPublicNotificationsDueRemindersRoute
+  ApiPublicDesktopDownloadPlatformRoute: typeof ApiPublicDesktopDownloadPlatformRoute
   ApiPublicIntegrationsAsanaCallbackRoute: typeof ApiPublicIntegrationsAsanaCallbackRoute
   ApiPublicIntegrationsAsanaCronRoute: typeof ApiPublicIntegrationsAsanaCronRoute
   ApiPublicIntegrationsAsanaProcessRoute: typeof ApiPublicIntegrationsAsanaProcessRoute
@@ -667,6 +707,13 @@ declare module '@tanstack/react-router' {
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof DashboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/download': {
+      id: '/download'
+      path: '/download'
+      fullPath: '/download'
+      preLoaderRoute: typeof DownloadRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/expenses': {
@@ -935,11 +982,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicClientEmailSyncRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/desktop/latest': {
+      id: '/api/public/desktop/latest'
+      path: '/api/public/desktop/latest'
+      fullPath: '/api/public/desktop/latest'
+      preLoaderRoute: typeof ApiPublicDesktopLatestRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/notifications/due-reminders': {
       id: '/api/public/notifications/due-reminders'
       path: '/api/public/notifications/due-reminders'
       fullPath: '/api/public/notifications/due-reminders'
       preLoaderRoute: typeof ApiPublicNotificationsDueRemindersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/desktop/download/$platform': {
+      id: '/api/public/desktop/download/$platform'
+      path: '/api/public/desktop/download/$platform'
+      fullPath: '/api/public/desktop/download/$platform'
+      preLoaderRoute: typeof ApiPublicDesktopDownloadPlatformRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/integrations/asana/callback': {
@@ -998,6 +1059,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRouteWithChildren,
   BillingRoute: BillingRoute,
   DashboardRoute: DashboardRoute,
+  DownloadRoute: DownloadRoute,
   ExpensesRoute: ExpensesRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   IntegrationsRoute: IntegrationsRoute,
@@ -1030,8 +1092,10 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicProjectUpdatesRoute: ApiPublicProjectUpdatesRoute,
   ApiOauthGoogleReturnRoute: ApiOauthGoogleReturnRoute,
   ApiPublicClientEmailSyncRoute: ApiPublicClientEmailSyncRoute,
+  ApiPublicDesktopLatestRoute: ApiPublicDesktopLatestRoute,
   ApiPublicNotificationsDueRemindersRoute:
     ApiPublicNotificationsDueRemindersRoute,
+  ApiPublicDesktopDownloadPlatformRoute: ApiPublicDesktopDownloadPlatformRoute,
   ApiPublicIntegrationsAsanaCallbackRoute:
     ApiPublicIntegrationsAsanaCallbackRoute,
   ApiPublicIntegrationsAsanaCronRoute: ApiPublicIntegrationsAsanaCronRoute,

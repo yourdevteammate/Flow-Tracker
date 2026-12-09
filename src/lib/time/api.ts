@@ -335,6 +335,17 @@ export async function stopTimer(timerId: string, billable = true): Promise<void>
   rpcError(error);
 }
 
+/** Stops the timer and returns the saved entry id (used to trim idle time). */
+export async function stopTimerForEntry(timerId: string, billable = true): Promise<string | null> {
+  const { data, error } = await supabase.rpc(
+    "stop_timer",
+    args<Rpc["stop_timer"]["Args"]>({ p_timer_id: timerId, p_billable: billable }),
+  );
+  rpcError(error);
+  const id = (data as { id?: unknown } | null)?.id;
+  return typeof id === "string" ? id : null;
+}
+
 export async function discardTimer(timerId: string): Promise<void> {
   const { error } = await supabase.rpc(
     "discard_timer",

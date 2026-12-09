@@ -1,3 +1,4 @@
+import { DesktopSettingsPanel } from "@/components/app/desktop-settings-panel";
 import { GmailConnectionPanel } from "@/components/app/gmail-connection-panel";
 import { shouldPersistSetting } from "@/lib/settings/form";
 import { fetchTimesheetPeriodKind, saveTimesheetPeriodKind } from "@/lib/timesheets/api";
@@ -91,6 +92,7 @@ function SettingsPage() {
         <div className="space-y-3 p-4">
           <ProfilePanel />
           <GmailConnectionPanel />
+          <DesktopSettingsPanel />
         </div>
       </div>
     );
@@ -130,6 +132,8 @@ function SettingsPage() {
             <ProfilePanel />
 
             <GmailConnectionPanel />
+
+            <DesktopSettingsPanel />
 
             <PasswordPanel />
 

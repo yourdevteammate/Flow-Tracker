@@ -9,7 +9,9 @@ import { useOrganization } from "@/lib/auth/organization-context";
 import { useSignOut } from "@/lib/auth/use-sign-out";
 
 
-const PUBLIC_ROUTES = ["/", "/login", "/signup", "/forgot-password", "/reset-password"];
+/** Pages anyone can open, signed in or not, without the app frame. */
+const OPEN_ROUTES = ["/", "/download"];
+const PUBLIC_ROUTES = ["/", "/download", "/login", "/signup", "/forgot-password", "/reset-password"];
 
 function FullScreenLoader({ label = "Loading your workspace…" }: { label?: string }) {
   return (
@@ -74,7 +76,7 @@ export function RouteGate({ children }: { children: ReactNode }) {
       if (!isOnboarding) void navigate({ to: "/onboarding", replace: true });
       return;
     }
-    if ((isPublic && pathname !== "/") || isOnboarding) {
+    if ((isPublic && !OPEN_ROUTES.includes(pathname)) || isOnboarding) {
       void navigate({ to: "/dashboard", replace: true });
     }
   }, [
@@ -135,11 +137,11 @@ export function RouteGate({ children }: { children: ReactNode }) {
     );
   }
 
-  if ((isPublic && pathname !== "/") || isOnboarding) {
+  if ((isPublic && !OPEN_ROUTES.includes(pathname)) || isOnboarding) {
     return <FullScreenLoader label="Opening your workspace…" />;
   }
 
-  if (pathname === "/")
+  if (OPEN_ROUTES.includes(pathname))
     return (
       <>
         {progress}

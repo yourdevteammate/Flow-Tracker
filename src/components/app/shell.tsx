@@ -1,3 +1,4 @@
+import { DesktopShell } from "@/components/app/desktop-shell";
 import { ClientRequirementsBell } from "@/components/app/client-requirements-bell";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
@@ -206,6 +207,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           ) : null}
           <GlobalTimer className="min-w-0 max-w-[620px] flex-1" />
           <ClientRequirementsBell />
+          <DesktopShell />
           <div className="md:hidden">
             <ThemeToggle />
           </div>

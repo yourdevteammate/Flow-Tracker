@@ -1,0 +1,13 @@
+{
+  "name": "flowtracker-desktop",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "icons": "tauri icon src-tauri/icons/app-icon.png",
+    "dev": "tauri dev --config src-tauri/tauri.dev.conf.json",
+    "build": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.9.0"
+  }
+}

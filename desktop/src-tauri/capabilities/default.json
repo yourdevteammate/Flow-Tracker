@@ -1,0 +1,28 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "flowtracker-remote",
+  "description": "Native commands for the Flow Tracker web app only. No other site may call them.",
+  "windows": [
+    "main"
+  ],
+  "remote": {
+    "urls": [
+      "https://flowtracker.live/*",
+      "https://www.flowtracker.live/*",
+      "https://time-weave-ops.lovable.app/*",
+      "https://id-preview--e71351a6-713c-4f5f-ae26-0c51115b9309.lovable.app/*"
+    ]
+  },
+  "permissions": [
+    "core:event:default",
+    "core:app:default",
+    "allow-set-tray-timer",
+    "allow-idle-seconds",
+    "allow-notify",
+    "allow-set-autostart",
+    "allow-get-autostart",
+    "allow-set-shortcut",
+    "allow-desktop-info",
+    "allow-check-for-update"
+  ]
+}
