@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link, getRouteApi } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowDownWideNarrow, RefreshCw } from "lucide-react";
@@ -148,7 +149,26 @@ export function ProjectsAtAGlance({ weekStart }: { weekStart: string }) {
     rawSort && ["due", "name", "progress", "hours"].includes(rawSort) ? rawSort : "due";
   const navigate = route.useNavigate();
   const name = (id: string | null) => members.data?.find((m) => m.membershipId === id)?.name ?? "—";
-  const projects = [...(query.data?.projects ?? [])].sort((a, b) => {
+  // Local state on purpose: dashboard filters never persist between visits.
+  const [category, setCategory] = useState<"all" | ProjectType>("all");
+  const [clientName, setClientName] = useState("all");
+  const allProjects = query.data?.projects ?? [];
+  const clientNames = [
+    ...new Set(
+      allProjects
+        .filter((p) => p.project_type === "client" && p.client_name)
+        .map((p) => p.client_name as string),
+    ),
+  ].sort((a, b) => a.localeCompare(b));
+  const filtered = category !== "all" || clientName !== "all";
+  const clearFilters = () => {
+    setCategory("all");
+    setClientName("all");
+  };
+  const projects = allProjects
+    .filter((p) => category === "all" || p.project_type === category)
+    .filter((p) => category !== "client" || clientName === "all" || p.client_name === clientName)
+    .sort((a, b) => {
     if (projectSort === "hours") return secs(b.id) - secs(a.id);
     if (projectSort === "progress")
       return (
@@ -165,7 +185,39 @@ export function ProjectsAtAGlance({ weekStart }: { weekStart: string }) {
       title="Projects at a glance"
       bodyClassName="p-0 overflow-x-auto"
       actions={
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Select
+            value={category}
+            onValueChange={(value) => {
+              setCategory(value as "all" | ProjectType);
+              if (value !== "client") setClientName("all");
+            }}
+          >
+            <SelectTrigger aria-label="Filter by category" className="h-8 w-36 text-xs">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All projects</SelectItem>
+              <SelectItem value="client">Client</SelectItem>
+              <SelectItem value="internal">Internal</SelectItem>
+              <SelectItem value="radar">Radar</SelectItem>
+            </SelectContent>
+          </Select>
+          {category === "client" ? (
+            <Select value={clientName} onValueChange={setClientName}>
+              <SelectTrigger aria-label="Filter by client" className="h-8 w-44 text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All clients</SelectItem>
+                {clientNames.map((c) => (
+                  <SelectItem key={c} value={c}>
+                    {c}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : null}
           <ArrowDownWideNarrow className="h-4 w-4 text-muted-foreground" />
           <Select
             value={projectSort}
@@ -190,8 +242,15 @@ export function ProjectsAtAGlance({ weekStart }: { weekStart: string }) {
         <div className="p-5 text-sm text-muted-foreground">Loading projects…</div>
       ) : query.isError ? (
         <EmptyState title="Couldn't load projects" />
-      ) : projects.length === 0 ? (
+      ) : allProjects.length === 0 ? (
         <EmptyState title="No projects yet" />
+      ) : projects.length === 0 && filtered ? (
+        <div className="p-5 text-sm text-muted-foreground">
+          No projects match these filters.{" "}
+          <button type="button" className="text-primary hover:underline" onClick={clearFilters}>
+            Clear filters
+          </button>
+        </div>
       ) : (
         <table className="w-full min-w-[940px] text-sm">
           <thead>
@@ -211,7 +270,7 @@ export function ProjectsAtAGlance({ weekStart }: { weekStart: string }) {
             </tr>
           </thead>
           <tbody>
-            {(["client", "internal"] as const).map((type) => (
+            {(["client", "internal", "radar"] as const).map((type) => (
               <ProjectGroup
                 key={type}
                 type={type}
@@ -228,6 +287,13 @@ export function ProjectsAtAGlance({ weekStart }: { weekStart: string }) {
   );
 }
 
+type ProjectType = "client" | "internal" | "radar";
+const GROUP_LABEL: Record<ProjectType, string> = {
+  client: "Client projects",
+  internal: "Internal projects",
+  radar: "Radar projects",
+};
+
 function ProjectGroup({
   type,
   projects,
@@ -235,7 +301,7 @@ function ProjectGroup({
   health,
   secs,
 }: {
-  type: "client" | "internal";
+  type: ProjectType;
   projects: import("@/lib/dashboard/api").OverviewProject[];
   name: (id: string | null) => string;
   health: ReturnType<typeof useProjectHealth>["data"];
@@ -246,7 +312,7 @@ function ProjectGroup({
     <>
       <tr className="border-b border-border bg-muted/40">
         <th colSpan={7} className="data-cell text-left text-xs font-medium">
-          {type === "client" ? "Client projects" : "Internal projects"} · {projects.length}
+          {GROUP_LABEL[type]} · {projects.length}
         </th>
       </tr>
       {projects.map((p) => (
@@ -260,7 +326,7 @@ function ProjectGroup({
               {p.name}
             </Link>
             <div className="truncate text-xs text-muted-foreground">
-              {p.client_name ?? "Internal"}
+              {p.client_name ?? (p.project_type === "radar" ? "Radar" : "Internal")}
             </div>
           </td>
           <td className="data-cell">
