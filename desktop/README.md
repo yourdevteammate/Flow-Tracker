@@ -12,7 +12,7 @@ The web app detects the shell (`src/lib/desktop/bridge.ts`) and drives these fea
 ## Releases (GitHub Actions: `.github/workflows/desktop.yml`)
 Push a tag `desktop-v0.1.0` to build signed installers and a draft GitHub Release with `latest.json`.
 Repository secrets:
-- `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` — updater key from `bunx tauri signer generate`; put the public key in `tauri.conf.json` → `plugins.updater.pubkey`.
+- `TAURI_SIGNING_PRIVATE_KEY` — updater key from `bunx tauri signer generate`; put the public key in `tauri.conf.json` → `plugins.updater.pubkey`. Add `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` only if the private key has a password; otherwise leave that secret unset.
 - macOS (optional until you have an Apple Developer account): `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`, `APPLE_ID`, `APPLE_PASSWORD`, `APPLE_TEAM_ID`.
 - Windows (optional): `WINDOWS_CERTIFICATE`, `WINDOWS_CERTIFICATE_PASSWORD`.
-Set the web app secret `DESKTOP_RELEASES_REPO` (e.g. `acme/flowtracker`) so `/download` and the updater find releases.
+Set the web app secret `DESKTOP_RELEASES_REPO` (e.g. `acme/flowtracker`) so `/download` and the updater find releases. Link the GitHub connector as well: private releases are read through it, and `/api/public/desktop/asset/:id` exchanges each installer for GitHub's short-lived download URL without exposing repository credentials.

@@ -54,6 +54,7 @@ import { Route as ApiOauthGoogleReturnRouteImport } from './routes/api/oauth/goo
 import { Route as ApiPublicClientEmailSyncRouteImport } from './routes/api/public/client-email/sync'
 import { Route as ApiPublicDesktopLatestRouteImport } from './routes/api/public/desktop/latest'
 import { Route as ApiPublicNotificationsDueRemindersRouteImport } from './routes/api/public/notifications/due-reminders'
+import { Route as ApiPublicDesktopAssetIdRouteImport } from './routes/api/public/desktop/asset/$id'
 import { Route as ApiPublicDesktopDownloadPlatformRouteImport } from './routes/api/public/desktop/download/$platform'
 import { Route as ApiPublicIntegrationsAsanaCallbackRouteImport } from './routes/api/public/integrations/asana/callback'
 import { Route as ApiPublicIntegrationsAsanaCronRouteImport } from './routes/api/public/integrations/asana/cron'
@@ -287,6 +288,11 @@ const ApiPublicNotificationsDueRemindersRoute =
     path: '/api/public/notifications/due-reminders',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicDesktopAssetIdRoute = ApiPublicDesktopAssetIdRouteImport.update({
+  id: '/api/public/desktop/asset/$id',
+  path: '/api/public/desktop/asset/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicDesktopDownloadPlatformRoute =
   ApiPublicDesktopDownloadPlatformRouteImport.update({
     id: '/api/public/desktop/download/$platform',
@@ -364,6 +370,7 @@ export interface FileRoutesByFullPath {
   '/api/public/client-email/sync': typeof ApiPublicClientEmailSyncRoute
   '/api/public/desktop/latest': typeof ApiPublicDesktopLatestRoute
   '/api/public/notifications/due-reminders': typeof ApiPublicNotificationsDueRemindersRoute
+  '/api/public/desktop/asset/$id': typeof ApiPublicDesktopAssetIdRoute
   '/api/public/desktop/download/$platform': typeof ApiPublicDesktopDownloadPlatformRoute
   '/api/public/integrations/asana/callback': typeof ApiPublicIntegrationsAsanaCallbackRoute
   '/api/public/integrations/asana/cron': typeof ApiPublicIntegrationsAsanaCronRoute
@@ -415,6 +422,7 @@ export interface FileRoutesByTo {
   '/api/public/client-email/sync': typeof ApiPublicClientEmailSyncRoute
   '/api/public/desktop/latest': typeof ApiPublicDesktopLatestRoute
   '/api/public/notifications/due-reminders': typeof ApiPublicNotificationsDueRemindersRoute
+  '/api/public/desktop/asset/$id': typeof ApiPublicDesktopAssetIdRoute
   '/api/public/desktop/download/$platform': typeof ApiPublicDesktopDownloadPlatformRoute
   '/api/public/integrations/asana/callback': typeof ApiPublicIntegrationsAsanaCallbackRoute
   '/api/public/integrations/asana/cron': typeof ApiPublicIntegrationsAsanaCronRoute
@@ -468,6 +476,7 @@ export interface FileRoutesById {
   '/api/public/client-email/sync': typeof ApiPublicClientEmailSyncRoute
   '/api/public/desktop/latest': typeof ApiPublicDesktopLatestRoute
   '/api/public/notifications/due-reminders': typeof ApiPublicNotificationsDueRemindersRoute
+  '/api/public/desktop/asset/$id': typeof ApiPublicDesktopAssetIdRoute
   '/api/public/desktop/download/$platform': typeof ApiPublicDesktopDownloadPlatformRoute
   '/api/public/integrations/asana/callback': typeof ApiPublicIntegrationsAsanaCallbackRoute
   '/api/public/integrations/asana/cron': typeof ApiPublicIntegrationsAsanaCronRoute
@@ -522,6 +531,7 @@ export interface FileRouteTypes {
     | '/api/public/client-email/sync'
     | '/api/public/desktop/latest'
     | '/api/public/notifications/due-reminders'
+    | '/api/public/desktop/asset/$id'
     | '/api/public/desktop/download/$platform'
     | '/api/public/integrations/asana/callback'
     | '/api/public/integrations/asana/cron'
@@ -573,6 +583,7 @@ export interface FileRouteTypes {
     | '/api/public/client-email/sync'
     | '/api/public/desktop/latest'
     | '/api/public/notifications/due-reminders'
+    | '/api/public/desktop/asset/$id'
     | '/api/public/desktop/download/$platform'
     | '/api/public/integrations/asana/callback'
     | '/api/public/integrations/asana/cron'
@@ -625,6 +636,7 @@ export interface FileRouteTypes {
     | '/api/public/client-email/sync'
     | '/api/public/desktop/latest'
     | '/api/public/notifications/due-reminders'
+    | '/api/public/desktop/asset/$id'
     | '/api/public/desktop/download/$platform'
     | '/api/public/integrations/asana/callback'
     | '/api/public/integrations/asana/cron'
@@ -672,6 +684,7 @@ export interface RootRouteChildren {
   ApiPublicClientEmailSyncRoute: typeof ApiPublicClientEmailSyncRoute
   ApiPublicDesktopLatestRoute: typeof ApiPublicDesktopLatestRoute
   ApiPublicNotificationsDueRemindersRoute: typeof ApiPublicNotificationsDueRemindersRoute
+  ApiPublicDesktopAssetIdRoute: typeof ApiPublicDesktopAssetIdRoute
   ApiPublicDesktopDownloadPlatformRoute: typeof ApiPublicDesktopDownloadPlatformRoute
   ApiPublicIntegrationsAsanaCallbackRoute: typeof ApiPublicIntegrationsAsanaCallbackRoute
   ApiPublicIntegrationsAsanaCronRoute: typeof ApiPublicIntegrationsAsanaCronRoute
@@ -996,6 +1009,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicNotificationsDueRemindersRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/desktop/asset/$id': {
+      id: '/api/public/desktop/asset/$id'
+      path: '/api/public/desktop/asset/$id'
+      fullPath: '/api/public/desktop/asset/$id'
+      preLoaderRoute: typeof ApiPublicDesktopAssetIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/desktop/download/$platform': {
       id: '/api/public/desktop/download/$platform'
       path: '/api/public/desktop/download/$platform'
@@ -1095,6 +1115,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicDesktopLatestRoute: ApiPublicDesktopLatestRoute,
   ApiPublicNotificationsDueRemindersRoute:
     ApiPublicNotificationsDueRemindersRoute,
+  ApiPublicDesktopAssetIdRoute: ApiPublicDesktopAssetIdRoute,
   ApiPublicDesktopDownloadPlatformRoute: ApiPublicDesktopDownloadPlatformRoute,
   ApiPublicIntegrationsAsanaCallbackRoute:
     ApiPublicIntegrationsAsanaCallbackRoute,

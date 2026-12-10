@@ -66,8 +66,9 @@
 
 ## Current request: desktop app (Tauri v2)
 - [x] Desktop shell, tray/menu bar timer, close-to-tray, idle prompt, shortcut, autostart, notifications, sign-in popups, updater, CI workflow, download page
-- [ ] First installer build — waits on connecting the project to GitHub and pushing a `desktop-v0.1.0` tag
+- [x] Windows installer built and published in `desktop-v0.1.0`; updater private key added to GitHub
+- [ ] Mac installer — full desktop build rerun started; waiting for GitHub Actions
 - [x] Updater public key + `DESKTOP_RELEASES_REPO` set
-- [ ] Add TAURI_SIGNING_PRIVATE_KEY to GitHub Actions secrets — waits on the owner
+- [x] Private-repository downloads and updater manifests through the linked GitHub connection
 - [ ] Mac/Windows code signing — waits on Apple Developer account and Windows certificate
 - [ ] Native testing on a real Mac and PC — can't run here
