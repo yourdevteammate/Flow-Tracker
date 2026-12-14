@@ -8,6 +8,14 @@ on:
       tag:
         description: "Existing release tag to build for (e.g. desktop-v0.1.0)"
         required: true
+      mac_runner:
+        description: "Which Mac builds the app (GitHub's Macs are often busy)"
+        type: choice
+        default: github-intel
+        options:
+          - github-intel
+          - github-apple
+          - my-mac
 
 jobs:
   build:
@@ -17,12 +25,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Intel runner: the arm64 pool often has no capacity; still builds a universal app
-          - platform: macos-15-intel
+          # Every Mac choice builds one universal app (Apple chips and Intel)
+          - os: mac
             args: --target universal-apple-darwin
-          - platform: windows-latest
+          - os: windows
             args: ""
-    runs-on: ${{ matrix.platform }}
+    # my-mac = the owner's own Mac registered as a self-hosted runner
+    runs-on: ${{ matrix.os == 'windows' && 'windows-latest' || (inputs.mac_runner == 'my-mac' && fromJSON('["self-hosted","macOS"]') || (inputs.mac_runner == 'github-apple' && 'macos-latest' || 'macos-15-intel')) }}
     timeout-minutes: 60
     defaults:
       run:
@@ -34,7 +43,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ startsWith(matrix.platform, 'macos') && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+          targets: ${{ matrix.os == 'mac' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
       - uses: swatinem/rust-cache@v2
         with:
           workspaces: desktop/src-tauri -> target
@@ -43,7 +52,7 @@ jobs:
       # Tauri tries to sign whenever these variables exist, even when empty, so
       # export them only once the Apple secrets are actually saved.
       - name: Use Apple signing when configured
-        if: startsWith(matrix.platform, 'macos')
+        if: matrix.os == 'mac'
         shell: bash
         env:
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
