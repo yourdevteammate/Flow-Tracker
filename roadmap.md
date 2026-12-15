@@ -73,6 +73,6 @@
 - [x] GitHub releases publish only after both Mac and Windows builds succeed
 - [x] Private-repository downloads and updater manifests through the linked GitHub connection
 - [x] Fix updater lock lifetime and release publishing repository selection; all eight desktop regression tests pass
-- [ ] Native compiler verification — isolated check running with generated icons and Linux support libraries
+- [x] Native compiler verification — isolated cargo check passed with generated icons and Linux support libraries
 - [ ] Verify a real native upgrade on Mac and Windows — waits on the owner installing a newer test release on both computers
 - [ ] Mac/Windows code signing — waits on Apple Developer account and Windows certificate
