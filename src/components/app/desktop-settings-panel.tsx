@@ -6,7 +6,9 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Panel } from "./common";
 import { useDesktopPrefs, useIsDesktopApp } from "./desktop-shell";
-import { checkForDesktopUpdate, desktopInfo, getAutostart, setAutostart } from "@/lib/desktop/bridge";
+import {
+  DESKTOP_EVENTS, checkForDesktopUpdate, desktopInfo, desktopListen, getAutostart, setAutostart,
+} from "@/lib/desktop/bridge";
 import { DEFAULT_SHORTCUT, IDLE_MINUTE_CHOICES } from "@/lib/desktop/logic";
 
 /** Settings → Desktop app. Shown only inside the desktop app. */
@@ -19,12 +21,18 @@ function Inner() {
   const [prefs, setPrefs] = useDesktopPrefs();
   const [autostart, setAuto] = useState<boolean | null>(null);
   const [version, setVersion] = useState("");
+  const [updateReady, setUpdateReady] = useState<string | null>(null);
   const [shortcut, setShortcut] = useState(prefs.shortcut);
   const [checking, setChecking] = useState(false);
   useEffect(() => setShortcut(prefs.shortcut), [prefs.shortcut]);
   useEffect(() => {
     void getAutostart().then((v) => setAuto(v ?? false)).catch(() => setAuto(false));
-    void desktopInfo().then((i) => setVersion(i?.version ?? ""));
+    void desktopInfo().then((i) => {
+      setVersion(i?.version ?? "");
+      setUpdateReady(i?.updateReady ?? null);
+    });
+    const off = desktopListen<string>(DESKTOP_EVENTS.updateReady, (v) => setUpdateReady(v));
+    return () => { void off.then((f) => f()); };
   }, []);
 
   const row = "flex items-center justify-between gap-3 text-[13px]";
@@ -72,13 +80,21 @@ function Inner() {
           onClick={() => {
             setChecking(true);
             checkForDesktopUpdate()
-              .then((v) => toast.success(v ? `Updated to ${v}. Quit and reopen to finish.` : "You're on the latest version."))
+              .then((v) => {
+                setUpdateReady(v);
+                toast.success(v ? `Flow Tracker ${v} downloaded. Fully quit and reopen to finish.` : "You're on the latest version.");
+              })
               .catch(() => toast.error("Couldn't check for updates"))
               .finally(() => setChecking(false));
           }}>
           {checking ? "Checking…" : "Check for updates"}
         </Button>
       </div>
+      {updateReady && (
+        <p className="text-[11px] text-muted-foreground">
+          Update {updateReady} downloaded — finish on next full launch. Choose Quit Flow Tracker in the tray, then reopen it.
+        </p>
+      )}
     </Panel>
   );
 }

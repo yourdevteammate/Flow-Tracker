@@ -3,7 +3,7 @@
 //! `desktop://*` events this shell emits. The database stays the only source of
 //! truth for timers: the shell never starts or stops anything itself.
 
-use std::sync::Mutex;
+use std::{sync::Mutex, time::Duration};
 
 use tauri::{
     menu::{Menu, MenuItem, PredefinedMenuItem},
@@ -19,6 +19,7 @@ use tauri_plugin_updater::UpdaterExt;
 const APP_URL: &str = "https://flowtracker.live/dashboard";
 const DEV_URL: &str = "https://id-preview--e71351a6-713c-4f5f-ae26-0c51115b9309.lovable.app/dashboard";
 const TRAY_ID: &str = "main-tray";
+const UPDATE_CHECK_INTERVAL: Duration = Duration::from_secs(6 * 60 * 60);
 
 /// Hosts that open as an in-app popup so sign-in popups can message the opener.
 const POPUP_HOSTS: &[&str] = &[
@@ -31,6 +32,12 @@ const POPUP_HOSTS: &[&str] = &[
 
 #[derive(Default)]
 struct ShortcutStore(Mutex<Option<String>>);
+
+#[derive(Default)]
+struct UpdateStore(Mutex<Option<String>>);
+
+#[derive(Default)]
+struct UpdateLock(tokio::sync::Mutex<()>);
 
 fn show_main(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
@@ -107,9 +114,11 @@ fn set_shortcut(app: AppHandle, accelerator: String) -> Result<(), String> {
 
 #[tauri::command]
 fn desktop_info(app: AppHandle) -> serde_json::Value {
+    let update_ready = app.state::<UpdateStore>().0.lock().unwrap().clone();
     serde_json::json!({
         "version": app.package_info().version.to_string(),
         "os": std::env::consts::OS,
+        "updateReady": update_ready,
     })
 }
 
@@ -119,11 +128,17 @@ async fn check_for_update(app: AppHandle) -> Result<Option<String>, String> {
 }
 
 async fn install_update(app: &AppHandle) -> Result<Option<String>, String> {
+    // Scheduled and manual checks share one download and remember it until relaunch.
+    let _guard = app.state::<UpdateLock>().0.lock().await;
+    if let Some(version) = app.state::<UpdateStore>().0.lock().unwrap().clone() {
+        return Ok(Some(version));
+    }
     let updater = app.updater().map_err(|e| e.to_string())?;
     match updater.check().await.map_err(|e| e.to_string())? {
         Some(update) => {
             let version = update.version.clone();
             update.download_and_install(|_, _| {}, || {}).await.map_err(|e| e.to_string())?;
+            *app.state::<UpdateStore>().0.lock().unwrap() = Some(version.clone());
             let _ = app.emit("desktop://update-ready", version.clone());
             Ok(Some(version))
         }
@@ -147,6 +162,8 @@ pub fn run() {
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_opener::init())
         .manage(ShortcutStore::default())
+        .manage(UpdateStore::default())
+        .manage(UpdateLock::default())
         .manage(TrayItems::default())
         .invoke_handler(tauri::generate_handler![
             set_tray_timer,
@@ -224,7 +241,12 @@ pub fn run() {
                 .build(app)?;
 
             tauri::async_runtime::spawn(async move {
-                let _ = install_update(&handle).await;
+                loop {
+                    if let Err(error) = install_update(&handle).await {
+                        eprintln!("Desktop update check failed: {error}");
+                    }
+                    tokio::time::sleep(UPDATE_CHECK_INTERVAL).await;
+                }
             });
             Ok(())
         })

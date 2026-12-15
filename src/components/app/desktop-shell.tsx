@@ -117,7 +117,10 @@ function DesktopShellInner() {
       if (to === "/time") void navigate({ to: "/time" });
     }));
     offs.push(desktopListen<string>(DESKTOP_EVENTS.updateReady, (v) => {
-      toast.success(`Flow Tracker ${v} is ready. Quit and reopen the app to finish updating.`);
+      toast.success(`Flow Tracker ${v} downloaded`, {
+        description: "Choose Quit Flow Tracker in the tray, then reopen it to finish updating.",
+      });
+      void desktopNotify("Flow Tracker update downloaded", "Fully quit and reopen Flow Tracker to finish updating.");
     }));
     return () => { for (const off of offs) void off.then((f) => f()); };
     // eslint-disable-next-line react-hooks/exhaustive-deps

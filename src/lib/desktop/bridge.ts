@@ -37,5 +37,5 @@ export const desktopNotify = (title: string, body: string) => desktopInvoke("not
 export const setAutostart = (enabled: boolean) => desktopInvoke<boolean>("set_autostart", { enabled });
 export const getAutostart = () => desktopInvoke<boolean>("get_autostart");
 export const setGlobalShortcut = (accelerator: string) => desktopInvoke("set_shortcut", { accelerator });
-export const desktopInfo = () => desktopInvoke<{ version: string; os: string }>("desktop_info");
+export const desktopInfo = () => desktopInvoke<{ version: string; os: string; updateReady: string | null }>("desktop_info");
 export const checkForDesktopUpdate = () => desktopInvoke<string | null>("check_for_update");

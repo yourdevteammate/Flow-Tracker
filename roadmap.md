@@ -64,11 +64,13 @@
 - [ ] Google sign-in app redirect address and publishing — waits on the workspace admin in Google Cloud
 - [ ] Signed-in walkthrough — blocked: user-managed backend gives no preview sign-in
 
-## Current request: desktop app (Tauri v2)
+## Current request: desktop update continuity
 - [x] Desktop shell, tray/menu bar timer, close-to-tray, idle prompt, shortcut, autostart, notifications, sign-in popups, updater, CI workflow, download page
-- [x] Windows installer built and published in `desktop-v0.1.0`; updater private key added to GitHub
-- [ ] Mac installer — full desktop build rerun started; waiting for GitHub Actions
-- [x] Updater public key + `DESKTOP_RELEASES_REPO` set
+- [x] Mac and Windows installers built and published in `desktop-v0.1.0`; updater key and release repository configured
+- [x] Web publishes reach desktop through the live published-site shell without a new installer
+- [x] Native updater checks at startup and every six hours, installs in the background, and finishes only after full quit/relaunch
+- [x] Downloaded-update status persists for Settings even if the webview misses the update event
+- [x] GitHub releases publish only after both Mac and Windows builds succeed
 - [x] Private-repository downloads and updater manifests through the linked GitHub connection
+- [ ] Verify a real native upgrade on Mac and Windows — waits on the owner installing a newer test release on both computers
 - [ ] Mac/Windows code signing — waits on Apple Developer account and Windows certificate
-- [ ] Native testing on a real Mac and PC — can't run here
