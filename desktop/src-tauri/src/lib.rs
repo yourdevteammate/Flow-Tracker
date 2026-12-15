@@ -129,7 +129,8 @@ async fn check_for_update(app: AppHandle) -> Result<Option<String>, String> {
 
 async fn install_update(app: &AppHandle) -> Result<Option<String>, String> {
     // Scheduled and manual checks share one download and remember it until relaunch.
-    let _guard = app.state::<UpdateLock>().0.lock().await;
+    let update_lock = app.state::<UpdateLock>();
+    let _guard = update_lock.0.lock().await;
     if let Some(version) = app.state::<UpdateStore>().0.lock().unwrap().clone() {
         return Ok(Some(version));
     }

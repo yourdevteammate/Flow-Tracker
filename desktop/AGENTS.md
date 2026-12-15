@@ -3,3 +3,4 @@
 - CI exports Apple signing variables only when their secrets are non-empty, because Tauri attempts codesigning whenever they exist (even empty) and the unsigned Mac build then fails.
 - The Mac CI job's runner comes from the `mac_runner` dispatch input (GitHub Intel, GitHub Apple, or the owner's self-hosted Mac), because GitHub's hosted Mac pools often never pick the job up.
 - Desktop updates check at startup and every six hours, install without restarting, and finish only on a full quit/relaunch; keep the pending version in native state because the webview can miss the early update event. CI publishes a native release only after both platform jobs succeed.
+- Pass the repository explicitly when publishing with GitHub CLI, because the publish job has no checked-out repository.
