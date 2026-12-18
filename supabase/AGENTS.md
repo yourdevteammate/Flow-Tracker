@@ -1,0 +1,1 @@
+- delete_project/_section/delete_task stay SECURITY DEFINER (self-checked): soft-deleted rows fail select RLS under invoker.
