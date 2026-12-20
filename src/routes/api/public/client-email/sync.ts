@@ -27,7 +27,13 @@ export const Route = createFileRoute("/api/public/client-email/sync")({
           console.error("Status drafts failed", err);
           return { created: 0, failed: 1 };
         });
-        return Response.json({ users: users.length, created, failed, statusDrafts: drafts });
+        // Safety net for the in-house sync: send anything still waiting.
+        const { deliverPending } = await import("@/lib/inhouse-sync/deliver.server");
+        const syncDeliveries = await deliverPending({ limit: 25 }).catch((err: unknown) => {
+          console.error("In-house sync delivery failed", err);
+          return { claimed: 0, delivered: 0, failed: 0 };
+        });
+        return Response.json({ users: users.length, created, failed, statusDrafts: drafts, syncDeliveries });
       },
     },
   },

@@ -59,6 +59,8 @@ import { Route as ApiPublicDesktopDownloadPlatformRouteImport } from './routes/a
 import { Route as ApiPublicIntegrationsAsanaCallbackRouteImport } from './routes/api/public/integrations/asana/callback'
 import { Route as ApiPublicIntegrationsAsanaCronRouteImport } from './routes/api/public/integrations/asana/cron'
 import { Route as ApiPublicIntegrationsAsanaProcessRouteImport } from './routes/api/public/integrations/asana/process'
+import { Route as ApiPublicSyncV1DeliverRouteImport } from './routes/api/public/sync/v1/deliver'
+import { Route as ApiPublicSyncV1EventRouteImport } from './routes/api/public/sync/v1/event'
 import { Route as ApiPublicIntegrationsAsanaWebhookConnectionIdRouteImport } from './routes/api/public/integrations/asana/webhook.$connectionId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -317,6 +319,16 @@ const ApiPublicIntegrationsAsanaProcessRoute =
     path: '/api/public/integrations/asana/process',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicSyncV1DeliverRoute = ApiPublicSyncV1DeliverRouteImport.update({
+  id: '/api/public/sync/v1/deliver',
+  path: '/api/public/sync/v1/deliver',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicSyncV1EventRoute = ApiPublicSyncV1EventRouteImport.update({
+  id: '/api/public/sync/v1/event',
+  path: '/api/public/sync/v1/event',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicIntegrationsAsanaWebhookConnectionIdRoute =
   ApiPublicIntegrationsAsanaWebhookConnectionIdRouteImport.update({
     id: '/api/public/integrations/asana/webhook/$connectionId',
@@ -375,6 +387,8 @@ export interface FileRoutesByFullPath {
   '/api/public/integrations/asana/callback': typeof ApiPublicIntegrationsAsanaCallbackRoute
   '/api/public/integrations/asana/cron': typeof ApiPublicIntegrationsAsanaCronRoute
   '/api/public/integrations/asana/process': typeof ApiPublicIntegrationsAsanaProcessRoute
+  '/api/public/sync/v1/deliver': typeof ApiPublicSyncV1DeliverRoute
+  '/api/public/sync/v1/event': typeof ApiPublicSyncV1EventRoute
   '/api/public/integrations/asana/webhook/$connectionId': typeof ApiPublicIntegrationsAsanaWebhookConnectionIdRoute
 }
 export interface FileRoutesByTo {
@@ -427,6 +441,8 @@ export interface FileRoutesByTo {
   '/api/public/integrations/asana/callback': typeof ApiPublicIntegrationsAsanaCallbackRoute
   '/api/public/integrations/asana/cron': typeof ApiPublicIntegrationsAsanaCronRoute
   '/api/public/integrations/asana/process': typeof ApiPublicIntegrationsAsanaProcessRoute
+  '/api/public/sync/v1/deliver': typeof ApiPublicSyncV1DeliverRoute
+  '/api/public/sync/v1/event': typeof ApiPublicSyncV1EventRoute
   '/api/public/integrations/asana/webhook/$connectionId': typeof ApiPublicIntegrationsAsanaWebhookConnectionIdRoute
 }
 export interface FileRoutesById {
@@ -481,6 +497,8 @@ export interface FileRoutesById {
   '/api/public/integrations/asana/callback': typeof ApiPublicIntegrationsAsanaCallbackRoute
   '/api/public/integrations/asana/cron': typeof ApiPublicIntegrationsAsanaCronRoute
   '/api/public/integrations/asana/process': typeof ApiPublicIntegrationsAsanaProcessRoute
+  '/api/public/sync/v1/deliver': typeof ApiPublicSyncV1DeliverRoute
+  '/api/public/sync/v1/event': typeof ApiPublicSyncV1EventRoute
   '/api/public/integrations/asana/webhook/$connectionId': typeof ApiPublicIntegrationsAsanaWebhookConnectionIdRoute
 }
 export interface FileRouteTypes {
@@ -536,6 +554,8 @@ export interface FileRouteTypes {
     | '/api/public/integrations/asana/callback'
     | '/api/public/integrations/asana/cron'
     | '/api/public/integrations/asana/process'
+    | '/api/public/sync/v1/deliver'
+    | '/api/public/sync/v1/event'
     | '/api/public/integrations/asana/webhook/$connectionId'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -588,6 +608,8 @@ export interface FileRouteTypes {
     | '/api/public/integrations/asana/callback'
     | '/api/public/integrations/asana/cron'
     | '/api/public/integrations/asana/process'
+    | '/api/public/sync/v1/deliver'
+    | '/api/public/sync/v1/event'
     | '/api/public/integrations/asana/webhook/$connectionId'
   id:
     | '__root__'
@@ -641,6 +663,8 @@ export interface FileRouteTypes {
     | '/api/public/integrations/asana/callback'
     | '/api/public/integrations/asana/cron'
     | '/api/public/integrations/asana/process'
+    | '/api/public/sync/v1/deliver'
+    | '/api/public/sync/v1/event'
     | '/api/public/integrations/asana/webhook/$connectionId'
   fileRoutesById: FileRoutesById
 }
@@ -689,6 +713,8 @@ export interface RootRouteChildren {
   ApiPublicIntegrationsAsanaCallbackRoute: typeof ApiPublicIntegrationsAsanaCallbackRoute
   ApiPublicIntegrationsAsanaCronRoute: typeof ApiPublicIntegrationsAsanaCronRoute
   ApiPublicIntegrationsAsanaProcessRoute: typeof ApiPublicIntegrationsAsanaProcessRoute
+  ApiPublicSyncV1DeliverRoute: typeof ApiPublicSyncV1DeliverRoute
+  ApiPublicSyncV1EventRoute: typeof ApiPublicSyncV1EventRoute
   ApiPublicIntegrationsAsanaWebhookConnectionIdRoute: typeof ApiPublicIntegrationsAsanaWebhookConnectionIdRoute
 }
 
@@ -1044,6 +1070,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicIntegrationsAsanaProcessRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/sync/v1/deliver': {
+      id: '/api/public/sync/v1/deliver'
+      path: '/api/public/sync/v1/deliver'
+      fullPath: '/api/public/sync/v1/deliver'
+      preLoaderRoute: typeof ApiPublicSyncV1DeliverRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/sync/v1/event': {
+      id: '/api/public/sync/v1/event'
+      path: '/api/public/sync/v1/event'
+      fullPath: '/api/public/sync/v1/event'
+      preLoaderRoute: typeof ApiPublicSyncV1EventRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/integrations/asana/webhook/$connectionId': {
       id: '/api/public/integrations/asana/webhook/$connectionId'
       path: '/api/public/integrations/asana/webhook/$connectionId'
@@ -1122,6 +1162,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicIntegrationsAsanaCronRoute: ApiPublicIntegrationsAsanaCronRoute,
   ApiPublicIntegrationsAsanaProcessRoute:
     ApiPublicIntegrationsAsanaProcessRoute,
+  ApiPublicSyncV1DeliverRoute: ApiPublicSyncV1DeliverRoute,
+  ApiPublicSyncV1EventRoute: ApiPublicSyncV1EventRoute,
   ApiPublicIntegrationsAsanaWebhookConnectionIdRoute:
     ApiPublicIntegrationsAsanaWebhookConnectionIdRoute,
 }

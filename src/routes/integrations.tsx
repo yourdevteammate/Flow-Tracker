@@ -38,6 +38,7 @@ import {
 } from "@/lib/integrations/asana.functions";
 import { useOrganization } from "@/lib/auth/organization-context";
 import { InboundUpdatesSettings } from "@/components/app/project-updates";
+import { InhouseSyncPanel } from "@/components/app/inhouse-sync-panel";
 import { usePermissions } from "@/lib/permissions";
 import {
   disconnectConnection,
@@ -364,6 +365,11 @@ function IntegrationsPage() {
             <TabsTrigger value="activity" className="text-xs">
               Sync activity
             </TabsTrigger>
+            {canManage && orgId && workspaceId ? (
+              <TabsTrigger value="inhouse" className="text-xs">
+                In-house platform
+              </TabsTrigger>
+            ) : null}
             {canManage ? (
               <TabsTrigger value="conflicts" className="text-xs">
                 Conflicts
@@ -485,6 +491,12 @@ function IntegrationsPage() {
               </p>
             ) : null}
           </TabsContent>
+
+          {canManage && orgId && workspaceId ? (
+            <TabsContent value="inhouse" className="mt-3">
+              <InhouseSyncPanel organizationId={orgId} workspaceId={workspaceId} />
+            </TabsContent>
+          ) : null}
 
           <TabsContent value="activity" className="mt-3">
             <Panel title="Recent syncs" bodyClassName="p-0">

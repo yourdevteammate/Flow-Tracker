@@ -1,5 +1,12 @@
 # End-to-end reliability pass
 
+## Current request: two-way sync with the in-house platform
+- [x] Per-project sync switch, change queue, incoming endpoint, signed outgoing webhooks with retries.
+- [x] Integrations tab (connect, signing secret, test message, delivery log) and project Settings switch.
+- [x] Developer guide for the in-house team (Files: flow-tracker-sync-api.md).
+- [ ] First real exchange with the in-house platform — waits on their team building the webhook receiver and sender.
+- [ ] Signed-in walkthrough of the new screens — blocked: user-managed Supabase cannot provide an automated preview sign-in session.
+
 ## Current request: no filters by default
 - [x] Projects list opens unfiltered; the saved health filter is no longer restored.
 - [x] Current workspace is the default, not counted as an active filter; Reset returns to it.

@@ -31,6 +31,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { MimasIdField, ProjectUpdatesTimeline } from "@/components/app/project-updates";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ProjectSyncSetting } from "@/components/app/project-sync-setting";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
@@ -1992,6 +1993,8 @@ function SettingsTab({
             </p>
           </div>
         </Panel>
+
+        <ProjectSyncSetting projectId={project.id} />
 
         <Panel title="Sections">
           <ul className="space-y-1 text-[12px]">

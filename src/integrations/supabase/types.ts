@@ -2235,6 +2235,59 @@ export type Database = {
           },
         ]
       }
+      project_sync_settings: {
+        Row: {
+          created_at: string
+          enabled: boolean
+          enabled_by_membership_id: string | null
+          organization_id: string
+          project_id: string
+          updated_at: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          enabled?: boolean
+          enabled_by_membership_id?: string | null
+          organization_id: string
+          project_id: string
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          enabled?: boolean
+          enabled_by_membership_id?: string | null
+          organization_id?: string
+          project_id?: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_sync_settings_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_sync_settings_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: true
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_sync_settings_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       project_templates: {
         Row: {
           created_at: string
@@ -3201,6 +3254,92 @@ export type Database = {
           },
           {
             foreignKeyName: "sync_jobs_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sync_outbox: {
+        Row: {
+          attempts: number
+          claimed_at: string | null
+          connection_id: string
+          created_at: string
+          delivered_at: string | null
+          entity_id: string
+          entity_type: string
+          event: string
+          id: string
+          last_error: string | null
+          next_attempt_at: string
+          organization_id: string
+          project_id: string
+          response_status: number | null
+          seq: number
+          status: string
+          updated_at: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          claimed_at?: string | null
+          connection_id: string
+          created_at?: string
+          delivered_at?: string | null
+          entity_id: string
+          entity_type: string
+          event: string
+          id?: string
+          last_error?: string | null
+          next_attempt_at?: string
+          organization_id: string
+          project_id: string
+          response_status?: number | null
+          seq?: never
+          status?: string
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          attempts?: number
+          claimed_at?: string | null
+          connection_id?: string
+          created_at?: string
+          delivered_at?: string | null
+          entity_id?: string
+          entity_type?: string
+          event?: string
+          id?: string
+          last_error?: string | null
+          next_attempt_at?: string
+          organization_id?: string
+          project_id?: string
+          response_status?: number | null
+          seq?: never
+          status?: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sync_outbox_connection_id_fkey"
+            columns: ["connection_id"]
+            isOneToOne: false
+            referencedRelation: "integration_connections"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sync_outbox_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sync_outbox_workspace_id_fkey"
             columns: ["workspace_id"]
             isOneToOne: false
             referencedRelation: "workspaces"
@@ -4713,6 +4852,10 @@ export type Database = {
           inserted: number
         }[]
       }
+      inhouse_sync_active: {
+        Args: { p_workspace_id: string }
+        Returns: boolean
+      }
       list_pending_timesheet_approvals: {
         Args: { p_workspace_id: string }
         Returns: {
@@ -4921,6 +5064,7 @@ export type Database = {
           reason: string
         }[]
       }
+      project_sync_state: { Args: { p_project_id: string }; Returns: Json }
       record_sync_conflict: {
         Args: {
           p_connection_id: string
@@ -5027,6 +5171,10 @@ export type Database = {
         Args: { p_conflict_id: string; p_resolution: string }
         Returns: Json
       }
+      retry_failed_sync_deliveries: {
+        Args: { p_connection_id: string }
+        Returns: number
+      }
       revoke_organization_invitation: {
         Args: { p_invitation_id: string }
         Returns: Json
@@ -5053,6 +5201,10 @@ export type Database = {
         Args: { p_expense: Json; p_shares: Json }
         Returns: string
       }
+      service_apply_inhouse_event: {
+        Args: { p_key_hash: string; p_payload: Json }
+        Returns: Json
+      }
       service_claim_sync_jobs: {
         Args: { p_limit?: number }
         Returns: {
@@ -5065,6 +5217,10 @@ export type Database = {
           triggered_by_membership_id: string
           workspace_id: string
         }[]
+      }
+      service_claim_sync_outbox: {
+        Args: { p_limit?: number; p_organization_id?: string }
+        Returns: Json
       }
       service_complete_sync_job: {
         Args: { p_error_message?: string; p_job_id: string; p_status: string }
@@ -5089,6 +5245,17 @@ export type Database = {
           p_trigger: string
         }
         Returns: Json
+      }
+      service_finish_sync_outbox: {
+        Args: {
+          p_error?: string
+          p_external_id?: string
+          p_id: string
+          p_ok: boolean
+          p_retry_seconds?: number
+          p_status?: number
+        }
+        Returns: undefined
       }
       service_ingest_project_update: {
         Args: { p_key_hash: string; p_payload: Json }
@@ -5226,6 +5393,14 @@ export type Database = {
           p_status: Database["public"]["Enums"]["project_health"]
         }
         Returns: undefined
+      }
+      set_project_sync: {
+        Args: {
+          p_enabled: boolean
+          p_external_id?: string
+          p_project_id: string
+        }
+        Returns: Json
       }
       set_project_team: {
         Args: { p_project_id: string; p_team_id?: string }

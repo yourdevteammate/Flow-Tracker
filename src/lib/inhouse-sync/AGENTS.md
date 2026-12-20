@@ -1,0 +1,3 @@
+# In-house two-way sync
+
+- In-house two-way sync: opt-in per project (`project_sync_settings`, via `set_project_sync`); outgoing changes are queued only by database triggers into `sync_outbox` and sent signed by deliver.server.ts (in-app flush + hourly safety net); incoming events go only through `/api/public/sync/v1/event` → `service_apply_inhouse_event`, which sets `flowtracker.sync_origin` so they are never echoed. Ids live in `external_entity_mappings` without changing `source_type`; the signing secret stays in the connection's vault credentials. Contract: contract.ts — extend it, do not fork the payload shape.
