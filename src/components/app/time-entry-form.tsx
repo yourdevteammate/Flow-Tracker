@@ -157,7 +157,7 @@ export function TimeEntryFormDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-3">
+        <div className="min-w-0 space-y-3">
           <div className="space-y-1.5">
             <Label className="text-[12px]">Task or project</Label>
             <TimeTargetPicker workspaceId={workspaceId} value={target} onSelect={setTarget} />
